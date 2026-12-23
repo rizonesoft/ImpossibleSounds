@@ -40,3 +40,4 @@ for e,T in (('startup',(.02,.36,1.06,1.42)),('shutdown',(.02,.52,.84,1.42)),('no
     for kind in ('masters','os-format'): print('four',e,kind,[loud(f'{root}/four-notes/{kind}/{e}.wav',t,450,760,.10 if e=='notify' else .24) for t in T])
 print('silk notify',[loud(f'{root}/silk/masters/notify.wav',0,430,470),loud(f'{root}/silk/masters/notify.wav',0,500,560),loud(f'{root}/silk/masters/notify.wav',.16,660,730),loud(f'{root}/silk/masters/notify.wav',.16,750,830)])
 print('sizes MB', {k:round(sum(os.path.getsize(f'{root}/{s}/{k}/{e}.wav') for s in SETS for e in EV)/1e6,2) for k in ('masters','os-format')})
+sys.exit(bool(bad))

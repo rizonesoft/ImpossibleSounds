@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """The pictures of the sounds on the website, site/pictures.js. Each names the master it was drawn from.
 
-    python3 tools/pictures.py            say which picture belongs to an older sound
-    python3 tools/pictures.py --write    draw those again (needs numpy and Pillow)
+    python3 tools/pictures.py            draw each again and say which one differs (needs numpy and Pillow)
+    python3 tools/pictures.py --write    write them
+
+Another build of numpy may round a point to the next step, so a picture is right when no point is off by more than one.
 """
 import base64
 import json
@@ -20,8 +22,15 @@ def draw(path, width, height):
     from look import logspec, read
     sound, rate = read(str(path))
     seconds = sound.shape[1] / rate
-    seen = logspec(sound, rate, width, height, 70, 10000, win=4096 if seconds > .6 else 1024, rng=55, tilt=3.0)
+    seen = logspec(sound, rate, width, height, 70, 9000, win=4096 if seconds > .6 else 1024, rng=55, tilt=3.0)
     return seconds, base64.b64encode((seen * 255).round().astype("uint8").tobytes()).decode()
+
+
+def same(old, new):
+    if not old or {k: v for k, v in old.items() if k != "p"} != {k: v for k, v in new.items() if k != "p"}:
+        return False
+    a, b = (base64.b64decode(p["p"]) for p in (old, new))
+    return len(a) == len(b) and all(abs(x - y) <= 1 for x, y in zip(a, b))
 
 
 def main():
@@ -34,18 +43,20 @@ def main():
         for event, files in a_set["sounds"].items():
             master = files["master"]
             picture = have.get(a_set["id"], {}).get(event)
-            if not picture or picture.get("of") != master["sha256"][:16]:
+            width, height = (360, 150) if event == "startup" else (240, 72)
+            seconds, points = draw(ROOT / master["path"], width, height)
+            drawn = {"w": width, "h": height, "d": round(seconds, 2), "p": points, "of": master["sha256"][:16]}
+            if same(picture, drawn):
+                drawn = picture
+            else:
                 old.append(f"{a_set['id']} {event}")
-                if write:
-                    width, height = (360, 150) if event == "startup" else (240, 72)
-                    seconds, points = draw(ROOT / master["path"], width, height)
-                    picture = {"w": width, "h": height, "d": round(seconds, 2), "p": points, "of": master["sha256"][:16]}
-            mine[event] = picture
+            mine[event] = drawn
     if write:
         PLACE.write_text(HEAD + json.dumps(made, separators=(",", ":")) + ";\n")
         return 0
-    if old or set(have) != set(made):
-        print("pictures of an older sound: " + ", ".join(old or sorted(set(have) ^ set(made))), file=sys.stderr)
+    names = lambda pictures: {f"{s} {e}" for s, events in pictures.items() for e in events}
+    if old or names(have) != names(made):
+        print("pictures that are not those of the sounds: " + ", ".join(old or sorted(names(have) ^ names(made))), file=sys.stderr)
         return 1
     return 0
 
