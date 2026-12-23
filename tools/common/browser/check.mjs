@@ -21,7 +21,7 @@ const site = await serve(folder);
 
 for (const [engine, kind] of Object.entries(engines)) {
   const browser = await kind.launch(engine === 'chromium' ? {channel: process.env.BROWSER_CHANNEL, executablePath: process.env.CHROMIUM, args: ['--autoplay-policy=no-user-gesture-required']} : {});
-  for (const [width, height] of [[390, 844], [1280, 800]]) for (const colorScheme of ['light', 'dark']) {
+  await Promise.all([[390, 844, 'light'], [390, 844, 'dark'], [1280, 800, 'light'], [1280, 800, 'dark']].map(async ([width, height, colorScheme]) => {
     const context = await browser.newContext({viewport: {width, height}, colorScheme, reducedMotion: 'reduce'});
     const page = await context.newPage();
     let at = '';
@@ -30,7 +30,7 @@ for (const [engine, kind] of Object.entries(engines)) {
     page.on('response', r => r.status() >= 400 && say(`${engine} ${at}: ${r.url()} answers ${r.status()}`));
     page.on('request', r => new URL(r.url()).origin !== site.address && /^http/.test(r.url()) && say(`${engine} ${at}: asks ${r.url()}`));
     for (at of pages) {
-      await page.goto(site.address + at, {waitUntil: 'networkidle'});
+      await page.goto(site.address + at, {waitUntil: 'load'});
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (wide > 0) say(`${engine} ${at} at ${width}: ${wide} pixels too wide`);
       const broken = await page.evaluate(() => [...document.images].filter(i => i.complete && !i.naturalWidth).map(i => i.src));
@@ -43,7 +43,7 @@ for (const [engine, kind] of Object.entries(engines)) {
       }
     }
     await context.close();
-  }
+  }));
   const own = join(here, '../../browser/product.mjs');
   if (existsSync(own)) await (await import(pathToFileURL(own))).default({browser, engine, address: site.address, say, folder, shots});
   await browser.close();

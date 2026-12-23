@@ -11,9 +11,17 @@
 **The system sounds of Impossible OS.**<br>Three complete sets, each calculated from nothing.
 
 <!-- made:badges -->
+[![Tests](https://github.com/rizonesoft/ImpossibleSounds/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/rizonesoft/ImpossibleSounds/actions/workflows/tests.yml)
+[![Site](https://github.com/rizonesoft/ImpossibleSounds/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/rizonesoft/ImpossibleSounds/actions/workflows/pages.yml)
+[![Drift](https://github.com/rizonesoft/ImpossibleSounds/actions/workflows/drift.yml/badge.svg?branch=main)](https://github.com/rizonesoft/ImpossibleSounds/actions/workflows/drift.yml)
+[![Sets: 3](https://img.shields.io/badge/Sets-3-0078D4)](https://sounds.impossibleos.co/)
+[![Sounds: 18](https://img.shields.io/badge/Sounds-18-0078D4)](https://sounds.impossibleos.co/)
+[![Masters: 48 kHz 24-bit](https://img.shields.io/badge/Masters-48%20kHz%2024--bit-0078D4)](docs/quality.md)
+[![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-blue)](LICENSE)
 <!-- /made:badges -->
 
 <!-- made:family -->
+[Impossible OS](https://impossibleos.co/) · [Impossible SDK](https://sdk.impossibleos.co/) · [Impossible Brand](https://brand.impossibleos.co/) · [Impossible Fonts](https://fonts.impossibleos.co/) · [Impossible Iodine](https://iodine.impossibleos.co/) · [Impossible Icons](https://icons.impossibleos.co/) · [Impossible Cursors](https://cursors.impossibleos.co/) · [Impossible Wallpapers](https://wallpapers.impossibleos.co/)
 <!-- /made:family -->
 
 </div>
@@ -29,6 +37,7 @@
 </picture></a>
 
 <!-- made:counts -->
+**3 sets, 18 sounds, 36 files.** Each sound comes as a master (48 kHz, 24-bit, stereo) and in the OS format (22,050 Hz, 16-bit, mono). The default set is Four notes.
 <!-- /made:counts -->
 
 ## Which sets are there?

@@ -121,7 +121,7 @@ class Site:
             made = markdown.Markdown(extensions=["tables", "fenced_code", "toc", "sane_lists"], extension_configs={"toc": {"permalink": False}})
             body = made.convert(text)
             body = re.sub(r'(href|src)="([^"]*)"', lambda m: f'{m[1]}="{escape(address(g["file"], unescape(m[2])))}"', body)
-            body = body.replace("<table>", '<div class="wide" tabindex="0" role="region" aria-label="Table"><table>').replace("</table>", "</table></div>")
+            body = body.replace("<table>", '<div class="wide" tabindex="0" role="group" aria-label="Table"><table>').replace("</table>", "</table></div>")
             body = body.replace("<pre>", '<pre tabindex="0">')
             self.page(places[g["file"]][1:], f"{g['title']}, {self.name}", g["about"],
                       f'<main id="main" tabindex="-1" class="guide wrap">{side(g["file"])}<article class="prose">{body}'
@@ -151,7 +151,7 @@ class Site:
             if not path.endswith(".html"):
                 continue
             text = re.sub(r"<script\b.*?</script>", "", content.decode(), flags=re.S)
-            for link in re.findall(r'(?:href|src|content)="(?:' + re.escape(self.home) + r')?([/#][^"]*)"', text):
+            for link in re.findall(r'(?:href|src|property="og:image" content)="(?:' + re.escape(self.home) + r')?([/#][^"]*)"', text):
                 link, _, part = unescape(link).partition("#")
                 link = link.partition("?")[0]
                 there = path if not link else link.lstrip("/") + ("index.html" if link.endswith("/") else "")

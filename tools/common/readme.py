@@ -29,10 +29,10 @@ def parts(own, root=ROOT):
 
 def renew(text, made):
     for name, content in made.items():
-        found = re.search(rf"(<!-- made:{name} -->\n).*?(\n<!-- /made:{name} -->)", text, re.S)
+        found = re.search(rf"(<!-- made:{name} -->\n)(?:.*?\n)?(<!-- /made:{name} -->)", text, re.S)
         if not found:
             raise SystemExit(f"README.md has no place for {name}")
-        text = text[:found.end(1)] + content + text[found.start(2):]
+        text = text[:found.end(1)] + content + "\n" + text[found.start(2):]
     return text
 
 
