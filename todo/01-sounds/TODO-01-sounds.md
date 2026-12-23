@@ -50,7 +50,7 @@ title: "TODO-01 -- Impossible Sounds"
 
 ## 1. Outside review of the first version
 
-The first version (2026-12-23) was built in one go: the website, the guides, the drift check, the workflows and the copy of the site kit in `tools/common/`. This section has it read by the pinned reviewer and repairs what it finds, before anything is built on it.
+The first version (2026-12-23) was built in one go: the website, the guides, the drift check, the workflows and the copy of the site kit in `tools/common/`. This section has it read by the pinned reviewer and repairs what it finds, before anything is built on it. Codex read all four new repositories once on 2026-12-23 (40 findings); the true ones about the code were repaired the same day and those about the plan are in the sections below, so this section reads the state after that.
 
 **Phase:** 0
 **Needs:** none
@@ -63,7 +63,7 @@ The first version (2026-12-23) was built in one go: the website, the guides, the
 2. Repair each true finding at its source. Done when: every blocking finding has a test that failed first.
 
 - [ ] Give the reviewer the whole of `tools/website.py`, `tools/readme.py` and `tools/drift.py` with this repository's promises from `README.md`. Done when: each finding is recorded as true or false with its evidence. Cheaper substitute: a review of the last diff alone.
-- [ ] Do the same for `site/` in a browser at 390 and 1280 pixels, light and dark, with `tools/common/browser/check.mjs`. Done when: the pictures of all pages are looked at and each visible fault is a finding. Cheaper substitute: the check alone, without looking.
+- [ ] Do the same for `site/` in a browser at 390 and 1280 pixels, light and dark, with `tools/common/browser/check.mjs build/site --every --pictures build/pictures`. Done when: the pictures of all pages are looked at and each visible fault is a finding. Cheaper substitute: the check alone, without looking.
 - [ ] Break each promise of `family.json` on purpose in a scratch clone: a changed copy, a deleted one, an old README and an old page. Done when: `tools/drift.py` names each and repairs what it may. Cheaper substitute: reading the code.
 - [ ] Prove the workflows of `.github/workflows/` on GitHub: a red test holds the site back, and a planted drift is repaired by `drift.yml`. Done when: the runs are named in the record with their links. Cheaper substitute: a run on this computer.
 - [ ] Commit: `review: faults of the first version repaired`
@@ -85,8 +85,8 @@ Nothing yet proves that the published WAV files are what `source/` makes. A gene
 2. Run it with the measurements in `.github/workflows/tests.yml`. Done when: a drift makes the run red.
 
 - [ ] Compare the samples (not the tag in the file) of a remade sound with the published one in `source/verify.py --remade <folder>`. Done when: all sounds agree, and a changed constant in `source/four.py` is named in a test. Cheaper substitute: comparing lengths.
-- [ ] Pin numpy and pillow in `requirements-source.txt`. Done when: the remade samples are the same on this computer and on GitHub. Cheaper substitute: the newest version of the day.
-- [ ] Run the remake and `source/check.py` in `.github/workflows/tests.yml`, sets at the same time. Done when: the job ends within 10 minutes and a planted pop makes it red. Cheaper substitute: measurements run by hand.
+- [ ] Keep numpy and pillow pinned in `requirements.txt`, which the generators use too. Done when: the remade samples are the same on this computer and on GitHub. Cheaper substitute: the newest version of the day.
+- [ ] Run the remake and `python3 source/check.py sounds` (it exits 1 on a fault since 2026-12-23) in `.github/workflows/tests.yml`, sets at the same time. Done when: the job ends within 10 minutes and a planted pop makes it red. Cheaper substitute: measurements run by hand.
 - [ ] Commit: `source: published sounds are what their generators make`
 
 **Test checkpoint:** `python3 source/verify.py --remade build/remade` exits 0 after a remake and fails when one generator constant is changed.
@@ -149,6 +149,7 @@ A drive or a phone that is plugged in, taken out or not recognised. The six firs
 1. Compose the sounds in `source/four.py`, `source/rise.py` and `source/silk.py`. Done when: each passes `source/check.py`.
 2. Put them into `manifest.json` and on the page. Done when: all can be heard there.
 
+- [ ] Add `device-in`, `device-out`, `device-failed` to the list of events in `manifest.json`, and let `source/impossible_sounds.py`, `source/check.py`, `source/verify.py --write`, `tests/test_sounds.py` and the player in `site/sounds.js` read the events there in place of a list of their own. Done when: an event without its files in a set is a fault, and a new one needs no other list changed. Cheaper substitute: six places to change by hand.
 - [ ] Give the sounds `device-in`, `device-out`, `device-failed` a loudness, a length and a sentence each in `docs/quality.md`. Done when: `source/check.py` reads the same numbers and refuses a sound outside them. Cheaper substitute: numbers in the code alone.
 - [ ] Make them in Four notes with `source/four.py`, from the same notes and the same room. Done when: they are heard as one family with the startup sound and pass `python3 source/check.py sounds`. Cheaper substitute: one sound at another pitch or speed.
 - [ ] Make them in The endless rise with `source/rise.py`. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
@@ -173,6 +174,7 @@ The battery is low, almost empty, or begins to charge. Low and critical have to 
 1. Compose the sounds in `source/four.py`, `source/rise.py` and `source/silk.py`. Done when: each passes `source/check.py`.
 2. Put them into `manifest.json` and on the page. Done when: all can be heard there.
 
+- [ ] Add `battery-low`, `battery-critical`, `charging` to the list of events in `manifest.json`, and let `source/impossible_sounds.py`, `source/check.py`, `source/verify.py --write`, `tests/test_sounds.py` and the player in `site/sounds.js` read the events there in place of a list of their own. Done when: an event without its files in a set is a fault, and a new one needs no other list changed. Cheaper substitute: six places to change by hand.
 - [ ] Give the sounds `battery-low`, `battery-critical`, `charging` a loudness, a length and a sentence each in `docs/quality.md`. Done when: `source/check.py` reads the same numbers and refuses a sound outside them. Cheaper substitute: numbers in the code alone.
 - [ ] Make them in Four notes with `source/four.py`, from the same notes and the same room. Done when: they are heard as one family with the startup sound and pass `python3 source/check.py sounds`. Cheaper substitute: one sound at another pitch or speed.
 - [ ] Make them in The endless rise with `source/rise.py`. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
@@ -197,6 +199,7 @@ A message, a reminder of the calendar, and an alarm or timer that goes on until 
 1. Compose the sounds in `source/four.py`, `source/rise.py` and `source/silk.py`. Done when: each passes `source/check.py`.
 2. Put them into `manifest.json` and on the page. Done when: all can be heard there.
 
+- [ ] Add `message`, `reminder`, `alarm` to the list of events in `manifest.json`, and let `source/impossible_sounds.py`, `source/check.py`, `source/verify.py --write`, `tests/test_sounds.py` and the player in `site/sounds.js` read the events there in place of a list of their own. Done when: an event without its files in a set is a fault, and a new one needs no other list changed. Cheaper substitute: six places to change by hand.
 - [ ] Give the sounds `message`, `reminder`, `alarm` a loudness, a length and a sentence each in `docs/quality.md`. Done when: `source/check.py` reads the same numbers and refuses a sound outside them. Cheaper substitute: numbers in the code alone.
 - [ ] Make them in Four notes with `source/four.py`, from the same notes and the same room. Done when: they are heard as one family with the startup sound and pass `python3 source/check.py sounds`. Cheaper substitute: one sound at another pitch or speed.
 - [ ] Make them in The endless rise with `source/rise.py`. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
@@ -221,6 +224,7 @@ A question that waits, a program that asks for permission, a picture of the scre
 1. Compose the sounds in `source/four.py`, `source/rise.py` and `source/silk.py`. Done when: each passes `source/check.py`.
 2. Put them into `manifest.json` and on the page. Done when: all can be heard there.
 
+- [ ] Add `question`, `permission`, `screenshot`, `volume` to the list of events in `manifest.json`, and let `source/impossible_sounds.py`, `source/check.py`, `source/verify.py --write`, `tests/test_sounds.py` and the player in `site/sounds.js` read the events there in place of a list of their own. Done when: an event without its files in a set is a fault, and a new one needs no other list changed. Cheaper substitute: six places to change by hand.
 - [ ] Give the sounds `question`, `permission`, `screenshot`, `volume` a loudness, a length and a sentence each in `docs/quality.md`. Done when: `source/check.py` reads the same numbers and refuses a sound outside them. Cheaper substitute: numbers in the code alone.
 - [ ] Make them in Four notes with `source/four.py`, from the same notes and the same room. Done when: they are heard as one family with the startup sound and pass `python3 source/check.py sounds`. Cheaper substitute: one sound at another pitch or speed.
 - [ ] Make them in The endless rise with `source/rise.py`. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
@@ -324,7 +328,7 @@ macOS lets a person choose one alert sound from `~/Library/Sounds`. The short so
 
 ## 13. Rows of the family list and proof of every importer
 
-Impossible SDK keeps the list of what every repository of the family takes from the others (`tools/family_sync.py`, `site/family.json`). This repository has its rows there, and here the website says who uses it and at which commit. It waits until Impossible OS and the programs have switched their imports from Impossible Brand to this repository.
+Impossible SDK keeps the list of what every repository of the family takes from the others (`tools/family_sync.py`, `site/family.json`). This repository has its rows there, and here the website says who uses it and at which commit. Nothing imported these sounds before: it waits until Impossible OS has taken its first set.
 
 **Phase:** 1
 **Needs:** third-party
@@ -339,7 +343,7 @@ Impossible SDK keeps the list of what every repository of the family takes from 
 - [ ] Compare the rows of `../SDK/site/family.json` about this repository with `family.json` here. Done when: a row that names a file which is not here is a fault of `tools/drift.py`. Cheaper substitute: a list kept twice by hand.
 - [ ] Read in each importer which commit of the sounds it has, and compare its files with that commit in `tools/drift.py`. Done when: a changed copy in an importer is found in a test and sent to its owner with `helio ask`. Cheaper substitute: trusting the commit it names.
 - [ ] Write the page `docs/who-uses-them.md` with the importers, made by `tools/readme.py`. Done when: each stands there with its commit and how far it is behind. Cheaper substitute: a list written once.
-- [ ] Ask Impossible Brand with `helio ask impossible/brand` whether its old copy is gone. Done when: the sounds are in one place only and `docs/who-uses-them.md` says so. Cheaper substitute: two places that may differ.
+- [ ] Read which of these sounds Impossible OS has imported first, and prove each file against its pinned commit. Done when: `docs/who-uses-them.md` names the set, the commit and the six files, all equal. Cheaper substitute: the promise of a plan.
 - [ ] Commit: `family: every importer named and proven`
 
 **Test checkpoint:** `python3 tools/drift.py` exits 0 and names each importer; a planted change in a copy makes it fail.

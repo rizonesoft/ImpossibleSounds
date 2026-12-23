@@ -26,15 +26,15 @@ Sections: 3 | Checklist items: 15
 
 ### Phase 2: More events
 
-Sections: 6 | Checklist items: 38
+Sections: 6 | Checklist items: 42
 
 | Status | Reference  | Deliverable                                                     | Needs | Items |
 | ------ | ---------- | --------------------------------------------------------------- | ----- | ----- |
 | [ ]    | D01 T01 §4 | Map of all events a desktop has                                 | none  | 4     |
-| [ ]    | D01 T01 §5 | Sounds for devices: connected, removed and failed               | none  | 7     |
-| [ ]    | D01 T01 §6 | Sounds for power: low, critical and charging                    | none  | 7     |
-| [ ]    | D01 T01 §7 | Sounds for people and time: message, reminder and alarm         | none  | 7     |
-| [ ]    | D01 T01 §8 | Sounds for answers: question, permission, screenshot and volume | none  | 7     |
+| [ ]    | D01 T01 §5 | Sounds for devices: connected, removed and failed               | none  | 8     |
+| [ ]    | D01 T01 §6 | Sounds for power: low, critical and charging                    | none  | 8     |
+| [ ]    | D01 T01 §7 | Sounds for people and time: message, reminder and alarm         | none  | 8     |
+| [ ]    | D01 T01 §8 | Sounds for answers: question, permission, screenshot and volume | none  | 8     |
 | [ ]    | D01 T01 §9 | Page for every event                                            | none  | 6     |
 
 ### Phase 3: Windows, Linux and Mac
@@ -57,4 +57,4 @@ Sections: 1 | Checklist items: 2
 
 Progress: 0/14 verified sections, 1 ready to run now.
 
-Checklist: 0/73 items completed (includes Commit items).
+Checklist: 0/77 items completed (includes Commit items).
