@@ -16,7 +16,7 @@ def badge(text, value, colour):
 
 
 def parts(own, root=ROOT):
-    """own: what this repository counts, {"badges": [[text, value, address]], "counts": "a sentence"}."""
+    """own: what this repository counts, {"badges": [[text, value, address]], "counts": "a sentence"} and any part of its own."""
     f = facts(root)
     repo = "https://github.com/" + f["repository"]
     flows = [("Tests", "tests"), ("Site", "pages"), ("Drift", "drift")]
@@ -24,7 +24,7 @@ def parts(own, root=ROOT):
     badges += [f"[![{t}: {v}]({badge(t, v, '0078D4')})]({a})" for t, v, a in own["badges"]]
     badges.append(f"[![License: {f['licence']}]({badge('License', f['licence'], 'blue')})](LICENSE)")
     family = [m for m in f["links"] if m["kind"] == "family" and m["name"] != f["name"]]
-    return {"badges": "\n".join(badges), "family": " · ".join(f"[{m['name']}]({m['site']})" for m in family), "counts": own["counts"]}
+    return {"badges": "\n".join(badges), "family": " · ".join(f"[{m['name']}]({m['site']})" for m in family)} | {k: v for k, v in own.items() if k != "badges"}
 
 
 def renew(text, made):

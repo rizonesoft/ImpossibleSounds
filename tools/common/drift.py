@@ -8,6 +8,8 @@
 family.json has a row for each thing. A row is in step, changed (what is here is not what its source says) or
 unreachable (nobody can say now). The kinds:
   copy   files of another repository; "files" names them here and there, "folders" whole folders. Repaired.
+  values keys of a JSON file, "under" names their place: each one here has the value the owner gives it. Not repaired,
+         because the art was drawn with the old value.
   made   written by a command here. "check" says whether it is right and "make" repairs it.
   live   the website: every file it serves is the one built from this commit. Repaired by publishing again.
   about  the box on GitHub. A workflow may read it, not write it: --about does that on the operator's computer.
@@ -97,6 +99,14 @@ def copy(row, repair):
     return faults, done
 
 
+def values(row):
+    data = get(f"https://raw.githubusercontent.com/{row['owner']}/main/{quote(row['source'])}")
+    theirs, ours = json.loads(data or b"{}").get(row["under"]), json.loads((ROOT / row["here"]).read_bytes())[row["under"]]
+    if not theirs:
+        return ["its source is gone"]
+    return [f"{k}: {v} here, and the owner has {theirs.get(k, 'it no more')}" for k, v in ours.items() if theirs.get(k) != v]
+
+
 def made(row, repair):
     run = lambda command: subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     first = run(row["check"])
@@ -175,6 +185,8 @@ def look(row, given):
             faults, done = copy(row, given.repair)
         elif row["kind"] == "made":
             faults, done = made(row, given.repair)
+        elif row["kind"] == "values":
+            faults = values(row)
         elif row["kind"] == "family":
             faults, done = family(given.repair)
         elif row["kind"] == "live":

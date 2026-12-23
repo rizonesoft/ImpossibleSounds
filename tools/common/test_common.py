@@ -89,6 +89,15 @@ class Drift(unittest.TestCase):
         self.assertEqual(drift.copy(row, True), (["its source is gone"], []))
         self.assertTrue((self.root / "mine/a.svg").exists())
 
+    def test_a_value_of_the_owner_is_kept(self):
+        row = {"owner": "x/y", "source": "p.json", "here": "p.json", "under": "roles"}
+        (self.root / "p.json").write_text('{"roles": {"blue": "#00f", "red": "#f00"}}')
+        for theirs, faults in ((b'{"roles": {"blue": "#00f", "red": "#f00", "new": "#fff"}}', []),
+                               (b'{"roles": {"blue": "#00e"}}', ["blue: #00f here, and the owner has #00e", "red: #f00 here, and the owner has it no more"]),
+                               (None, ["its source is gone"])):
+            with mock.patch.object(drift, "get", lambda url, **_: theirs):
+                self.assertEqual(drift.values(row), faults)
+
     def test_the_live_site_is_compared_file_by_file(self):
         built = self.root / "built"
         listed = {"index.html": b"page", "a.js": b"script"}
