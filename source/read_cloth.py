@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""Reads the folds of the default wallpaper (silk-dark.jpg) into a small score for the Silk set.
+
+    python3 read_cloth.py path/to/silk-dark.jpg silk_score.json
+
+Rows run from the top of the cloth (high notes) to the bottom (low notes), columns from left to right (time).
+Two layers are kept: the bright ribbon and the indigo one. Needs Pillow; the sound script itself does not.
+"""
+import json, sys
+import numpy as np
+from PIL import Image
+
+src, out = sys.argv[1], sys.argv[2]
+im = Image.open(src).convert("RGB")
+w, h = im.size
+im = im.crop((0, int(h * .44), w, h)).resize((160, 72), Image.LANCZOS)
+a = np.asarray(im).astype(float) / 255
+r, g, b = a[..., 0], a[..., 1], a[..., 2]
+bright = np.clip(g - .22, 0, None)                    # the lit ribbon is the only place green rises
+bright /= bright.max()
+bg = np.median(a[:6, :, 2])
+indigo = np.clip(b - .36, 0, None) * (1 - .75 * bright ** .5)
+indigo /= np.percentile(indigo, 99.5)
+indigo = np.clip(indigo, 0, 1)
+q = lambda m: np.round(np.clip(m, 0, 1) * 99).astype(int).tolist()
+json.dump({"source": "ImpossibleBrand wallpapers/silk-dark.jpg", "rows": 72, "columns": 160,
+           "bright": q(bright), "indigo": q(indigo)}, open(out, "w"), separators=(",", ":"))
+print("bright mean %.3f indigo mean %.3f" % (bright.mean(), indigo.mean()))

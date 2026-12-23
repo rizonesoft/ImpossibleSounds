@@ -1,0 +1,57 @@
+# Use the sounds
+
+Take a ZIP from [the website](https://sounds.impossibleos.co/#take), or the files in [`sounds/`](../sounds/). They are ordinary WAV files.
+
+## Which quality do I need?
+
+| Folder | Format | Take it for |
+| --- | --- | --- |
+| `masters` | 48 kHz, 24-bit, stereo | Films, websites, programs that play stereo, and as the source of any other format |
+| `os-format` | 22,050 Hz, 16-bit, mono | Small programs and Impossible OS |
+
+## Which name belongs to which event?
+
+| File | Name in Impossible OS | Plays when |
+| --- | --- | --- |
+| `startup.wav` | `SOUND_STARTUP` | The desktop opens |
+| `shutdown.wav` | `SOUND_SHUTDOWN` | The desktop closes |
+| `notify.wav` | `SOUND_NOTIFY` | A message arrives |
+| `error.wav` | `SOUND_ERROR` | Something went wrong |
+| `recycle.wav` | `SOUND_RECYCLE` | A file is thrown away |
+| `click.wav` | `SOUND_CLICK` | A control is pressed; best left off by default |
+
+## How do I use them in Windows?
+
+1. Unpack a set into a folder that stays where it is.
+2. Open Settings, System, Sound, and choose "More sound settings".
+3. On the Sounds tab choose an event, such as "Notification", press Browse and pick the file.
+4. Press "Save As" to keep the scheme.
+
+## How do I play one on a website?
+
+```html
+<audio id="done" src="notify.wav" preload="auto"></audio>
+<button onclick="done.play()">Save</button>
+```
+
+A browser plays a sound only after the visitor has pressed something.
+
+## How do I play one in a C program?
+
+```c
+#include <windows.h>
+#include <mmsystem.h>   /* link with winmm.lib */
+
+PlaySoundW(L"notify.wav", NULL, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
+```
+
+## How does Impossible OS take them?
+
+It reads [`manifest.json`](../manifest.json), finds the set that `default` names, and takes the `os` file of each event. An importer needs only that file and the paths in it: each path has its size, format and SHA-256.
+
+- Read the length of a sound from the `data` size in the header. The file is longer, because a small content-credentials tag follows the sound.
+- A build that takes the sounds names the commit it took them from. It never edits them.
+
+## What do I have to say about the source?
+
+A line such as "Sounds: Impossible Sounds, CC BY 4.0" with a link to `https://sounds.impossibleos.co` is enough. Say so too when you changed a sound.

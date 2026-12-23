@@ -1,0 +1,46 @@
+# The three sets
+
+Every set has the same six sounds, so that one can take the place of another.
+
+## Four notes
+
+The default. Felt piano, wood and a few people humming. The tune says the name, im-POS-si-ble: B flat, E flat, F, D.
+
+| Sound | What it says |
+| --- | --- |
+| Startup | The whole name |
+| Shutdown | The tune backwards, ending on the home note |
+| Notification | The tune without its first note: "possible" |
+| Error | A hummed "mm-mm", the way a person says no |
+| Recycle Bin | The notes fall and bounce like wooden balls |
+| Click | One key, barely touched |
+
+## The endless rise
+
+Glass, and one impossible staircase. The startup sound climbs twelve steps through four chords, one for each side of the logo, and lands on the note it left.
+
+| Sound | What it says |
+| --- | --- |
+| Startup | Four chords, every voice always moving up |
+| Shutdown | The same stairs down, while the light fades |
+| Notification | Three steps up; played again, it seems to carry on climbing |
+| Error | Two steps half an octave apart, which some hear rise and others hear fall |
+| Recycle Bin | Steps that tumble down and never land |
+| Click | One damped step |
+
+## Silk
+
+Cloth and silk strings. The Silk wallpaper of Impossible OS is read from left to right like sheet music: height is pitch and light is loudness.
+
+| Sound | What it says |
+| --- | --- |
+| Startup | The folds swell, and two strings open where they cross |
+| Shutdown | The picture from right to left |
+| Notification | Two strings opening from a third to a ninth |
+| Error | A thread snags and the strings close in |
+| Recycle Bin | The cloth slides off with a swish |
+| Click | A fingertip on silk |
+
+## How do I change the default set?
+
+Set `default` in [`manifest.json`](../manifest.json) to the `id` of another set. The website and the README take it from there: run `python3 tools/readme.py --write` afterwards.

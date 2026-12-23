@@ -1,0 +1,257 @@
+{
+  "name": "Impossible Sounds",
+  "repository": "rizonesoft/ImpossibleSounds",
+  "line": "Three sets of system sounds for Impossible OS, made to be heard a thousand times.",
+  "licence": "CC BY 4.0",
+  "about": {
+    "description": "The system sounds of Impossible OS: three complete sets, to hear, compare and download.",
+    "homepage": "https://sounds.impossibleos.co",
+    "topics": [
+      "audio",
+      "impossible-os",
+      "notification-sounds",
+      "sound-design",
+      "sound-effects",
+      "system-sounds",
+      "ui-sounds"
+    ]
+  },
+  "menu": [
+    [
+      "Listen",
+      "/"
+    ],
+    [
+      "Guides",
+      "/docs/"
+    ]
+  ],
+  "guides_line": "How to use the sounds, how they are made and what a new one has to pass.",
+  "guides": [
+    {
+      "file": "docs/use.md",
+      "title": "Use the sounds",
+      "about": "Take one sound or a whole set for a program, a website, Windows or Impossible OS."
+    },
+    {
+      "file": "docs/sets.md",
+      "title": "The three sets",
+      "about": "What each set is made of, and what each of its six sounds says."
+    },
+    {
+      "file": "docs/making.md",
+      "title": "How they are made",
+      "about": "Every sound is calculated. Rebuild all of them and get the same ones."
+    },
+    {
+      "file": "docs/quality.md",
+      "title": "What a sound has to pass",
+      "about": "Loudness, clean starts and ends, pitch and format, each measured."
+    }
+  ],
+  "links": [
+    {
+      "name": "Impossible OS",
+      "short": "OS",
+      "header": true,
+      "kind": "family",
+      "line": "A 64-bit operating system built from scratch, with a native Win32 API",
+      "site": "https://impossibleos.co/",
+      "repository": "https://github.com/rizonesoft/impossible-os"
+    },
+    {
+      "name": "Impossible SDK",
+      "short": "SDK",
+      "header": true,
+      "kind": "family",
+      "line": "The small C kit that the programs are built with",
+      "site": "https://sdk.impossibleos.co/",
+      "repository": "https://github.com/rizonesoft/ImpossibleSDK"
+    },
+    {
+      "name": "Impossible Brand",
+      "short": "Brand",
+      "header": true,
+      "kind": "family",
+      "line": "The icons, cursors, logo, banners and wallpapers",
+      "site": "https://brand.impossibleos.co/",
+      "repository": "https://github.com/rizonesoft/ImpossibleBrand"
+    },
+    {
+      "name": "Impossible Fonts",
+      "short": "Fonts",
+      "header": true,
+      "kind": "family",
+      "line": "The system fonts, with the widths that documents expect",
+      "site": "https://fonts.impossibleos.co/",
+      "repository": "https://github.com/rizonesoft/ImpossibleFonts"
+    },
+    {
+      "name": "Impossible Iodine",
+      "short": "Iodine",
+      "header": false,
+      "kind": "family",
+      "line": "Every interface symbol, to search and to export",
+      "site": "https://iodine.impossibleos.co/",
+      "repository": "https://github.com/rizonesoft/Iodine"
+    },
+    {
+      "name": "Impossible Icons",
+      "short": "Icons",
+      "header": false,
+      "kind": "family",
+      "line": "The colour icons, drawn for every size from 16 to 256 pixels",
+      "site": "https://icons.impossibleos.co/",
+      "repository": "https://github.com/rizonesoft/ImpossibleIcons"
+    },
+    {
+      "name": "Impossible Cursors",
+      "short": "Cursors",
+      "header": false,
+      "kind": "family",
+      "line": "Pointers for Windows, Mac and Linux, sharp at every size",
+      "site": "https://cursors.impossibleos.co/",
+      "repository": "https://github.com/rizonesoft/ImpossibleCursors"
+    },
+    {
+      "name": "Impossible Wallpapers",
+      "short": "Wallpapers",
+      "header": false,
+      "kind": "family",
+      "line": "Desktop backgrounds in pairs, for the day and for the night",
+      "site": "https://wallpapers.impossibleos.co/",
+      "repository": "https://github.com/rizonesoft/ImpossibleWallpapers"
+    },
+    {
+      "name": "Impossible Sounds",
+      "short": "Sounds",
+      "header": false,
+      "kind": "family",
+      "line": "Three sets of system sounds, to hear and to download",
+      "site": "https://sounds.impossibleos.co/",
+      "repository": "https://github.com/rizonesoft/ImpossibleSounds"
+    },
+    {
+      "name": "Calculator",
+      "short": "Calculator",
+      "header": false,
+      "kind": "program",
+      "line": "A calculator",
+      "site": null,
+      "repository": "https://github.com/rizonesoft/Calculator"
+    },
+    {
+      "name": "Minesweeper",
+      "short": "Minesweeper",
+      "header": false,
+      "kind": "program",
+      "line": "A mine-finding puzzle whose boards never need a guess",
+      "site": null,
+      "repository": "https://github.com/rizonesoft/Minesweeper"
+    },
+    {
+      "name": "Sudoku",
+      "short": "Sudoku",
+      "header": false,
+      "kind": "program",
+      "line": "Sudoku with a generator, a solver and hints that explain themselves",
+      "site": null,
+      "repository": "https://github.com/rizonesoft/Sudoku"
+    },
+    {
+      "name": "Screensavers",
+      "short": "Screensavers",
+      "header": false,
+      "kind": "program",
+      "line": "Original screensavers in one program",
+      "site": null,
+      "repository": "https://github.com/rizonesoft/Screensavers"
+    }
+  ],
+  "rows": [
+    {
+      "name": "identity",
+      "kind": "copy",
+      "owner": "rizonesoft/ImpossibleBrand",
+      "folders": {
+        "identity": "identity/programs/sounds"
+      }
+    },
+    {
+      "name": "wallpapers",
+      "kind": "copy",
+      "owner": "rizonesoft/ImpossibleWallpapers",
+      "files": {
+        "site/silk-light.jpg": "web/silk-light-1920.jpg",
+        "site/silk-dark.jpg": "web/silk-dark-1920.jpg"
+      }
+    },
+    {
+      "name": "site kit",
+      "kind": "copy",
+      "owner": "rizonesoft/ImpossibleIcons",
+      "folders": {
+        "tools/common": "tools/common"
+      }
+    },
+    {
+      "name": "readme",
+      "kind": "made",
+      "here": [
+        "README.md"
+      ],
+      "check": [
+        "python3",
+        "tools/readme.py"
+      ],
+      "make": [
+        "python3",
+        "tools/readme.py",
+        "--write"
+      ]
+    },
+    {
+      "name": "sound files",
+      "kind": "made",
+      "here": [
+        "manifest.json"
+      ],
+      "check": [
+        "python3",
+        "source/verify.py"
+      ]
+    },
+    {
+      "name": "pictures",
+      "kind": "made",
+      "here": [
+        "site/pictures.js"
+      ],
+      "check": [
+        "python3",
+        "tools/pictures.py"
+      ],
+      "make": [
+        "python3",
+        "tools/pictures.py",
+        "--write"
+      ]
+    },
+    {
+      "name": "website",
+      "kind": "live"
+    },
+    {
+      "name": "about",
+      "kind": "about"
+    },
+    {
+      "name": "family",
+      "kind": "family"
+    },
+    {
+      "name": "links",
+      "kind": "links"
+    }
+  ]
+}
