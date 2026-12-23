@@ -241,7 +241,7 @@ The approved page was made for six sounds. It has to hold all of them without be
 **Fidelity:** `design/SPEC.md`
 **Job:** hear any sound of any set and take it away in two steps.
 **Treatment:** the approved page (operator, 2026-12-23): dark or light ground, one picture of the sound, quiet controls
-**Chrome:** family header, set picker, sound list, player and downloads
+**Chrome:** family header, three sets side by side, one row of controls, one event over three sets, downloads
 **Threat model:** Linux (WSL and GitHub's runner), Python 3.13 or newer. One run writes at a time; a run killed at any point leaves the old files whole. Files of other repositories and answers of GitHub are input from outside and are checked before use. People who may push here are trusted, but slip.
 
 **Build order:**

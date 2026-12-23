@@ -7,11 +7,11 @@ The operator chose this page after hearing the three sets on it (2026-12-23) and
 | Part | What it does |
 | --- | --- |
 | Family header | The name, the links of this website, light and dark, the same on all family websites |
-| Set picker | Four notes (default), The endless rise, Silk; one press changes the set and keeps the event |
-| Picture of the sound | Drawn from the sound itself by `tools/pictures.py`; follows while it plays; a press starts from there |
-| Sound list | The events with their moment and length; a press plays; the playing one is marked |
-| Quality | Master (48 kHz, 24 bit) and standard (44.1 kHz, 16 bit); what is heard is the file that is downloaded |
-| Downloads | The file, the set and all sets, with size |
+| Three sets side by side | The endless rise, Silk, and Four notes with the word Default; each with its picture, its idea in a sentence, "Play all six in a row" and its sounds with their length |
+| Picture of a sound | Drawn from the sound itself by `tools/pictures.py`, low notes at the bottom; a press plays, and a line follows |
+| Stop, quality, loudness | One row that stays in reach; full quality or the format of the system |
+| One event, three sets | For each event what it is for, the three sounds with a sentence each, and "Compare all three" |
+| Downloads | Each set and all of them, with size |
 | Family footer | Every other website of the family |
 
 - Nothing plays before a press. Escape stops.
