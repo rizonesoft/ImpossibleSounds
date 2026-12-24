@@ -756,7 +756,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
         return [[...after('Which events have a sound?', 'TABLE').tBodies[0].rows].map(r => [...r.cells].map(c => c.textContent.trim()).join('|')),
           ...['Which events are silent, and why?', 'What do other systems call these events?'].map(title => [...after(title, 'UL').children].map(l => l.textContent.trim()))];
       });
-      const want = [heard.map(e => `${e.event}|${e.means}|${e.sound}${e.sound in listed.events ? '' : ', not made yet'}`), silent.map(e => `${e.event}: ${e.means}. ${e.silent}`)];
+      const want = [heard.map(e => `${e.event}|${e.means}|${e.sound}${e.sound in listed.events ? '' : ', not made yet'}`), silent.map(e => `${e.event}: ${e.means}. ${e.silent}${e.left ? ' Left to the system.' : ''}`)];
       for (const [k, what] of ['events with a sound', 'silent events'].entries()) if (shown[k].join('\n') !== want[k].join('\n')) say(`the ${what} on the page are not those of events.json`);
       if (shown[2].map(l => l.split(':')[0]).join() !== map.events.map(e => e.event).join()) say('the names of other systems do not have a line for each event');
     })),
