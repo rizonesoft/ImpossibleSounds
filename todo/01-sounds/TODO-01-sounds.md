@@ -38,7 +38,7 @@ title: "TODO-01 -- Impossible Sounds"
 | 3 | §3 | Releases with a version and checksums | §1 | [x] |
 | 4 | §4 | Map of all events a desktop has | §1 | [x] |
 | 5 | §5 | Sounds for devices: connected, removed and failed | §2, §3, §4 | [x] |
-| 6 | §6 | Sounds for power: low, critical and charging | §5 | [ ] |
+| 6 | §6 | Sounds for power: low, critical and charging | §5 | [x] |
 | 7 | §7 | Sounds for people and time: message, reminder and alarm | §6 | [ ] |
 | 8 | §8 | Sounds for answers: question, permission, screenshot and volume | §7 | [ ] |
 | 9 | §9 | Page for every event | §5, §6, §7, §8 | [ ] |
@@ -252,9 +252,12 @@ The battery is low, almost empty, or begins to charge. Low and critical have to 
 - [x] Prove that low and critical are not taken for each other, nor charging for either. Done when: a test finds, in every set and both qualities, twice as many strokes in critical as in low, each of its two halves in less than half the time of low, critical louder as measured than every sound of its set but `startup`, each step of low going down and each of charging going up as §5 counts the ways; it names a slow second half, a critical that is as loud as `error` or softer, and each of the three in the place of another. Cheaper substitute: the word of the maker.
 - [x] Bring the three events in by the order in `docs/making.md`. Done when: `source/verify.py` counts 72 files, the 54 older files are those of the commit before this section, held by digests in `tests/older.sha256` that a changed bit in a device sound breaks also after `source/verify.py --write`, the part of the downloads in `tools/browser/product.mjs` finds 12 sounds in the archive of a set and a quality and 72 files in that of all, the approved page has its six, `tests/test_events.py` finds the three playable, and every count in `README.md`, the guides and the website is right. Cheaper substitute: files that the manifest does not name.
 - [x] Publish them, once they are committed and pushed, on the operator's page "Impossible Sounds progress", which stays the one page and private. Done when: the page is read back as private to its owner with the new sounds first and large, in all three sets, with their commit, the older ones below, and its nine new files are those of the commit; and it is looked at in light and dark. Cheaper substitute: a list of names.
-- [ ] Commit: `sounds: power`
+- [x] Commit: `sounds: power`
 
 **Test checkpoint:** `python3 source/check.py sounds`, `bosun run -- python3 source/verify.py --remake` and `python3 -m unittest tests.test_sounds tests.test_events tests.test_source` and the part of the downloads in `tools/browser/product.mjs` exit 0, and `battery-low` in the place of `battery-critical` makes the first fail.
+
+> **Verified:** 2026-12-24 | §6 | 0f18bcc8234848a4908f49906195459facc9fb7d
+> **Review:** `docs/reviews/d01-t01-s6.json`
 
 ## 7. Sounds for people and time: message, reminder and alarm
 
