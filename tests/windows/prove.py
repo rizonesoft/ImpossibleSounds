@@ -169,28 +169,21 @@ def proof(shell, called, content):
         normal("the script", script + f"-Set {one}" + ENDED, shell=shell)
         named |= heard(whole(), before, one, home)
 
-    def out(window):
-        """The way out of the guide. Where the window of Windows was used, it has written names of folders out by itself."""
+    def out():
+        """The way out of the guide."""
         normal("the guide, out again", f"cd '{here}'\n" + guide["remove"] + ENDED, shell=shell)
-        after = whole()
-        if window:     # only this: what an event plays, with %SystemRoot% in it, may now be the text that it stands for, because the window writes it so
-            import winreg
-            for key, values in before.items():
-                for name, (kind, value) in values.items():
-                    if key.startswith(SCHEMES + "\\Apps\\") and key.endswith("\\.Current") and name == "" and kind == winreg.REG_EXPAND_SZ and after.get(key, {}).get(name) == (winreg.REG_SZ, os.path.expandvars(value)):
-                        after[key][name] = (kind, value)
-        left = differ(after, before)
+        left = differ(whole(), before)
         sure(not left, "this is not what it was:\n" + "\n".join(left[:12]))
         sure(not Path(home).parent.exists(), "the folder is still there")
-    out(window=False)
+    out()
     print("  out again: every key and value is what it was, and the folder is gone", flush=True)
     normal("the script", script + "-Set endless-rise" + ENDED, shell=shell)
     for one in ("four-notes", "silk", "endless-rise"):
         print("  " + normal(f"the window, {one}", f"& '{HERE / 'window.ps1'}' -Name '{SETS[one][1]}'\nif ($LASTEXITCODE) {{ exit 1 }}").strip(), flush=True)
         heard(whole(), before, one, home, window="endless-rise")     # the last one that the script chose
     print(f"  {play(named)} files are played to their end", flush=True)
-    out(window=True)
-    print("  out again after the window: every event plays what it played, and the folder is gone", flush=True)
+    out()
+    print("  out again after the window: every key and value is what it was, and the folder is gone", flush=True)
 
 
 def main():
