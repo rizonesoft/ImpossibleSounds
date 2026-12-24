@@ -41,6 +41,10 @@ def same(old, new):
 def main():
     write = "--write" in sys.argv[1:]
     listed = json.loads((ROOT / "manifest.json").read_bytes())
+    gone = [f["master"]["path"] for s in listed["sets"] for f in s["sounds"].values() if not (ROOT / f["master"]["path"]).is_file()]
+    if gone:
+        print("no picture without its sound: " + ", ".join(gone), file=sys.stderr)
+        return 1
     try:
         have = json.loads(re.search(r"window\.PICTURES=(\{.*\});?\s*$", PLACE.read_text(), re.S)[1])
     except (OSError, TypeError, ValueError):     # missing, cut off or not a list of pictures: --write draws all of them

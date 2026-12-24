@@ -119,6 +119,14 @@ class Named(Copy):
             self.assertEqual(self.run_here("tools/pictures.py", "--write").returncode, 0)
             self.assertEqual(self.run_here("tools/pictures.py").returncode, 0)
 
+    def test_a_missing_sound_is_named_and_its_picture_stays(self):
+        (self.root / CLICK).unlink()
+        old = (self.root / "site/pictures.js").read_bytes()
+        for words in ((), ("--write",)):
+            done = self.run_here("tools/pictures.py", *words)
+            self.assertEqual((done.returncode, done.stderr), (1, f"no picture without its sound: {CLICK}\n"))
+        self.assertEqual((self.root / "site/pictures.js").read_bytes(), old)
+
     def test_the_drift_check_leaves_an_unknown_and_a_missing_sound_for_a_person(self):
         extra = self.root / "sounds/silk/masters/extra.wav"
         shutil.copy(self.root / CLICK, extra)
