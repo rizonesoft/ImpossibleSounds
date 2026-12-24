@@ -2,6 +2,17 @@
 
 A sound that is replaced, added or taken away gets a line here. Each version is [a release](https://github.com/rizonesoft/ImpossibleSounds/releases) with its archives and checksums.
 
+## 1.1.0 (2026-12-24)
+
+Thirteen new sounds in each set, for what a desktop says besides the first six. The six of 1.0.0 are the same, to the byte.
+
+- **Devices:** connected, removed, and one that could not be used.
+- **Power:** battery low, battery almost empty, charging.
+- **People and time:** a message, a reminder, and an alarm that goes round without a gap until it is stopped.
+- **Answers:** a question, a permission, a screenshot and the volume.
+
+Each set now has 19 sounds, in both qualities. [How to use them](https://github.com/rizonesoft/ImpossibleSounds/blob/main/docs/use.md) says how a program repeats the alarm and stops it.
+
 ## 1.0.0 (2026-12-24)
 
 The first release: three complete sets of system sounds, each with startup, shutdown, notification, error, Recycle Bin and click.

@@ -47,7 +47,7 @@ class Sounds(unittest.TestCase):
 
     def test_a_published_sound_stays_as_it_is(self):
         """The manifest is renewed with every rebuild, so it cannot say this."""
-        self.assertEqual(self.older(ROOT), (90, []))
+        self.assertEqual(self.older(ROOT), (114, []))
 
     def test_a_changed_sound_and_its_old_picture_are_found(self):
         with tempfile.TemporaryDirectory() as place:
@@ -56,7 +56,7 @@ class Sounds(unittest.TestCase):
             path = root / "sounds/silk/masters/alarm.wav"
             self.flip(path)
             self.assertEqual(run(root, "source/verify.py", "--write").returncode, 0)
-            self.assertEqual(self.older(root), (90, ["sounds/silk/masters/alarm.wav"]))     # also a younger one
+            self.assertEqual(self.older(root), (114, ["sounds/silk/masters/alarm.wav"]))     # also a younger one
             self.flip(path)
             self.assertEqual(run(root, "source/verify.py", "--write").returncode, 0)
             path = root / "sounds/silk/masters/click.wav"
@@ -65,7 +65,7 @@ class Sounds(unittest.TestCase):
             self.assertEqual(done.returncode, 1)
             self.assertIn("sounds/silk/masters/click.wav differs from the manifest", done.stdout)
             self.assertEqual(run(root, "source/verify.py", "--write").returncode, 0)
-            self.assertEqual(self.older(root), (90, ["sounds/silk/masters/click.wav"]))     # also when the manifest has it as its own
+            self.assertEqual(self.older(root), (114, ["sounds/silk/masters/click.wav"]))     # also when the manifest has it as its own
             old = run(root, "tools/pictures.py")
             self.assertEqual((old.returncode, old.stderr.strip()), (1, "pictures that are not those of the sounds: silk click"))
 
