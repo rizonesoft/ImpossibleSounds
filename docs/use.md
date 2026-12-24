@@ -91,9 +91,10 @@ A browser plays a sound only after the visitor has pressed something. [Which sou
   const say = text => { document.getElementById("alarm").textContent = text; };
   async function begin() {
     if (on) return;
-    const mine = on = new AudioContext();
     say("");
+    let mine = null;
     try {
+      mine = on = new AudioContext();
       const answer = await fetch("alarm.wav");
       if (!answer.ok) throw Error(answer.status);
       const buffer = await mine.decodeAudioData(await answer.arrayBuffer());

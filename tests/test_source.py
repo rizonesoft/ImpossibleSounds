@@ -655,14 +655,21 @@ class Heard(Copy):
                 self.assertIn("frames, has to go round in exactly", self.planted(quality, change))
 
     def test_a_pop_is_named_also_beside_a_late_stroke(self):
-        def pop(at):
-            def change(frames, rate):
-                frames[int(at * rate), (2, 5) if frames.shape[1] == 6 else (1,)] ^= 0x08     # one sample jumps by a sixteenth of full scale
-                return frames
-            return change
+        for name in self.RANGE:
+            for quality in ("masters", "os-format"):
+                x, rate = read(str(ROOT / f"sounds/{name}/{quality}/alarm.wav"))
+                last = STROKES[name, "alarm"][-1]
+                self.assertFalse(pops(x, rate, last), (name, quality))
+                for at, ms, high in ((2.704, 0, .0625), (2.704, 4, .0625), (2.734, 0, .0625), (2.734, 4, .0625), (2.734, 15, .0625), (3.1, 4, .012), (3.1, 30, .012), (3.55, 0, .0625)):
+                    y, first = x.copy(), int(at * rate)
+                    y[:, first:first + max(1, int(ms * rate / 1000))] += high
+                    self.assertTrue(pops(y, rate, last), (name, quality, at, ms))
+
+        def jump(frames, rate):
+            frames[int(2.734 * rate), (2, 5) if frames.shape[1] == 6 else (1,)] ^= 0x08     # one sample jumps by a sixteenth of full scale
+            return frames
         for quality in ("masters", "os-format"):
-            for at in (2.704, 2.734, 3.55):
-                self.assertIn("a pop near its end", self.planted(quality, pop(at)), (quality, at))
+            self.assertIn("a pop near its end", self.planted(quality, jump))
 
 
 class New(Copy):

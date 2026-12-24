@@ -391,12 +391,12 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       let answer = r => r.fulfill(wav);
       await page.route('**/example/', r => r.fulfill({contentType: 'text/html', body: `<!doctype html><title>Alarm</title>${code[0]}`}));
       await page.route('**/example/alarm.wav', r => answer(r));
-      // Every context is kept, with an ear at its end; "deaf" lets the browser refuse, and "whole" computes 8 seconds at once.
+      // Every context is kept, with an ear at its end; "deaf" lets the browser refuse, "none" gives it no way to play, and "whole" computes 8 seconds at once.
       await page.addInitScript(() => {
         window.made = [];
         const Real = AudioContext, {connect} = AudioNode.prototype;
         AudioNode.prototype.connect = function (to, ...more) { if (this.context.ear && to === this.context.destination) connect.call(this, this.context.ear); return connect.call(this, to, ...more); };
-        window.AudioContext = class extends Real { constructor() { super(); this.ear = this.createAnalyser(); made.push(this); } resume() { return window.deaf ? new Promise(() => {}) : super.resume(); } };
+        window.AudioContext = class extends Real { constructor() { if (window.none) throw Error('no audio'); super(); this.ear = this.createAnalyser(); made.push(this); } resume() { return window.deaf ? new Promise(() => {}) : super.resume(); } };
         window.loud = c => { const x = new Float32Array(c.ear.fftSize); c.ear.getFloatTimeDomainData(x); return Math.max(...x.map(Math.abs)); };
       });
       await page.goto(`${address}/example/`);
@@ -412,15 +412,22 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       const asked = page.waitForRequest('**/example/alarm.wav');
       await press('Set off'); await asked; await press('Stop'); go(); await page.waitForTimeout(500);
       if (await state() !== 'closed,closed' || await text()) say(`stopped while loading, the alarm is ${await state()} and the page says "${await text()}"`);
-      for (const [what, how] of [['is not there', r => r.fulfill({status: 404, body: ''})], ['is no sound', r => r.fulfill({contentType: 'audio/wav', body: 'no'})], ['does not come', r => r.abort()]]) {
-        answer = how; await press('Set off'); await says(NOT).catch(() => say(`an alarm that ${what} says nothing`));
+      let begun = 2, requests = 0;     // each start below is a new alarm that asks for the file, and after each failure the next start plays
+      page.on('request', r => { if (r.url().endsWith('/example/alarm.wav')) requests++; });
+      const good = r => r.fulfill(wav), flag = (name, on) => page.evaluate(([name, on]) => { window[name] = on; }, [name, on]);
+      for (const [what, how, name] of [['is not there', r => r.fulfill({status: 404, body: ''})], ['is no sound', r => r.fulfill({contentType: 'audio/wav', body: 'no'})], ['does not come', r => r.abort()], ['the browser refuses to play', good, 'deaf'], ['the browser has no way to play', good, 'none']]) {
+        const before = requests, asks = name !== 'none';
+        answer = how; if (name) await flag(name, true);
+        await press('Set off'); await says(NOT).catch(() => say(`an alarm that ${what} says nothing`));
+        if (asks) begun++;
+        const now = (await state()).split(',');
+        if (now.length !== begun || now.some(s => s !== 'closed') || requests !== before + asks) say(`after an alarm that ${what} there are ${now} and ${requests - before} requests`);
+        answer = good; if (name) await flag(name, false);
+        await press('Set off'); begun++;
+        await says(ON).then(() => sounds(.1)).catch(() => say(`after an alarm that ${what} no other can be set off`));
+        await press('Stop');
+        if (await text() || !/^(closed,?)+$/.test(await state())) say(`after an alarm that ${what} the next one does not stop`);
       }
-      answer = r => r.fulfill(wav);
-      await page.evaluate(() => { window.deaf = true; });
-      await press('Set off'); await says(NOT).catch(() => say('a browser that refuses to play says nothing'));
-      await page.evaluate(() => { window.deaf = false; });
-      if (!/^(closed,?)+$/.test(await state())) say(`an alarm that failed is still there: ${await state()}`);
-      await press('Set off'); await says(ON); await sounds(.1); await press('Stop');
       const apart = await page.evaluate(async () => {
         window.AudioContext = class extends OfflineAudioContext { constructor() { super(1, 8 * 22050, 22050); window.whole = this; } resume() { return Promise.resolve(); } close() {} };
         await begin();

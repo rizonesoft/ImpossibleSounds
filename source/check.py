@@ -111,15 +111,15 @@ def top_bursts(x, rate):
 
 
 def pops(x, rate, last):
-    """Is there a pop in the last quarter of a sound whose last stroke begins at last seconds? A pop stands alone: 6 ms before it and
-    after it there is far less. A stroke dies away, so when one is that late, only the last twentieth has to be quiet altogether."""
+    """Is there a pop in the last quarter of a sound whose last stroke begins at last seconds? A pop of up to 18 ms stands alone: just
+    before it and after it there is far less, and both its edges are sharp. A stroke dies away, so when one is that late, only the last twentieth has to be quiet altogether."""
     high = db(top_bursts(x, rate) / np.abs(x).max() + 1e-9)
     late, end = int(len(high) * .75), int(len(high) * .95)
     if last < late / 500 - .1:
         return high[late:].max() > -70
-    wide = np.pad(high, 4, constant_values=-180)     # wide[i + 4] is high[i]
-    alone = [high[i] - max(wide[i:i + 3].max(), wide[i + 6:i + 9].max()) for i in range(late, len(high))]
-    return high[end:].max() > -70 or bool(np.any((np.array(alone) > 10) & (high[late:] > -60)))
+    wide = np.pad(high, (4, 13), constant_values=-180)     # wide[i + 4] is high[i]
+    edges = [(min(wide[i + 4], wide[i + 4 + k]), max(wide[i:i + 3].max(), wide[i + k + 6:i + k + 9].max())) for i in range(late, len(high)) for k in range(9)]
+    return high[end:].max() > -70 or any(edge > -60 and edge - around > 10 for edge, around in edges)
 
 
 def apart_from(master, small):
