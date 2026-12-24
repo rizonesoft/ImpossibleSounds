@@ -640,25 +640,24 @@ The operator heard the sounds as broken on 2026-12-24. The files are whole, and 
 
 ## Each promise of `family.json`, broken in a clone of its own
 
-2026-12-24, `python3 tools/drift.py` with nothing, then with `--repair`, then again. In every clone the folder `identity/scenes`, which Impossible Brand had just published, was named and repaired too; it is left out below.
+2026-12-24, at 43aeb07, when every row was in step: `python3 tools/drift.py` with nothing, with `--repair`, and with nothing again, in a new clone for each line. `git status` was read after each step: the repair changed nothing but the broken file, and at the end every clone was equal to the commit.
 
-| Broken | Named, exit 1 | What `--repair` wrote | Afterwards |
+| Broken | Named | What `--repair` wrote | Afterwards |
 | --- | --- | --- | --- |
-| `identity`: six new pictures of the owner | yes | the six pictures | exit 0 |
-| `wallpapers`: a changed file; a deleted file | yes | that file | in step |
-| `site kit`: a changed program | yes | that file | in step |
-| `readme`: old counts | yes | `README.md` | in step |
-| `sound files`: an unknown sound | yes | nothing, exit 1 | still named, the file is still there |
-| `sound files`: a changed sound | yes | `site/pictures.js` only, exit 1 | the sound is still named |
-| `sound files`: a deleted sound | yes | nothing, exit 1 | still named |
-| `pictures`: a changed picture | yes | `site/pictures.js` | in step |
-| `about`: another description | yes | nothing, exit 1 (`--about` is for the operator's computer) | still named |
-| `family`: an old line | yes | `family.json` | exit 0 |
-| `links`: a dead address | yes, with `family` and `readme` | `family.json` | exit 0 |
-| `website`: the build of 8e29530 against the live website | in step, exit 0 | | |
-| `website`: one built page changed | yes, that page alone | nothing: a publication repairs it | |
-
-A deleted sound was first named by a traceback of `tools/pictures.py`; it is a sentence now, with a test.
+| `identity`: a changed picture | exit 1, that file | that file, exit 0 | exit 0, clean |
+| `wallpapers`: a changed file | exit 1, that file | that file, exit 0 | exit 0, clean |
+| `wallpapers`: a deleted file | exit 1, that file | that file, exit 0 | exit 0, clean |
+| `site kit`: a changed program | exit 1, that file | that file, exit 0 | exit 0, clean |
+| `readme`: old counts | exit 1 | `README.md`, exit 0 | exit 0, clean |
+| `pictures`: a changed picture | exit 1, that picture | `site/pictures.js`, exit 0 | exit 0, clean |
+| `family`: an old line | exit 1 | `family.json`, exit 0 | exit 0, clean |
+| `links`: a dead address | exit 1, with `family` and `readme` | `family.json`, exit 0 | exit 0, clean |
+| `sound files`: an unknown sound | exit 1, that file | nothing, exit 1 | a person takes it away: exit 0, clean |
+| `sound files`: a changed sound | exit 1, with its picture | nothing, exit 1 | a person puts it back: exit 0, clean |
+| `sound files`: a deleted sound | exit 1, with its picture | nothing, exit 1 | a person puts it back: exit 0, clean |
+| `about`: another description | exit 1, both texts | nothing, exit 1 (`--about` is for a person) | put back: exit 0, clean |
+| `website`: the build of the live commit | exit 0 | not asked | clean |
+| `website`: one built page changed | exit 1, 1 of 75 files | not asked: a publication repairs it | built again: exit 0, clean |
 
 ## The workflows on GitHub
 
@@ -673,4 +672,21 @@ A deleted sound was first named by a traceback of `tools/pictures.py`; it is a s
 
 Two runs of Site were red before 93d70b2 and published nothing: 51491049988 (Firefox starts no sound on a computer without a sound device; the runner has a virtual one now) and 51493402072 (WebKit gives the measuring ear no sample; the other parts prove the player there).
 
-Each Python repair was undone in a clone, one at a time (11 cases), and its test in `tests/test_source.py` failed each time. So did the browser check for each handler of the player (24 cases in three sittings, the last on e8554ba).
+## Each repair undone on its own
+
+2026-12-24, on the code of the commit that brings this list: one line of a program was put back or taken out in a copy, and the one test named here was run. 50 lines of Python and 26 of the player, one at a time; every one was named by its test.
+
+| Program | Lines | Tests that failed |
+| --- | --- | --- |
+| `source/whole.py` | 5 | `test_a_write_that_fails_leaves_the_old_file_and_nothing_beside_it` |
+| `source/impossible_sounds.py` | 2 | `test_a_sound_is_written_that_way` |
+| `source/verify.py` | 17 | `test_a_header_that_is_not_true_is_named`, `test_a_manifest_that_says_something_else_is_named`, `test_a_sound_in_the_format_of_another_quality_is_named`, `test_an_unknown_a_missing_and_a_broken_sound_are_named`, `test_every_program_writes_that_way` |
+| `tools/pictures.py` | 6 | `test_a_missing_or_changed_sound_is_named_and_its_picture_stays`, `test_every_program_writes_that_way`, `test_missing_cut_off_and_broken_pictures_are_named_and_drawn_again`, `test_sounds` |
+| `source/read_cloth.py` | 4 | `test_a_picture_without_a_score_leaves_the_old_one`, `test_every_program_writes_that_way` |
+| `source/check.py` | 15 | `test_a_header_that_is_not_true_is_named`, `test_a_pop_at_the_very_end_is_named`, `test_a_table_without_a_sound_is_named`, `test_an_os_file_that_is_another_sound_is_named`, `test_each_limit_of_the_guide_is_measured`, `test_the_sounds_pass_and_what_is_wrong_with_one_is_named` |
+| `source/dsp.py` | 1 | `test_a_sound_with_a_high_peak_is_held_at_9_dB` |
+| `site/sounds.js`, `site/sounds.css` | 26 | `tools/browser/product.mjs`, the part of each, see below |
+
+Of the player: the running number, what is dropped at Stop and at another quality, the fade, the late switch-off, the glide of the loudness, the large buffer, the page that sleeps before, while it loads and while it plays, the quality after waking, the next try after a lost sound and its message, one successor and no more, the still picture, the second press, Escape, the order and the end of a row, the names of "Compare all three" and "Play all six", the pressed mark, the five alerts, Stop at the top and at the bottom, a row by touch.
+
+The first sitting missed three. The whole size in the header and the page that falls asleep while it plays have a test now. The third, a look at the status of an answer, changed nothing, because a page of an error is no sound either; it was taken out. A cut on the right side alone, planted in the player, is named as well: each side is measured for itself.

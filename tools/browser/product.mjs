@@ -141,9 +141,13 @@ export default async function ({browser, engine, address, say: tell, folder}) {
         }
         const before = loud(x.slice(Math.max(0, last - 150 * ms), last));
         heard.out = [];
-        const steps = [];
-        for (let at = last - 150 * ms; at < last + 20 * ms; at += 10 * ms) steps.push(loud(x.slice(Math.max(0, at), at + 10 * ms)));
-        const fall = Math.max(...steps.slice(1).map((v, i) => steps[i] > before / 50 ? steps[i] / (v + 1e-9) : 1));
+        // Left and right each for itself: a cut on one side hides behind the other.
+        const falls = [0, 1].map(side => {
+          const mine = x.filter((_, i) => i % 2 === side), steps = [];
+          for (let at = (last - 150 * ms) / 2; at < (last + 20 * ms) / 2; at += 5 * ms) steps.push(loud(mine.slice(Math.max(0, at), at + 5 * ms)));
+          return Math.max(...steps.slice(1).map((v, i) => steps[i] > before / 50 ? steps[i] / (v + 1e-9) : 1));
+        });
+        const fall = Math.max(...falls);
         return {before, fall, silent: x.length - last > 50 * ms};
       });
       // Once more when it fails: a computer that stalls for a moment cuts a sound too, but a fault of the player is there every time.
@@ -170,7 +174,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
         await page.waitForTimeout(900);
         await page.click('#stop');
       });
-      await clean('a sound that is turned down', async () => { await page.fill('#vol', '80'); await begin(); await page.fill('#vol', '0'); });
+      await clean('a sound that is turned down', async () => { await page.keyboard.press('Escape'); await page.fill('#vol', '80'); await begin(); await page.fill('#vol', '0'); });
     })]),
     part('the keyboard', {}, false, async page => {
       for (const [at, key] of [[row('silk', 'startup').replace('.row', '.pic'), 'Enter'], [row('four-notes', 'shutdown'), 'Space']]) {
@@ -289,6 +293,14 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       go();
       await page.waitForFunction(() => /holds the sound back/.test(document.getElementById('now').textContent)).catch(() => say('a sound that arrives in a sleeping page shows as playing'));
       if (await page.evaluate(() => heard.starts)) say('a sound begins in a sleeping page');
+    }),
+    part('a page that falls asleep while it plays', {}, false, async page => {
+      await page.evaluate(() => { const Context = AudioContext; window.AudioContext = function (how) { return heard.ctx = new Context(how); }; });
+      await page.click(pic('silk', 'startup'));
+      await playing(page, pic('silk', 'startup'));
+      await page.evaluate(() => heard.ctx.suspend());
+      await page.waitForFunction(() => /holds the sound back/.test(document.getElementById('now').textContent)).catch(() => say('a sound that falls asleep shows as playing'));
+      if (!await page.isDisabled('#stop') || await page.$('[data-e][aria-pressed=true]')) say('a sound that falls asleep leaves the page playing');
     }),
     part('a browser that holds the sound back', {}, true, async page => {
       await page.evaluate(() => {

@@ -76,6 +76,10 @@ class WholeFiles(Copy):
         (self.root / "a.txt.part").hardlink_to(other)
         whole.write(path, "newer")
         self.assertEqual((path.read_text(), other.read_text()), ("newer", "not ours"))
+        (self.root / "a.txt.part").symlink_to(other)     # one that comes between the look and the writing is refused
+        with mock.patch.object(whole.os.path, "lexists", return_value=False), self.assertRaises(FileExistsError):
+            whole.write(path, "newest")
+        self.assertEqual((path.read_text(), other.read_text()), ("newer", "not ours"))
 
     def test_every_program_writes_that_way(self):
         Image.new("RGB", (320, 200), (40, 90, 200)).save(self.root / "cloth.png")
@@ -153,12 +157,20 @@ class Named(Copy):
         slow = good[:28] + struct.pack("<I", 1) + good[32:]
         half = good[:40] + struct.pack("<I", struct.unpack("<I", good[40:44])[0] - 1) + good[44:]
         short = good[:40] + struct.pack("<I", struct.unpack("<I", good[40:44])[0] - 6) + good[44:]     # one frame less than there is
-        for bad in (cut, slow, half, short):
+        whole_size = good[:4] + struct.pack("<I", len(good)) + good[8:]
+        for bad in (cut, slow, half, short, whole_size):
             (self.root / CLICK).write_bytes(bad)
             for words in ((), ("--write",)):
                 done = self.run_here("source/verify.py", *words)
                 self.assertEqual((done.returncode, done.stdout), (1, f"{CLICK} is not a plain WAV file\n"))
             self.assertFalse(header(self.root / CLICK, 2, 48000, 24))
+
+    def test_a_sound_in_the_format_of_another_quality_is_named(self):
+        good = (self.root / CLICK).read_bytes()
+        (self.root / CLICK).write_bytes(good[:24] + struct.pack("<II", 44100, 44100 * 6) + good[32:])
+        for words in ((), ("--write",)):
+            done = self.run_here("source/verify.py", *words)
+            self.assertEqual((done.returncode, done.stdout), (1, f"{CLICK} does not have the format of its quality\n"))
 
     def test_missing_cut_off_and_broken_pictures_are_named_and_drawn_again(self):
         path = self.root / "site/pictures.js"
@@ -246,6 +258,20 @@ class Measured(Copy):
         self.assertEqual(self.one("four-notes", "recycle"), "")
         write_os(str(path), np.roll(read(str(path))[0][0], 100))     # the same length and loudness, a two-hundredth of a second late
         self.assertRegex(self.one("four-notes", "recycle"), "^four-notes/os-format/recycle.wav: not the sound of its master [^\n]*$")
+
+    def test_each_limit_of_the_guide_is_measured(self):
+        path = self.root / "sounds/silk/masters/click.wav"
+        good, _ = read(str(path))
+        cases = ((good * .4 / np.abs(good).max(), "peak -8.0 dB, may be -9"), (good + .001, "has a steady offset"),
+                 (good * 0, "silent"), (np.stack([good[0], good[0] * -.6]), "dB when left and right are added up, may be 2"))
+        for data, what in cases:
+            write_master(str(path), data)
+            self.assertRegex(self.one("silk", "click"), f"silk/masters/click.wav: .*{what}")
+        write_master(str(path), good)
+        data = bytearray(path.read_bytes())
+        data[45] = 1
+        path.write_bytes(data)
+        self.assertIn("silk/masters/click.wav: does not begin and end at zero", self.one("silk", "click"))
 
     def test_a_sound_with_a_high_peak_is_held_at_9_dB(self):
         sharp = np.zeros((2, 48000))
