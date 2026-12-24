@@ -37,6 +37,26 @@ jobs:
       - run: python -m unittest tests.test_windows tests.test_mac
         env:
           SHELL_OF_THE_TEST: ${{ matrix.shell }}
+  steps:     # a run that fails and one that is killed, at every single step of the way in and out; before a release, not after it
+    if: ${{ !inputs.release }}
+    runs-on: windows-11-arm
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --quiet -r requirements.txt
+      - run: python -m unittest tests.test_windows.Install.test_a_step_that_fails_changes_nothing tests.test_windows.Install.test_a_run_that_was_killed_is_put_right_by_the_next
+        env:
+          EVERY_STEP: ${{ matrix.part }}/8
+          SHELL_OF_THE_TEST: ${{ matrix.part > 4 && 'pwsh.exe' || 'powershell.exe' }}
   prove:
     runs-on: windows-11-arm
     timeout-minutes: 25

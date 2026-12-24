@@ -130,7 +130,8 @@ class Install(unittest.TestCase):
 
     def clean(self):
         shutil.rmtree(self.given, ignore_errors=True)
-        shutil.rmtree(self.place, ignore_errors=True)
+        for folder in (self.place, *self.place.parent.glob(self.name + ".*")):
+            shutil.rmtree(folder, ignore_errors=True)
         reg("delete", self.key, "/f", check=False)
         try:
             self.place.parent.rmdir()
@@ -168,6 +169,7 @@ class Install(unittest.TestCase):
         have = self.tree()
         lines = sorted(set(have[0].split("\n")) ^ set(want[0].split("\n")))[:6]
         files = sorted(k for k in (have[1] or {}).keys() | (want[1] or {}).keys() if (have[1] or {}).get(k, 0) != (want[1] or {}).get(k, 0))[:6]
+        self.assertEqual(list(self.place.parent.glob(self.name + ".*")), [], "beside the folder")
         self.assertTrue(have == want, f"the registry differs in {lines}, the files in {files}, {have[1] is None} {want[1] is None} {len(have[0])} {len(want[0])}")
 
     def values(self):
@@ -434,13 +436,77 @@ class Install(unittest.TestCase):
         self.assertIn("Nothing was changed", self.run_it("-Set", "silk", code=1))
         self.equal(before)
 
+    def test_the_way_out_needs_nothing_of_the_download(self):
+        """Whoever wants the sounds gone is not sent to take the ZIP again."""
+        before = self.tree()
+        self.run_it("-Set", "silk")
+        (self.script.parent / "scheme.json").write_bytes(b"{")
+        (self.script.parent / "SHA256SUMS").unlink()
+        shutil.rmtree(self.script.parent / "sounds")
+        self.run_it("-Remove")
+        self.equal(before)
+
+    def test_a_folder_that_may_not_be_written(self):
+        me = subprocess.run(["whoami.exe", "/user", "/fo", "csv", "/nh"], capture_output=True, text=True, check=True).stdout.strip().split('"')[3]
+        change = lambda *words: subprocess.run(["icacls.exe", self.there, *words], check=True, capture_output=True)
+
+        def refused(*words):
+            inside = self.tree()
+            change("/deny", f"*{me}:(WD,AD)")
+            try:
+                self.assertIn("cannot be written. Nothing was changed", " ".join(self.run_it(*words, code=1).split()))
+            finally:
+                change("/remove:d", f"*{me}")
+            self.equal(inside)
+        self.place.mkdir(parents=True)     # an empty one of the person
+        before = self.tree()
+        refused("-Set", "silk")
+        self.run_it("-Set", "silk")
+        refused("-Set", "four-notes")
+        refused("-Remove")
+        self.run_it("-Remove")
+        self.equal(before)
+
+    def test_an_empty_folder_of_the_person_is_still_there(self):
+        self.place.mkdir(parents=True)
+        before = self.tree()
+        self.assertIn("There is nothing to take out", self.run_it("-Remove"))
+        self.equal(before)
+        half = self.steps("-Set", "silk") // 2
+        self.run_it("-Remove")
+        self.equal(before)
+        for at in (1, 2, 3, half):
+            self.assertIn("not enough space", self.run_it("-Set", "silk", script=self.broken(at, "full"), code=1))
+            self.equal(before)
+            self.run_it("-Set", "silk", script=self.broken(at, "killed"), code=KILLED)
+            self.run_it("-Remove")
+            self.equal(before)
+        self.run_it("-Set", "silk")
+        self.run_it("-Set", "four-notes")
+        self.run_it("-Remove")
+        self.equal(before)
+
+    def test_what_was_there_goes_last(self):
+        """A value that does not come back is noticed while everything that is needed for it is still there."""
+        before = self.tree()
+        self.run_it("-Set", "silk")
+        inside, script = self.tree(), self.script.with_name("broken.ps1")
+        for line, change, said in (("if ($chosen) { Set-Entry '' $known.scheme }", "", "the scheme of before is not chosen again"), ('Set-Entry "Apps\\$event\\.Current" $was; $back', "$back", "did not take back its sound")):
+            text = self.script.read_text()
+            self.assertEqual(text.count(line), 1)
+            script.write_text(text.replace(line, change))
+            self.assertIn(said, " ".join(self.run_it("-Remove", script=script, code=1).split()))
+            self.equal(inside)
+        self.run_it("-Remove")
+        self.equal(before)
+
     def broken(self, at, how):
         """A copy of the script that fails, or is killed, at a step: a copy, a move, a write into a file or the registry."""
         text = self.script.read_text()
         steps = 'function Step { $script:steps = 1 + $script:steps; [IO.File]::WriteAllText("$here\\steps", "$script:steps"); if ($script:steps -eq %d) { %s } }\n$script:steps = 0\n' % (
             at, "throw 'There is not enough space on the disk.'" if how == "full" else "[Diagnostics.Process]::GetCurrentProcess().Kill(); Start-Sleep 5")
         text = text.replace("$here = Split-Path -Parent $MyInvocation.MyCommand.Path\n", "$here = Split-Path -Parent $MyInvocation.MyCommand.Path\n" + steps)
-        for place in ("    [IO.File]::Copy(", "    [IO.File]::Move(", "    [IO.Directory]::Move(", "    [IO.Directory]::Delete($new", "    $key = $user.CreateSubKey(", "    $new = \"$path.new\"", "    [IO.File]::Delete($before)", "    [IO.File]::Delete($note)", "    $stay = Clear-Files ''"):
+        for place in ("    [IO.File]::Copy(", "    [IO.File]::Move(", "    [IO.Directory]::Move(", "    [IO.Directory]::Delete($new", "    $key = $user.CreateSubKey(", "    $new = \"$path.new\"", "    [IO.File]::Delete($before)", "    [IO.File]::Delete($note)", "    [IO.File]::Delete((Join-Path $folder", "    [IO.Directory]::Delete($folder)", "    [void][IO.Directory]::CreateDirectory(", "    $stay = Clear-Files ''"):
             self.assertIn(place, text)
             text = text.replace(place, "    Step; " + place.lstrip())
         for place in ('$user.CreateSubKey("$root\\$path")\n', "function Remove-Key([string]$path) { "):     # between a key and its value as well
@@ -455,7 +521,11 @@ class Install(unittest.TestCase):
         return int((self.script.parent / "steps").read_text())
 
     def some(self, many):
-        """The first and the last steps, and some between: each start costs a second."""
+        """The first and the last steps, and some between: each start costs a second. GitHub takes every one, in parts: EVERY_STEP is 3/8 for the third of eight."""
+        if os.environ.get("EVERY_STEP"):
+            part, of = map(int, os.environ["EVERY_STEP"].split("/"))
+            self.assertTrue(1 <= part <= of)
+            return range(part, many + 1, of)
         return sorted({1, 2, many // 5, many // 3, many // 2, many * 2 // 3, many - 2, many - 1, many} - {0})
 
     def test_a_step_that_fails_changes_nothing(self):
@@ -471,7 +541,7 @@ class Install(unittest.TestCase):
                 self.equal(before)
         self.run_it("-Set", "silk")
         self.equal(inside)
-        for at in self.some(out - 4):     # after that the settings are right, and only files are left
+        for at in self.some(out - AFTER):     # after that the settings are right, and only files are left
             with self.subTest("out", at=at):
                 self.assertIn("not enough space", self.run_it("-Remove", script=self.broken(at, "full"), code=1))
                 self.equal(inside)
@@ -567,6 +637,7 @@ class Install(unittest.TestCase):
 
 HIDDEN = {"WindowsLogon", "WindowsLogoff", "SystemExit", "WindowsUnlock"} | {f"Notification.Looping.{what}{n}" for what in ("Alarm", "Call") for n in ("", *range(2, 11))}     # ExcludeFromCPL in EventLabels
 LISTED_VERSION = json.loads((ROOT / "family.json").read_bytes())["version"]
+AFTER = 5     # the steps of the way out behind the registry: the files, what was written down, and our folder in three
 KILLED = 4294967295 if os.name == "nt" else 255
 
 

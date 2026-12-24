@@ -24,6 +24,7 @@ $mark = 'Impossible Sounds'                                                  # t
 $user = [Microsoft.Win32.Registry]::CurrentUser
 $raw = [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames
 $text = New-Object Text.UTF8Encoding $false
+$lent = 'This folder was here before the sounds, and it stays when they go.'
 $torn = $false                                                               # the registry could not be put back: then what is written down stays, for the next run
 
 function Stop-With([string]$why) { throw (New-Object InvalidOperationException $why) }
@@ -49,12 +50,6 @@ function Get-Entry($tree, [string]$path) { if ($tree.ContainsKey($path) -and $tr
 
 # What an event plays now; "NoKey" when nobody ever gave it anything.
 function Get-Current($tree, [string]$event) { if (-not $tree.ContainsKey("Apps\$event\.Current")) { return , @('NoKey', '') }; return , (Get-Entry $tree "Apps\$event\.Current") }
-
-function Read-Current([string]$event) {
-    $key = $user.OpenSubKey("$root\Apps\$event\.Current")
-    if ($null -eq $key) { return , @('NoKey', '') }
-    try { if ($key.GetValueNames() -contains '') { return , @([string]$key.GetValueKind(''), $key.GetValue('', $null, $raw)) }; return $null } finally { $key.Close() }
-}
 
 function Set-Entry([string]$path, $entry, [string]$name = '') {
     if ($null -ne $entry -and $entry[0] -eq 'NoKey') { Remove-Key $path; return }
@@ -157,13 +152,48 @@ function Write-Before($known) {
     Write-Whole $before ([ordered]@{ scheme = (& $say '' $known.scheme); events = @($events); silent = @($known.silent); keys = @($known.keys) } | ConvertTo-Json -Depth 5)
 }
 
-# "none", "ours" or "other". A run that was ended at its first step leaves a folder with nothing in it, or with half a note.
+# "none", "ours", "empty" or "other". An empty one is the person's: the sounds may stand in it, and it is still there when they are gone.
 function Get-Owner {
     if ([IO.File]::Exists($note)) { return 'ours' }
     if ([IO.File]::Exists($place)) { return 'other' }
     if (-not [IO.Directory]::Exists($place)) { return 'none' }
     if (@([IO.Directory]::GetFileSystemEntries($place) | Where-Object { $_ -ne "$note.new" }).Count) { return 'other' }
-    return 'ours'
+    return 'empty'
+}
+
+# Our folder comes and goes with its note inside, under a name beside its own: so one without a note is never ours, whenever a run was ended.
+function New-Place {
+    $words = "The sounds of https://sounds.impossibleos.co/ for the sound settings of Windows. install.ps1 -Remove takes them out.`r`n"
+    if ([IO.Directory]::Exists($place)) { Write-Whole $note "$words$lent`r`n"; return }
+    $new = "$place.new-$PID"
+    [void][IO.Directory]::CreateDirectory($new)
+    Write-Whole (Join-Path $new (Split-Path -Leaf $note)) $words
+    [IO.Directory]::Move($new, $place)
+}
+
+function Remove-Place {
+    if ([IO.File]::ReadAllText($note, $text).Contains($lent) -or [IO.Directory]::GetFileSystemEntries($place).Length -gt 1) {
+        [IO.File]::Delete($note)
+        return
+    }
+    try {
+        [IO.Directory]::Move($place, "$place.old-$PID")
+    } catch { Stop-With "The sounds are gone, and what was chosen before is chosen again. Only the empty folder $place could not be taken away: a program uses it. Close that program and run this again." }
+    Clear-Beside
+}
+
+function Clear-Beside {     # what a run that was ended left beside the folder: nothing, or our note and nothing else
+    $parent = Split-Path -Parent $place; $leaf = Split-Path -Leaf $note
+    if (-not [IO.Directory]::Exists($parent)) { return }
+    foreach ($folder in [IO.Directory]::GetDirectories($parent, "$(Split-Path -Leaf $place).*")) {
+        if ($folder.Substring($place.Length) -notmatch '^\.(new|old)-\d+$') { continue }
+        $inside = @([IO.Directory]::GetFileSystemEntries($folder) | ForEach-Object { Split-Path -Leaf $_ })
+        if (@($inside | Where-Object { $_ -ne $leaf -and $_ -ne "$leaf.new" }).Count) { continue }
+        foreach ($name in $inside) {
+            [IO.File]::Delete((Join-Path $folder $name))
+        }
+        [IO.Directory]::Delete($folder)
+    }
 }
 
 function Get-Folders([string]$keep) { return @([IO.Directory]::GetDirectories($place) | Where-Object { $name = Split-Path -Leaf $_; $name -ne $keep -and $name -match '^(\d+\.\d+\.\d+|\.old-\d+)$' }) }
@@ -237,16 +267,17 @@ function Install-Sounds([string]$chosen) {
     if (-not $tree.ContainsKey('Apps\.Default')) { Stop-With 'This Windows has no list of sounds. Nothing was changed.' }
     foreach ($one in $sets) { if ($tree.ContainsKey("Names\$($one.key)") -and $tree["Names\$($one.key)"].Count -and -not $tree["Names\$($one.key)"].ContainsKey($mark)) {     # one without any value is where a run of ours was ended
         Stop-With "There is a sound scheme $($one.key) already that is not from here. Nothing was changed." } }
-    if ((Get-Owner) -eq 'other') { Stop-With "$place is there already and is not from here. Nothing was changed." }
+    $owner = Get-Owner
+    if ($owner -eq 'other') { Stop-With "$place is there already and is not from here. Nothing was changed." }
 
     Assert-Free $plan.version
 
     # the files, in a folder of this version: nothing that plays now is written over, and only a damaged file is replaced
-    $version = $plan.version; $home_ = Join-Path $place $version; $fresh = -not [IO.Directory]::Exists($place); $new = Join-Path $place ".new-$PID"; $old = Join-Path $place ".old-$PID"
+    $version = $plan.version; $home_ = Join-Path $place $version; $new = Join-Path $place ".new-$PID"; $old = Join-Path $place ".old-$PID"
     $moved = $false; $aside = @(); $put = @(); $listed = $null
     try {
-        [void][IO.Directory]::CreateDirectory($place)
-        if (-not [IO.File]::Exists($note)) { Write-Whole $note "The sounds of https://sounds.impossibleos.co/ for the sound settings of Windows. install.ps1 -Remove takes them out.`r`n" }
+        Clear-Beside
+        if ($owner -ne 'ours') { New-Place }
         $there = [IO.Directory]::Exists($home_)
         $need = @($sums.Keys | Where-Object { -not $there -or (Test-Files $home_ @{ $_ = $sums[$_] }) })
         if ($need.Count) {
@@ -339,7 +370,9 @@ function Install-Sounds([string]$chosen) {
                 foreach ($path in $aside) { [IO.File]::Move((Join-Path $old $path), (Join-Path $home_ $path)) }
                 if ($moved) { [IO.Directory]::Delete($home_, $true) }
                 foreach ($folder in $new, $old) { if ([IO.Directory]::Exists($folder)) { [IO.Directory]::Delete($folder, $true) } }
-                if ($fresh -and [IO.Directory]::Exists($place)) { [IO.Directory]::Delete($place, $true) }
+                foreach ($half in "$before.new", "$note.new") { if ([IO.File]::Exists($half)) { [IO.File]::Delete($half) } }
+                if ($owner -ne 'ours' -and [IO.File]::Exists($note)) { Remove-Place }
+                Clear-Beside
             }
         } catch { $why += " Some files could not be taken away again: $($_.Exception.Message)" }
         Stop-With "The sounds were not put in: $why"
@@ -353,12 +386,14 @@ function Install-Sounds([string]$chosen) {
 # ---- out
 
 function Remove-Sounds {
+    Clear-Beside
     $known = Read-Before; $tree = Read-Tree
     $keys = @($tree.Keys | Where-Object { $_ -match '^Names\\[^\\]+$' -and $tree[$_].ContainsKey($mark) } | ForEach-Object { $_.Substring(6) })
     if ($null -eq $known -and -not $keys.Count -and (Get-Owner) -ne 'ours') { Write-Output 'There is nothing to take out.'; return }
     if ($null -eq $known) { $known = @{ scheme = $null; events = @{}; silent = @(); keys = @() } }
     $keys = @(@($keys) + @($known.keys) | Sort-Object -Unique)     # a run that was ended early has not given all of them a name
     Assert-Free ''
+    $back = @{}
     Invoke-Whole {
         $now = Get-Entry $tree ''; $chosen = $null -ne $now -and $keys -contains $now[1]
         foreach ($event in $known.events.Keys) {
@@ -366,8 +401,7 @@ function Remove-Sounds {
             # a scheme that the person saved under a name of their own and chose: what it says is their choice, also with files of ours
             if (-not $chosen -and $null -ne $now -and -not $now[1].StartsWith('.') -and $tree.ContainsKey("Apps\$event\$($now[1])") -and (Same-Entry (Get-Entry $tree "Apps\$event\$($now[1])") $entry)) { continue }
             if ((Test-Given $tree $event $entry $keys) -or ($chosen -and $known.silent -contains $event -and (Same-Entry $entry @('String', ''))) -or ($chosen -and (Test-Begun $entry $was))) {
-                Set-Entry "Apps\$event\.Current" $was
-                if (-not (Same-Entry (Read-Current $event) $was)) { Stop-With "$event did not take back its sound" }
+                Set-Entry "Apps\$event\.Current" $was; $back[$event] = $was
             }
         }
         if ($chosen) { Set-Entry '' $known.scheme }
@@ -375,6 +409,9 @@ function Remove-Sounds {
             foreach ($path in @($tree.Keys | Where-Object { $_ -match "^Apps\\[^\\]+\\[^\\]+\\$([regex]::Escape($key))$" })) { Remove-Key $path }
             Remove-Key "Names\$key"
         }
+        $tree = Read-Tree     # read back before what is written down goes
+        if ($chosen -and -not (Same-Entry (Get-Entry $tree '') $known.scheme)) { Stop-With 'the scheme of before is not chosen again' }
+        foreach ($event in $back.Keys) { if (-not (Same-Entry (Get-Current $tree $event) $back[$event])) { Stop-With "$event did not take back its sound" } }
     }
     $stay = Clear-Files ''
     [IO.File]::Delete($before)
@@ -383,8 +420,7 @@ function Remove-Sounds {
         $stay | ForEach-Object { Write-Output "  $_" }
         return
     }
-    [IO.File]::Delete($note)
-    if (-not [IO.Directory]::GetFileSystemEntries($place).Length) { [IO.Directory]::Delete($place) }
+    if ([IO.File]::Exists($note)) { Remove-Place }
     Write-Output 'The sounds are gone, and what was chosen before is chosen again.'
 }
 

@@ -65,4 +65,4 @@ The sounds that you had before are chosen again. A sound or a scheme that you ch
 - The folder `%LOCALAPPDATA%\Impossible Sounds`, with the sounds and a note of what you had before.
 - Three schemes, `ImpossibleFourNotes`, `ImpossibleEndlessRise` and `ImpossibleSilk`, and the sound of each event, below `HKEY_CURRENT_USER\AppEvents\Schemes`.
 
-It checks every file before it changes anything. A folder or a scheme of the same name that is not from here stays as it is.
+It checks every file before it changes anything. A folder or a scheme of the same name that is not from here stays as it is; an empty folder of that name is used, and is there again when the sounds go.

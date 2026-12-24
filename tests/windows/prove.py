@@ -173,11 +173,11 @@ def proof(shell, called, content):
         """The way out of the guide. Where the window of Windows was used, it has written names of folders out by itself."""
         normal("the guide, out again", f"cd '{here}'\n" + guide["remove"] + ENDED, shell=shell)
         after = whole()
-        if window:     # only this: a value with %SystemRoot% may now be the text that it stands for
+        if window:     # only this: what an event plays, with %SystemRoot% in it, may now be the text that it stands for, because the window writes it so
             import winreg
             for key, values in before.items():
                 for name, (kind, value) in values.items():
-                    if kind == winreg.REG_EXPAND_SZ and after.get(key, {}).get(name) == (winreg.REG_SZ, os.path.expandvars(value)):
+                    if key.startswith(SCHEMES + "\\Apps\\") and key.endswith("\\.Current") and name == "" and kind == winreg.REG_EXPAND_SZ and after.get(key, {}).get(name) == (winreg.REG_SZ, os.path.expandvars(value)):
                         after[key][name] = (kind, value)
         left = differ(after, before)
         sure(not left, "this is not what it was:\n" + "\n".join(left[:12]))
