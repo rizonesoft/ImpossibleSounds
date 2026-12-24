@@ -60,7 +60,7 @@ The first version (2026-12-23) was built in one go: the website, the guides, the
 **Phase:** 0
 **Needs:** none
 **Surface:** no
-**Threat model:** Linux (WSL and GitHub's runner), Python 3.13 or newer. One run writes at a time; a run killed at any point, a full disk or a refused replacement leaves each old file whole (the programs of this repository here, those of `tools/common/` in §15). Files of other repositories and answers of GitHub are input from outside and are checked before use. People who may push here are trusted, but slip.
+**Threat model:** Linux (WSL and GitHub's runner), Python 3.13 or newer. One run writes at a time; a run killed at any point leaves the old files whole. Files of other repositories and answers of GitHub are input from outside and are checked before use. People who may push here are trusted, but slip.
 
 **Build order:**
 
