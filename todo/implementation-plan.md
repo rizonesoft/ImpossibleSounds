@@ -21,7 +21,7 @@ Sections: 4 | Checklist items: 24
 | Status | Reference   | Deliverable                                               | Needs       | Items |
 | ------ | ----------- | --------------------------------------------------------- | ----------- | ----- |
 | [x]    | D01 T01 §2  | Every sound remade from its generator and compared        | none        | 8     |
-| [ ]    | D01 T01 §3  | Releases with a version and checksums                     | none        | 7     |
+| [x]    | D01 T01 §3  | Releases with a version and checksums                     | none        | 7     |
 | [ ]    | D01 T01 §13 | Rows of the family list and proof of every importer       | third-party | 5     |
 | [ ]    | D01 T01 §15 | Site kit that writes whole files and survives bad answers | third-party | 4     |
 
@@ -56,6 +56,6 @@ Sections: 1 | Checklist items: 2
 | ------ | ----------- | ---------------------------------- | -------- | ----- |
 | [ ]    | D01 T01 §14 | Picture for shared links on GitHub | operator | 2     |
 
-Progress: 3/15 verified sections, 1 ready to run now.
+Progress: 4/15 verified sections, 4 ready to run now.
 
-Checklist: 31/104 items completed (includes Commit items).
+Checklist: 32/104 items completed (includes Commit items).

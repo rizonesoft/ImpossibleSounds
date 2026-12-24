@@ -35,7 +35,7 @@ title: "TODO-01 -- Impossible Sounds"
 | ----- | ------- | ----------- | ---------- | ------ |
 | 1 | §1 | Outside review of the first version | -- | [x] |
 | 2 | §2 | Every sound remade from its generator and compared | §1 | [x] |
-| 3 | §3 | Releases with a version and checksums | §1 | [ ] |
+| 3 | §3 | Releases with a version and checksums | §1 | [x] |
 | 4 | §4 | Map of all events a desktop has | §1 | [x] |
 | 5 | §5 | Sounds for devices: connected, removed and failed | §2, §3, §4 | [ ] |
 | 6 | §6 | Sounds for power: low, critical and charging | §5 | [ ] |
@@ -140,11 +140,14 @@ Who installs or imports the sounds by hand needs one file with a version. A rele
 - [x] Run it from `.github/workflows/release.yml` when a tag `v*` is pushed, one run at a time: `--check` and that the commit is on `main`, then `tests.yml` at that commit, then build and publish at the same commit, then `drift.yml`. Only the job that publishes may write. Done when: a test holds the order, the rights and the commit of each job, and on GitHub a tag with a wrong version ends before the tests and leaves no draft. Cheaper substitute: publishing from this computer.
 - [x] Keep the newest public release in `release.json` (version, date, address) with `python3 tools/release.py --newest [--write]`, as a row `release` of `family.json` before `readme`; show it in `README.md` through `tools/readme.py`, and on the front page as one sentence below the ZIPs, both from that file alone; without a release both say nothing. Done when: tests see the row in step, changed and repaired with the README, and passed with a sentence without an answer or with a broken one; and `tools/browser/product.mjs` finds the sentence with its version, date and address, reached by keyboard and as wide as the page at 390 pixels, in light and dark. Cheaper substitute: a link to the list of releases.
 - [x] Say in `docs/making.md` how a release is made and what to do when one fails (raise the version, never move a tag), and in `docs/use.md` how to check one ZIP or all of them on Linux, Mac and Windows. Done when: the commands for Linux and Windows were run on files of the release, with a whole and a changed ZIP, and the one for the Mac is the documented one of `shasum`. Cheaper substitute: steps that only this section knows.
-- [ ] Commit: `release: archives with a version and checksums`
+- [x] Commit: `release: archives with a version and checksums`
 
 After the commit the tag `v1.0.0` is pushed. Published is: it can be downloaded without an account, `sha256sum -c SHA256SUMS` passes, its sounds are those of its commit, `Expand-Archive` of Windows unpacks each ZIP with the same digests, and page and README name it. `docs/reviews/01-sounds/D01-T01-s3.md` names the tag, commit and run.
 
 **Test checkpoint:** `python3 -m unittest tests.test_release` exits 0 and fails when one byte of an archive is changed.
+
+> **Verified:** 2026-12-24 | §3 | c5d8b39ca7daaedafff08ffbe2b11135b7c84009
+> **Review:** `docs/reviews/d01-t01-s3.json`
 
 ## 4. Map of all events a desktop has
 
