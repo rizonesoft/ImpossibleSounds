@@ -1,5 +1,7 @@
 """The programs of source/ and tools/pictures.py: they write whole files or none, and name what is wrong with a sound."""
+import hashlib
 import io
+import itertools
 import json
 import re
 import shutil
@@ -510,10 +512,18 @@ FAULTS = (FULL, "No space left on device"), (HELD, "cannot access the file")
 class Heard(Copy):
     """What the sounds say, measured in the finished files and not read in the lists of source/check.py."""
     RANGE = {"four-notes": (400, 1000), "endless-rise": (240, 480), "silk": (300, 800)}
+    known = {}
 
     def heard(self, name, quality, event):
-        """The strokes of a sound, the steps between their notes in semitones, and its loudness."""
-        x, rate = read(str(self.root / f"sounds/{name}/{quality}/{event}.wav"))
+        """The strokes of a sound, the steps between their notes in semitones, and its loudness. The same file is measured once."""
+        path = self.root / f"sounds/{name}/{quality}/{event}.wav"
+        key = name, hashlib.sha256(path.read_bytes()).digest()
+        if key not in self.known:
+            self.known[key] = self.measured(name, path)
+        return self.known[key]
+
+    def measured(self, name, path):
+        x, rate = read(str(path))
         at = strokes(x, rate)
         notes = [note(x, rate, a, *self.RANGE[name], .09) for a in at]
         steps = [b - a for a, b in zip(notes, notes[1:])]
@@ -705,6 +715,77 @@ class Heard(Copy):
                         said = self.planted(quality, change)
                     self.assertEqual("a pop near its end" in said, pop, (quality, strokes_of, said))
                     self.assertEqual("strokes are not written down" in said, strokes_of is None and not pop, (quality, strokes_of, said))
+
+
+    def answers(self, name, quality):
+        """What is wrong with the question, the permission, the screenshot and the volume in one set."""
+        (asks, up, _), (knocks, steps, _), (shuts, _, _), (one, _, loud) = (self.heard(name, quality, e) for e in ("question", "permission", "screenshot", "volume"))
+        home = {"four-notes": 70, "endless-rise": 62, "silk": 65}[name]
+        x, rate = read(str(self.root / f"sounds/{name}/{quality}/question.wav"))
+        last = (note(x, rate, asks[-1], *self.RANGE[name], .09) - home) % 12
+        level = lambda x, at, wide=.03: 10 * np.log10((x[:, int(at * rate):int((at + wide) * rate)] ** 2).mean() + 1e-15)
+        shot, _ = read(str(self.root / f"sounds/{name}/{quality}/screenshot.wav"))
+        others = sorted(self.heard(name, quality, e)[2] for e in json.loads((ROOT / "manifest.json").read_bytes())["events"] if e != "volume")
+        middle = (others[len(others) // 2 - 1] + others[len(others) // 2]) / 2
+        return [what for what, wrong in (
+            ("the question does not go up and wait below home", len(asks) != 2 or up[0] < 1 or abs(last - 11) > .3),
+            ("the question does not wait", level(x, asks[-1] + .3) < level(x, asks[-1]) - 20),
+            ("permission is not two equal knocks and a higher note", len(knocks) != 3 or abs(steps[0]) > .3 or steps[1] < 1),
+            ("the screenshot is not two quick clicks", not .2 <= shot.shape[1] / rate <= .4 or len(shuts) != 2 or shuts[1] - shuts[0] > .12),
+            ("the screenshot holds a note", any(level(shot, a + .09, .01) > level(shot, a, .02) - 20 for a in shuts[-1:])),
+            ("the volume is not one stroke", len(one) != 1), ("the volume is far from the other sounds", abs(loud - middle) > 6)) if wrong]
+
+    def test_the_answers_say_what_they_are(self):
+        for name in self.RANGE:
+            for quality in ("masters", "os-format"):
+                self.assertEqual(self.answers(name, quality), [], (name, quality))
+
+    def test_an_answer_that_says_something_else_is_named(self):
+        get = lambda event: read(str(ROOT / f"sounds/silk/masters/{event}.wav"))[0]
+        question, permission, shot, volume = map(get, ("question", "permission", "screenshot", "volume"))
+        fade = lambda x, at: x * np.where(np.arange(x.shape[1]) < at * 48000, 1, np.exp(-np.maximum(np.arange(x.shape[1]) / 48000 - at, 0) / .03))
+        cases = [("question", np.concatenate([question[:, 9600:19200], question[:, :9600], question[:, 19200:]], axis=1), "the question does not go up"), ("question", fade(question, .30), "the question does not wait"),
+                 ("question", get("device-in"), "the question does not go up"), ("permission", np.concatenate([permission[:, 16300:26000], permission[:, :16300]], axis=1), "permission is not"),
+                 ("permission", get("device-failed"), "permission is not"), ("screenshot", shot[:, :4600], "the screenshot is not two"), ("screenshot", np.pad(shot, ((0, 0), (0, 9600))), "the screenshot is not two"),
+                 ("screenshot", fade(np.concatenate([volume[:, :4800], get("reminder")[:, :14400]], axis=1), .36), "the screenshot holds a note"), ("volume", get("reminder"), "the volume is not one stroke"),
+                 ("volume", volume * 10 ** (10.2 / 20), "the volume is far"), ("volume", volume * 10 ** (-4.2 / 20), "the volume is far")]
+        for event, sound, what in cases:
+            self.put("silk", event, sound)
+            for quality in ("masters", "os-format"):
+                self.assertTrue([line for line in self.answers("silk", quality) if line.startswith(what)], (event, what, quality, self.answers("silk", quality)))
+            self.back("silk")
+
+    def alike(self, name, quality):
+        """The pairs of sounds of a set that begin their strokes at the same times and on the same notes."""
+        shapes = {}
+        for event in json.loads((ROOT / "manifest.json").read_bytes())["events"]:
+            x, rate = read(str(self.root / f"sounds/{name}/{quality}/{event}.wav"))
+            shapes[event] = [(a, note(x, rate, a, *self.RANGE[name], .09)) for a in strokes(x, rate)]
+        same = lambda a, b: len(a) == len(b) and all(abs(s - t) < .04 and abs(p - q) < .5 for (s, p), (t, q) in zip(a, b))
+        pairs = list(itertools.combinations(shapes, 2))
+        self.assertEqual(len(pairs), 171)
+        return [pair for pair in pairs if same(*(shapes[e] for e in pair))]
+
+    def test_no_two_sounds_of_a_set_are_taken_for_each_other(self):
+        for name in self.RANGE:
+            for quality in ("masters", "os-format"):
+                self.assertEqual(self.alike(name, quality), [], (name, quality))
+        self.put("silk", "message", read(str(ROOT / "sounds/silk/masters/notify.wav"))[0])
+        for quality in ("masters", "os-format"):
+            self.assertEqual(self.alike("silk", quality), [("notify", "message")])
+
+    def test_each_set_has_a_colour_of_its_own(self):
+        def colour(name, event):
+            """The strength of each third of an octave from 100 Hz to 10 kHz, in dB of the whole."""
+            x, rate = read(str(self.root / f"sounds/{name}/masters/{event}.wav"))
+            power, f = (np.abs(np.fft.rfft(x, rate * 2)) ** 2).sum(0), np.fft.rfftfreq(rate * 2, 1 / rate)
+            edges = 100 * 2 ** (np.arange(21) / 3)
+            return np.maximum(10 * np.log10(np.array([power[(f >= a) & (f < b)].sum() for a, b in zip(edges, edges[1:])]) / power.sum()), -60)
+        def near():
+            return [(event, a, b) for event in json.loads((ROOT / "manifest.json").read_bytes())["events"] for a, b in itertools.combinations(self.RANGE, 2) if np.abs(colour(a, event) - colour(b, event)).mean() < 2]
+        self.assertEqual(near(), [])
+        self.put("silk", "screenshot", read(str(ROOT / "sounds/endless-rise/masters/screenshot.wav"))[0])
+        self.assertEqual(near(), [("screenshot", "endless-rise", "silk")])
 
 
 class New(Copy):

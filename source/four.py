@@ -262,3 +262,36 @@ def alarm():
         if full: m.add(felt(p + 24, rng, .34, place=.18 - .12 * (i % 4), sec=2.0, ring=.45, hold=None if i % 4 == 3 else beat, knock=.3), a + .003)
     m.add(hum([(at[4], IM, .8), (at[5], POS, .9), (at[6], SI, .85), (at[7], BLE, 1.0)], rng, at[7] + .55, 5, .42, 0, 1.0, .30, vib=.4), 0)
     return reverb(m.b, CLOSE, -11), dict(at=at)
+
+
+def question():
+    """Two notes up to the one just below home, and there it waits: "hm-hm?"."""
+    rng = np.random.default_rng(316); m = Mix(2.4); at = [0, .20]; low, high = SI, IM + 11
+    m.add(felt(low + 12, rng, .58, place=-.12, sec=1.8, ring=.55, hold=.22, mellow=1.0), at[0])
+    m.add(felt(high + 12, rng, .70, place=.12, sec=2.2, ring=.70, mellow=.95), at[1])
+    m.add(hum([(at[0], low, .8), (at[1], high, .95)], rng, .72, 4, .60, 0, 1.08, .25, vib=0, scoop=1.0), .01)
+    return reverb(m.b, CLOSE, -11), dict(at=at)
+
+
+def permission():
+    """A knock, a knock, and a fifth that stands in the door: im-im-si, low and firm."""
+    rng = np.random.default_rng(317); m = Mix(2.6); at = [0, .11, .34]
+    for i, (a, p) in enumerate(zip(at, (IM, IM, SI))):
+        m.add(felt(p + 12, rng, (.66, .66, .84)[i], place=(-.1, -.1, .1)[i], sec=2.2, ring=.60, hold=None if i == 2 else .10, knock=1.4), a)
+        m.add(felt(p, rng, (.34, .34, .50)[i], place=0, sec=2.2, ring=.55, hold=None if i == 2 else .10, knock=.8), a + .003)
+    return reverb(m.b, CLOSE, -12), dict(at=at)
+
+
+def screenshot():
+    """Two pieces of wood that close on each other, like the shutter of a camera."""
+    rng = np.random.default_rng(318); m = Mix(.8); at = [0, .10]
+    m.add(block(IM + 24, rng, .8, -.12, .020), at[0])
+    m.add(block(POS + 24, rng, .9, .12, .026), at[1])
+    return reverb(m.b, CLOSE, -18), dict(at=at)
+
+
+def volume():
+    """One short key in the middle of everything else, so it is as loud as what follows."""
+    rng = np.random.default_rng(319); m = Mix(.8)
+    m.add(felt(SI + 12, rng, .62, hold=.09, sec=.7, knock=.8, ring=.45), 0)
+    return reverb(m.b, CLOSE, -16), dict(at=[0])

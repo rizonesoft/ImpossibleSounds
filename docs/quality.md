@@ -19,6 +19,10 @@
 | `message` | -22 LUFS | 1.6 s |
 | `reminder` | -22 LUFS | 2.4 s |
 | `alarm` | -21 LUFS | 3.6 s |
+| `question` | -22 LUFS | 1.8 s |
+| `permission` | -21 LUFS | 1.9 s |
+| `screenshot` | -28 LUFS | 0.4 s |
+| `volume` | -25 LUFS | 0.35 s |
 
 The check reads this table, and a master may be half a LUFS away from it. The rest is the same for every sound:
 

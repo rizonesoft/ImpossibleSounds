@@ -266,3 +266,35 @@ def alarm():
     for i, (a, p) in enumerate(zip(at, (65, 72, 69, 72, 65, 72, 74, 72))):
         m.add(string(p, rng, vel=.84 + .06 * (i > 3), place=-.3 if p == 65 else .1 + .1 * (i % 3), ring=1.1 if i % 4 == 3 else .6, soft=.9, sec=2.8), a)
     return reverb(m.b, SMALL, -10), dict(at=at)
+
+
+def question():
+    """Two strings up to the note just under the last one, and the second leans upwards."""
+    rng = np.random.default_rng(216); m = Mix(2.4); at = [0, .20]
+    m.add(string(72, rng, vel=.74, place=-.2, ring=.45, soft=1.0, sec=1.6), at[0])
+    m.add(string(76, rng, vel=.92, place=.2, ring=.95, soft=.95, sec=2.1, glide=lambda u: .25 * smooth((u - .30) / .5)), at[1])
+    return reverb(m.b, SMALL, -11), dict(at=at)
+
+
+def permission():
+    """Two short tugs at one string, and the fifth above it stands."""
+    rng = np.random.default_rng(217); m = Mix(2.6); at = [0, .11, .34]
+    for i, (a, p) in enumerate(zip(at, (65, 65, 72))):
+        m.add(string(p, rng, vel=(.86, .86, 1.0)[i], place=(-.1, -.1, .1)[i], ring=(.22, .22, .85)[i], soft=1.1, sec=2.0, touch=1.7), a)
+        m.add(string(p - 12, rng, vel=(.40, .40, .50)[i], ring=(.25, .25, .7)[i], soft=1.3, sec=1.8, touch=.4), a + .003)
+    return reverb(m.b, SMALL, -12), dict(at=at)
+
+
+def screenshot():
+    """A fold pulled tight and let go: two touches of the thread."""
+    rng = np.random.default_rng(218); m = Mix(.8); at = [0, .10]
+    m.add(string(77, rng, vel=.75, place=-.2, ring=.040, soft=.8, sec=.5, touch=4.0), at[0])
+    m.add(string(72, rng, vel=.85, place=.2, ring=.045, soft=.9, sec=.5, touch=4.0), at[1])
+    return reverb(m.b, SMALL, -20), dict(at=at)
+
+
+def volume():
+    """One string, short, and nothing behind it."""
+    rng = np.random.default_rng(219); m = Mix(.8)
+    m.add(string(72, rng, vel=.85, ring=.16, soft=.95, sec=.6), 0)
+    return reverb(m.b, SMALL, -18), dict(at=[0])

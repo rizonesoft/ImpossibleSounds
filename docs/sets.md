@@ -23,6 +23,10 @@ The default. Felt piano, wood and a few people humming. The tune says the name, 
 | Message | A quick turn, up and back: somebody clears the throat and speaks |
 | Reminder | One key twice, unhurried, like a small clock |
 | Alarm | The whole name, alone and then with everybody, until somebody comes |
+| Question | "Hm-hm?": two notes up, and the second waits just below home |
+| Permission | A knock, a knock, and a fifth that stands in the door |
+| Screenshot | Two pieces of wood that close on each other |
+| Volume | One short key |
 
 ## The endless rise
 
@@ -45,6 +49,10 @@ Glass, and one impossible staircase. The startup sound climbs twelve steps throu
 | Message | A quick turn, one step up and back |
 | Reminder | The same step twice, unhurried |
 | Alarm | Eight steps up, and the ninth is the first again: it climbs and is never any higher |
+| Question | One wide step up, to the note just under the last, and there it waits |
+| Permission | Two knocks on thick glass, and a step up that stands |
+| Screenshot | Two small touches of glass, open and shut |
+| Volume | One step that stays where it is |
 
 ## Silk
 
@@ -67,6 +75,10 @@ Cloth and silk strings. The Silk wallpaper of Impossible OS is read from left to
 | Message | A quick turn on one string |
 | Reminder | One string twice, and a little of the fold behind the second |
 | Alarm | Two strings take turns, as cloth is shaken out at a window |
+| Question | Two strings up, and the second leans further |
+| Permission | Two short tugs at one string, and the fifth above it stands |
+| Screenshot | A fold pulled tight and let go |
+| Volume | One short string |
 
 ## How do I change the default set?
 

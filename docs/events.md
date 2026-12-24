@@ -9,7 +9,7 @@ A desktop has many more events than sounds. This page says which sound each even
 3. **Stay silent for what the person just did and sees.** A window that opens is its own answer.
 4. **Never let a sound be the only sign.** Show the same thing on the screen, for people who hear badly or have the sound off.
 5. **Leave clicks off.** `control-pressed` sounds only when the person has switched it on.
-6. **Play nothing for an event without a sound.** An event marked "not made yet" stays silent until its set has the sound, and never borrows another one.
+6. **Play nothing for an event without a sound.** The reason stands below. Never borrow the sound of another event for it.
 
 ### Three examples of right
 
@@ -60,11 +60,11 @@ A desktop has many more events than sounds. This page says which sound each even
 | `message` | Somebody wrote to the person | `message` |
 | `reminder` | Something in the calendar begins soon | `reminder` |
 | `alarm` | An alarm or a timer is due; it goes on until it is stopped | `alarm` |
-| `question` | A program cannot go on without an answer | `question`, not made yet |
-| `warning` | Something may be lost if the person goes on, and a window asks first | `question`, not made yet |
-| `permission` | A program asks for the rights of an administrator | `permission`, not made yet |
-| `picture-taken` | A picture of the screen or a photo was taken | `screenshot`, not made yet |
-| `volume-changed` | The loudness is changed, and the sound shows how loud it is now | `volume`, not made yet |
+| `question` | A program cannot go on without an answer | `question` |
+| `warning` | Something may be lost if the person goes on, and a window asks first | `question` |
+| `permission` | A program asks for the rights of an administrator | `permission` |
+| `picture-taken` | A picture of the screen or a photo was taken | `screenshot` |
+| `volume-changed` | The loudness is changed, and the sound shows how loud it is now | `volume` |
 <!-- /made:heard -->
 
 ## Which events are silent, and why?
@@ -158,4 +158,4 @@ The names of Windows 11 are those of its sound settings in the registry, and the
 
 ## How does Impossible OS use the map?
 
-The name of a sound is `SOUND_` and its name here in capitals, with `_` for `-`: `notify` is `SOUND_NOTIFY`, and `device-in` is `SOUND_DEVICE_IN`. An importer reads [`events.json`](../events.json) for the event and [`manifest.json`](../manifest.json) for the file. When a sound is not in the manifest, or the event has a reason in place of a sound, it plays nothing.
+The name of a sound is `SOUND_` and its name here in capitals, with `_` for `-`: `notify` is `SOUND_NOTIFY`, and `device-in` is `SOUND_DEVICE_IN`. An importer reads [`events.json`](../events.json) for the event and [`manifest.json`](../manifest.json) for the file. When the event has a reason in place of a sound, it plays nothing.

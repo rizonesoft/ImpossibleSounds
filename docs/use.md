@@ -51,6 +51,10 @@ Get-ChildItem *.zip | ForEach-Object { "$($_.Name) $((Get-Content SHA256SUMS) -c
 | `message.wav` | `SOUND_MESSAGE` | A person has written to you |
 | `reminder.wav` | `SOUND_REMINDER` | Something in the calendar is due |
 | `alarm.wav` | `SOUND_ALARM` | An alarm or a timer goes on until it is stopped |
+| `question.wav` | `SOUND_QUESTION` | A program cannot go on without an answer |
+| `permission.wav` | `SOUND_PERMISSION` | A program asks for the rights of an administrator |
+| `screenshot.wav` | `SOUND_SCREENSHOT` | A picture of the screen was taken |
+| `volume.wav` | `SOUND_VOLUME` | The loudness was changed, and this is how loud it is now |
 <!-- /made:files -->
 
 A desktop has many more events than these. [The map of all events](events.md) says which of them gets which sound, and which stay silent.

@@ -48,7 +48,16 @@ TUNES += [("four-notes", "device-in", .09, 400, 1000, ((0, 70), (.13, 75))), ("f
           ("endless-rise", "alarm", .09, 240, 480, ((0.0, 62), (0.3, 66), (0.6, 69), (0.9, 59), (1.8, 61), (2.1, 64), (2.4, 66), (2.7, 69))),     # a note sounds in every octave
           ("silk", "message", .09, 300, 800, ((0, 72), (0.11, 74), (0.22, 72))),
           ("silk", "reminder", .09, 300, 800, ((0, 69), (0.5, 69))),
-          ("silk", "alarm", .09, 300, 800, ((0.0, 65), (0.3, 72), (0.6, 69), (0.9, 72), (1.8, 65), (2.1, 72), (2.4, 74), (2.7, 72)))]
+          ("silk", "alarm", .09, 300, 800, ((0.0, 65), (0.3, 72), (0.6, 69), (0.9, 72), (1.8, 65), (2.1, 72), (2.4, 74), (2.7, 72))),
+          ("four-notes", "question", .09, 400, 1000, ((0, 77), (0.2, 81),)),
+          ("four-notes", "permission", .09, 400, 1000, ((0, 70), (0.11, 70), (0.34, 77))),
+          ("four-notes", "volume", .09, 400, 1000, ((0, 77),)),
+          ("endless-rise", "question", .09, 240, 480, ((0, 69), (0.2, 61),)),
+          ("endless-rise", "permission", .09, 240, 480, ((0, 62), (0.11, 62), (0.34, 66))),
+          ("endless-rise", "volume", .09, 240, 480, ((0, 69),)),
+          ("silk", "question", .09, 300, 800, ((0, 72), (0.2, 76),)),
+          ("silk", "permission", .09, 300, 800, ((0, 65), (0.11, 65), (0.34, 72))),
+          ("silk", "volume", .09, 300, 800, ((0, 72),))]
 ROUND = ("alarm",)     # begins again at its end until it is stopped, so its length is part of its rhythm
 # When each stroke of a sound begins, and that it has no other.
 STROKES = {("four-notes", "notify"): (0, .185, .295), ("four-notes", "error"): (0, .235),
@@ -73,7 +82,19 @@ STROKES = {("four-notes", "notify"): (0, .185, .295), ("four-notes", "error"): (
            ("endless-rise", "alarm"): (0.0, 0.3, 0.6, 0.9, 1.8, 2.1, 2.4, 2.7),
            ("silk", "message"): (0, 0.11, 0.22),
            ("silk", "reminder"): (0, 0.5),
-           ("silk", "alarm"): (0.0, 0.3, 0.6, 0.9, 1.8, 2.1, 2.4, 2.7)}
+           ("silk", "alarm"): (0.0, 0.3, 0.6, 0.9, 1.8, 2.1, 2.4, 2.7),
+           ("four-notes", "question"): (0, 0.2),
+           ("four-notes", "permission"): (0, 0.11, 0.34),
+           ("four-notes", "volume"): (0,),
+           ("four-notes", "screenshot"): (0, .10),
+           ("endless-rise", "question"): (0, 0.2),
+           ("endless-rise", "permission"): (0, 0.11, 0.34),
+           ("endless-rise", "volume"): (0,),
+           ("endless-rise", "screenshot"): (0, .10),
+           ("silk", "question"): (0, 0.2),
+           ("silk", "permission"): (0, 0.11, 0.34),
+           ("silk", "volume"): (0,),
+           ("silk", "screenshot"): (0, .10)}
 db = lambda ratio: 20 * np.log10(ratio + 1e-9)
 
 

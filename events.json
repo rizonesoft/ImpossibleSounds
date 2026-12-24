@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "planned": ["question", "permission", "screenshot", "volume"],
+  "planned": [],
   "uses": {
     "startup": "The desktop opens",
     "shutdown": "The desktop closes",
@@ -16,7 +16,11 @@
     "charging": "The power cable is plugged in",
     "message": "A person has written to you",
     "reminder": "Something in the calendar is due",
-    "alarm": "An alarm or a timer goes on until it is stopped"
+    "alarm": "An alarm or a timer goes on until it is stopped",
+    "question": "A program cannot go on without an answer",
+    "permission": "A program asks for the rights of an administrator",
+    "screenshot": "A picture of the screen was taken",
+    "volume": "The loudness was changed, and this is how loud it is now"
   },
   "events": [
     {"event": "desktop-open", "means": "The desktop opens after signing in", "windows": [".Default/WindowsLogon"], "linux": ["desktop-login"], "sound": "startup"},

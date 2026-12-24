@@ -241,3 +241,34 @@ def alarm():
     for i, (a, p) in enumerate(zip(at, (2, 6, 9, 11, 13, 16, 18, 21))):
         m.add(tapped(p, rng, vel=.90, tau=.70 if i % 4 == 3 else .30, place=-.3 + .2 * (i % 4), sec=2.8), a)
     return reverb(m.b, SHORT, -10), dict(at=at)
+
+
+def question():
+    """One wide step up, to the note just under D, and the staircase stops there and waits."""
+    rng = np.random.default_rng(116); m = Mix(2.4); at = [0, .20]
+    m.add(tapped(9, rng, vel=.80, tau=.22, dark=.4, place=-.25, sec=1.6), at[0])
+    m.add(tapped(13, rng, vel=1.0, tau=.60, place=.25, sec=2.2), at[1])
+    return reverb(m.b, SHORT, -11), dict(at=at)
+
+
+def permission():
+    """Two knocks on thick glass, and a step up that stands."""
+    rng = np.random.default_rng(117); m = Mix(2.6); at = [0, .11, .34]
+    for i, (a, p) in enumerate(zip(at, (2, 2, 6))):
+        m.add(tapped(p, rng, vel=(.9, .9, 1.0)[i], tau=(.10, .10, .50)[i], dark=1.8, tink=1.5, place=(-.1, -.1, .1)[i], sec=2.0), a)
+    return reverb(m.b, SHORT, -12), dict(at=at)
+
+
+def screenshot():
+    """Two small touches of glass, open and shut."""
+    rng = np.random.default_rng(118); m = Mix(.8); at = [0, .10]
+    m.add(tapped(9, rng, vel=.8, tau=.018, tink=2.6, place=-.15, sec=.5), at[0])
+    m.add(tapped(2, rng, vel=.9, tau=.020, tink=2.6, dark=.6, place=.15, sec=.5), at[1])
+    return reverb(m.b, SHORT, -20), dict(at=at)
+
+
+def volume():
+    """One step that stays where it is: only the loudness moves."""
+    rng = np.random.default_rng(119); m = Mix(.8)
+    m.add(tapped(9, rng, vel=.9, tau=.075, dark=.5, sec=.6), 0)
+    return reverb(m.b, SHORT, -18), dict(at=[0])
