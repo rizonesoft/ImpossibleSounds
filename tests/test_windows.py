@@ -472,10 +472,13 @@ class Install(unittest.TestCase):
         for folder in beside:
             shutil.rmtree(folder)
         self.place.mkdir()
-        before = self.tree()
-        self.assertIn("is there already and is not from here", " ".join(self.run_it("-Set", "silk", code=1).split()))
-        self.assertIn("There is nothing to take out", self.run_it("-Remove"))
-        self.equal(before)
+        for name in (None, "Impossible Sounds.txt", "before.json", "9.wav"):     # empty, then with files of the person, one with the name of our note
+            if name:
+                (self.place / name).write_bytes(b"my sounds")
+            before = self.tree()
+            self.assertIn("is there already and is not from here", " ".join(self.run_it("-Set", "silk", code=1).split()))
+            self.assertIn("There is nothing to take out", self.run_it("-Remove"))
+            self.equal(before)
 
     def test_what_was_there_goes_last(self):
         """A value that does not come back is noticed while everything that is needed for it is still there."""

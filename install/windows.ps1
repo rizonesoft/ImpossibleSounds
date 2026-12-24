@@ -24,7 +24,7 @@ $mark = 'Impossible Sounds'                                                  # t
 $user = [Microsoft.Win32.Registry]::CurrentUser
 $raw = [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames
 $text = New-Object Text.UTF8Encoding $false
-$words = "The sounds of https://sounds.impossibleos.co/ for the sound settings of Windows. install.ps1 -Remove takes them out.`r`n"
+$words = "The sounds of https://sounds.impossibleos.co/ for the sound settings of Windows. install.ps1 -Remove takes them out.`r`n"     # the note, word for word the same in every version
 $torn = $false                                                               # the registry could not be put back: then what is written down stays, for the next run
 
 function Stop-With([string]$why) { throw (New-Object InvalidOperationException $why) }
@@ -164,7 +164,7 @@ function Write-Before($known) {
 
 # "none", "ours" or "other". Ours has our note in it at every moment: also an empty folder of this name is somebody else's.
 function Get-Owner {
-    if ([IO.File]::Exists($note)) { return 'ours' }
+    if ([IO.File]::Exists($note) -and [IO.File]::ReadAllText($note, $text) -ceq $words) { return 'ours' }     # a person may have a file of that name
     if ([IO.File]::Exists($place) -or [IO.Directory]::Exists($place)) { return 'other' }
     return 'none'
 }
@@ -393,7 +393,7 @@ function Install-Sounds([string]$chosen) {
                 if ($moved) { [IO.Directory]::Delete($home_, $true) }
                 foreach ($folder in $new, $old) { if ([IO.Directory]::Exists($folder)) { [IO.Directory]::Delete($folder, $true) } }
                 if ([IO.File]::Exists("$before.new")) { [IO.File]::Delete("$before.new") }
-                if ($owner -eq 'none' -and [IO.File]::Exists($note)) { Remove-Place }
+                if ($owner -eq 'none' -and (Get-Owner) -eq 'ours') { Remove-Place }
                 Clear-Beside
             }
         } catch { $why += " Some files could not be taken away again: $($_.Exception.Message)" }
@@ -446,7 +446,7 @@ function Remove-Sounds {
         $stay | ForEach-Object { Write-Output "  $_" }
         return
     }
-    if ([IO.File]::Exists($note)) { Remove-Place }
+    if ((Get-Owner) -eq 'ours') { Remove-Place }
     Write-Output 'The sounds are gone, and what was chosen before is chosen again.'
 }
 
