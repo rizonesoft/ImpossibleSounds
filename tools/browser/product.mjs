@@ -324,13 +324,15 @@ export default async function ({browser, engine, address, say: tell, folder}) {
         if (await page.evaluate(() => document.querySelector('details[open]') || document.activeElement.dataset?.e || !/^Tap any picture/.test(document.getElementById('now').textContent))) say(`the address /#${no} changes the page`);
       }
       await go('/'); const first = await page.evaluate(() => document.getElementById('now').textContent);     // the same on the open page, after addresses that opened two groups
-      for (const no of ['nobody/alarm', 'silk/nothing', '%']) {
+      for (const no of ['nobody/alarm', 'silk/nothing', '%', 'groups', 'main', '']) {
         for (const [s, e] of [['silk', 'volume'], ['silk', 'alarm']]) { await page.evaluate(to => { location.hash = to; }, `#${s}/${e}`); await there(s, e, 'a changed address'); }
         await page.evaluate(to => { location.hash = to; }, `#${no}`); await page.waitForTimeout(300);
         if (await page.evaluate(first => document.querySelector('details[open]') || document.activeElement.dataset?.e || document.getElementById('now').textContent !== first, first)) say(`the address /#${no} on the open page leaves what the one before it opened`);
       }
       await page.click('#devices > summary'); await page.evaluate(() => { location.hash = '#silk/alarm'; }); await there('silk', 'alarm', 'a changed address'); await page.evaluate(() => { location.hash = '#nobody'; }); await page.waitForTimeout(300);
       if (await page.evaluate(() => [...document.querySelectorAll('details[open]')].map(d => d.id).join()) !== 'devices') say('an address that names nothing closes a group that the person opened');
+      await page.click('#devices > summary'); await page.evaluate(() => { location.hash = '#silk/alarm'; }); await there('silk', 'alarm', 'a changed address'); await page.evaluate(() => { location.hash = '#people'; }); await page.waitForTimeout(300);
+      if (await page.evaluate(() => [...document.querySelectorAll('details[open]')].map(d => d.id).join()) !== 'people') say('the address of a group closes that group');
       await go('/sets/silk/'); await page.click('a[href="/#silk/alarm"]'); await there('silk', 'alarm', 'the link of a set'); await page.goBack({waitUntil: 'load'});
       if (new URL(page.url()).pathname !== '/sets/silk/') say(`Back from the first page leads to ${page.url()}`);
     })),
@@ -372,12 +374,15 @@ export default async function ({browser, engine, address, say: tell, folder}) {
         await page.waitForFunction(p => heard.played.at(-1) === p, '/' + place('silk', es[1])).catch(() => say(`Enter in ${g} does not play`));
       }
     }),
-    ...['light', 'dark'].flatMap(colorScheme => [390, 1280].map(width => part(`the open groups, ${colorScheme}, ${width}`, {colorScheme, viewport: {width, height: 844}, reducedMotion: 'reduce'}, true, async (page, asked, say) => {
-      await open(page, ...GROUPS.map(([g]) => g)); await page.click(pic('silk', 'message')); await stopped(page);
+    ...['/', ...SETS.map(s => `/sets/${s}/`)].flatMap(at => ['light', 'dark'].flatMap(colorScheme => [390, 1280].map(width => part(`what helps a reader on ${at}, ${colorScheme}, ${width}`, {at, colorScheme, viewport: {width, height: 844}, reducedMotion: 'reduce'}, true, async (page, asked, say) => {
       await page.evaluate(axe);
-      const {violations} = await page.evaluate(() => window.axe.run(document, {runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']}));
-      for (const v of violations) say(`${v.id}: ${v.nodes[0].target}`);
-    }))),
+      const look = async state => {
+        const {violations} = await page.evaluate(() => window.axe.run(document, {runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']}));
+        for (const v of violations) say(`${state}: ${v.id}: ${v.nodes[0].target}`);
+      };
+      await look('as it opens'); if (at === '/') await open(page, ...GROUPS.map(([g]) => g));
+      await page.click(pic(at === '/' ? 'silk' : at.split('/')[2], 'message')); await stopped(page); await look('after a press');
+    })))),
     part('a press', {}, false, async (page, asked) => {
       const at = row('four-notes', 'notify');
       await page.click(at);

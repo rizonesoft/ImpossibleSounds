@@ -20,7 +20,7 @@ The operator chose this page after hearing the three sets on it (2026-12-23) and
 - The alarm goes on until it is stopped, and the page says so. In "Compare all three" it plays once in each set.
 - After the first press the row of controls offers "Take this WAV": the sound that was asked for last, in the quality that is chosen.
 - On a sound, the keys 1, 2 and 3 play it in the first, second and third set. Nowhere else, so that nobody sets them off by accident.
-- `/#<set>/<event>` shows a sound, opens its group and waits for a press. An address that names nothing closes what an address had opened and leaves what the person opened.
+- `/#<set>/<event>` shows a sound, opens its group and waits for a press. Any other address closes what an address had opened and leaves what the person opened.
 - The page does its work without its pictures. One that did not load within 20 seconds says so in its place, and the next opening asks again.
 - Widths: 390 and 1280 pixels are drawn on purpose; everything between flows.
 - Light and dark both, from the system first, then from the switch.

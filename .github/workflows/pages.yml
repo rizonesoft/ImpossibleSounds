@@ -84,7 +84,7 @@ jobs:
       - name: A sound device, or the sounds of Firefox never begin
         run: sudo apt-get install --yes --quiet pulseaudio >/dev/null && pulseaudio --start --exit-idle-time=-1 && pactl info | grep Sink
       - name: Test what will be published
-        run: node tools/common/browser/check.mjs build/site --all
+        run: node tools/common/browser/check.mjs build/site --all --every
       - uses: actions/upload-pages-artifact@v5
         with:
           path: build/site
