@@ -44,7 +44,7 @@ title: "TODO-01 -- Impossible Sounds"
 | 9 | §9 | Page for every event | §5, §6, §7, §8 | [ ] |
 | 10 | §10 | Sound scheme for Windows 11 | §3, §4, §11 | [ ] |
 | 11 | §11 | Sound theme for Linux desktops | §3, §4 | [ ] |
-| 12 | §12 | Alert sounds for the Mac | §3, §4 | [ ] |
+| 12 | §12 | Alert sounds for the Mac | §3, §4, §11 | [ ] |
 | 13 | §13 | Rows of the family list and proof of every importer | §1 | [ ] |
 | 14 | §14 | Picture for shared links on GitHub | -- | [ ] |
 | 15 | §15 | Site kit that writes whole files and survives bad answers | §1 | [ ] |
@@ -429,6 +429,8 @@ Linux desktops share one form for sound themes. A set becomes a theme there, wit
 
 macOS lets a person choose one alert sound from `~/Library/Sounds`. The short sounds are offered in the form it takes.
 
+**Decided 2026-12-24:** a Mac has one alert sound for the whole system, no theme, so nine files are enough: notification, error and message of each set, named as a person reads them in the list, such as `Impossible Silk Message.aiff`. They have the 16 bits of `tools/linux_theme.py` (§11), so this section comes after that one. A person drags them into a folder and takes them out again; a script would do nothing more. Apple's guide says how the alert is chosen, and Apple's description of `NSSound` says that `~/Library/Sounds` is looked through.
+
 **Phase:** 3
 **Needs:** none
 **Surface:** no
@@ -436,14 +438,16 @@ macOS lets a person choose one alert sound from `~/Library/Sounds`. The short so
 
 **Build order:**
 
-1. Make AIFF files with `tools/mac_sounds.py`. Done when: their samples equal the WAV files.
+1. Make AIFF files with `tools/mac_sounds.py`. Done when: their samples equal those of the 16-bit files.
 2. Write `docs/mac.md`. Done when: it says where the files go.
 
-- [ ] Write `tools/mac_sounds.py`: 16-bit AIFF of the notification, error and message sound of each set. Done when: read back, the samples are equal to the WAV files and `file` names them AIFF. Cheaper substitute: WAV files with another ending.
-- [ ] Put them into the release and write `docs/mac.md` with how to choose and remove one. Done when: the steps agree with Apple's own page, which is linked. Cheaper substitute: steps from memory.
+- [ ] Write `tools/mac_sounds.py`: 16-bit AIFF, 48 kHz and stereo, of the notification, error and message sound of each set. Done when: a test that reads AIFF by itself finds each of the nine with the samples of the 16-bit file of the same sound, left as left, with its number of frames and its rate; no other file is there; `file` names each AIFF; and it names a sample that differs, sides that changed, a wrong rate and two sounds that changed places. Cheaper substitute: WAV files with another ending.
+- [ ] Prove them on GitHub's Mac (`tests/mac/`). Done when: `afinfo` reads each file with its rate, sides and frames, `afconvert` gives back its samples, and from `~/Library/Sounds` the system finds each by its name with `NSSound` and plays it to its end; a file that is not AIFF inside is named; and a missing runner is a failure. Cheaper substitute: the word of `file` on Linux.
+- [ ] Put `impossible-sounds-mac-<version>.zip` into the release: `tools/release.py` builds it, `SHA256SUMS` has it, and `tests/test_release.py` names a release without it or with a file changed. Done when: the public ZIP is read back with its checksum and passes the proof on GitHub's Mac. Cheaper substitute: files that only a clone has.
+- [ ] Write `docs/mac.md`: the download, the folder, choosing one, taking them out, and what a Mac does not offer (a sound for each event); lead to it from `docs/use.md`, the README and the release. Done when: the steps agree with Apple's own pages, which are linked and answer; the commands on the page are taken out of it by the proof and run on the Mac, and afterwards the folder is as it was. Cheaper substitute: steps from memory.
 - [ ] Commit: `install: alert sounds for the Mac`
 
-**Test checkpoint:** `python3 -m unittest tests.test_mac` exits 0 and fails when one sample differs.
+**Test checkpoint:** `python3 -m unittest tests.test_mac` exits 0 on Linux and Windows and fails when one sample differs, and the proof on the Mac exits 0.
 
 ## 13. Rows of the family list and proof of every importer
 
