@@ -32,12 +32,12 @@ def faults(root):
     made, planned, rows = listed["events"], mapped["planned"], mapped["events"]
     wrong = [f"{s} is in manifest.json and still planned" for s in planned if s in made]
     wrong += [f"{s} is planned twice" for s in sorted({s for s in planned if planned.count(s) > 1})]
-    wrong += [f"{s} is {name} in manifest.json, and not {constant(s)}" for s, name in made.items() if name != constant(s)]
     sounds = [*made, *(s for s in planned if s not in made)]
     wrong += [f"{s!r} is no name for a sound" for s in planned if not KEY.fullmatch(s)]
+    plain = lambda text: isinstance(text, str) and text.strip() == text != "" and not set("|\r\n") & set(text)     # fits into one row of a table
     seen = {"event": set(), "windows": set(), "linux": set()}
     for row in rows:
-        key, says = row.get("event"), lambda word: isinstance(row.get(word), str) and row[word].strip() == row[word] != "" and not set("|\n") & set(row[word])
+        key, says = row.get("event"), lambda word: plain(row.get(word))
         if not isinstance(key, str) or not KEY.fullmatch(key):
             wrong.append(f"{key!r} is no key for an event")
         elif key in seen["event"]:
@@ -59,7 +59,7 @@ def faults(root):
         wrong += [f"{n} of {system} has no event" for n in sorted(want - seen[system])] + [f"{n} is no name of {system}" for n in sorted(seen[system] - want - {None})]
     wrong += [f"{r.get('event')} is an event that no other system has a name for" for r in rows if not r.get("windows") and not r.get("linux")]
     wrong += [f"{s} is called {n} in manifest.json, has to be {constant(s)}" for s, n in made.items() if n != constant(s)]
-    wrong += [f"{s} has no use" for s in made if not str(mapped["uses"].get(s, "")).strip()] + [f"{s} has a use and is not in manifest.json" for s in mapped["uses"] if s not in made]
+    wrong += [f"{s} has no use" if not mapped["uses"].get(s) else f"the use of {s} is not one plain line" for s in made if not plain(mapped["uses"].get(s))] + [f"{s} has a use and is not in manifest.json" for s in mapped["uses"] if s not in made]
     wrong += [f"no event has the sound {s}" for s in sounds if s not in {r.get("sound") for r in rows}]
     return wrong, mapped, made
 

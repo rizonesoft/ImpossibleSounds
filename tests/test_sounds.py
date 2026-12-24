@@ -38,7 +38,7 @@ class Sounds(unittest.TestCase):
     def older(self, root):
         """The published sounds in a folder that are not the bytes of the release that brought them. `sha256sum -c tests/older.sha256` says the same."""
         lines = [line.split("  ") for line in (ROOT / "tests/older.sha256").read_text(encoding="utf-8").splitlines()]
-        return len(lines), [path for digest, path in lines if hashlib.sha256((root / path).read_bytes()).hexdigest() != digest]
+        return len({path for _, path in lines}), [path for digest, path in lines if hashlib.sha256((root / path).read_bytes()).hexdigest() != digest]
 
     def test_a_published_sound_stays_as_it_is(self):
         """The manifest is renewed with every rebuild, so it cannot say this."""
@@ -86,10 +86,13 @@ class Sounds(unittest.TestCase):
             self.assertEqual((done.returncode, done.stdout.partition("PROBLEMS:\n")[2]), (1, "silk/masters/startup.wav: a pop near its end\n"))
 
     def test_each_set_says_what_each_sound_says(self):
+        rows = {}
         parts = re.split(r"(?m)^## ", (ROOT / "docs/sets.md").read_text(encoding="utf-8"))
         for a_set in self.listed["sets"]:
             [part] = [p for p in parts if p.startswith(a_set["title"] + "\n")]
-            self.assertEqual(len(re.findall(r"(?m)^\| .+ \| .+ \|$", part)) - 2, len(self.listed["events"]), a_set["id"])
+            rows[a_set["id"]] = re.findall(r"(?m)^\| (?!Sound |---)(.+?) \| .+ \|$", part)
+            self.assertEqual((len(rows[a_set["id"]]), len(set(rows[a_set["id"]]))), (len(self.listed["events"]),) * 2, a_set["id"])
+        self.assertEqual(len(set(map(tuple, rows.values()))), 1, rows)     # each set names the same sounds, in one order
 
     def test_the_pages_name_the_default_of_the_manifest(self):
         title = next(s["title"] for s in self.listed["sets"] if s["id"] == self.listed["default"])

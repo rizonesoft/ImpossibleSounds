@@ -38,7 +38,7 @@ python3 source/check.py sounds
 python3 tools/drift.py
 ```
 
-The last command says whether everything that is made here is whole: the sounds, the manifest, the pictures, the guides and the numbers in the README. When a step was ended in the middle, begin again with the first command. A `README.md` that was cut off itself comes back with `git checkout README.md`; then begin again as well. No command takes a file away: `source/verify.py` names what nobody lists.
+The last command says whether everything that is made here is whole: the sounds, the manifest, the pictures, the guides and the numbers in the README. When a step was ended in the middle, begin again with the first command. Each file is the old one or the new one, never half of one. No command takes a file away: `source/verify.py` names what nobody lists.
 
 ## What does each file do?
 

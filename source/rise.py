@@ -188,5 +188,4 @@ def device_failed():
         m.add(tapped(2, rng, vel=.95 - .05 * i, tau=.13 - .02 * i, dark=1.4 * (i + 1), tink=1.1, place=(-.3, 0, .3)[i], sec=1.2), a)
         t = tline(.4)
         m.add(pan(np.sin(TAU * 124 * t) * strike_env(t, .004, .045) * (.16 + .12 * i), 0), a)
-    m.add(tapped(1, rng, vel=.20, tau=.11, dark=4.2, tink=.4, sec=1.0), at[2])
     return reverb(m.b, SHORT, -14), dict(at=at)

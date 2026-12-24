@@ -28,6 +28,7 @@ TUNES += [("four-notes", "device-in", .09, 400, 1000, ((0, 70), (.13, 75))), ("f
           ("four-notes", "device-failed", .09, 400, 1000, ((0, 70), (.15, 70), (.30, 70))),
           ("endless-rise", "device-in", .09, 250, 470, ((0, 62), (.12, 66))), ("endless-rise", "device-out", .09, 250, 470, ((0, 66), (.12, 62))),
           ("endless-rise", "device-failed", .09, 250, 470, ((0, 62), (.14, 62), (.28, 62))),
+          ("four-notes", "device-failed", .09, 190, 270, ((.02, 58), (.17, 58), (.32, 58))),     # the lower key as well
           ("silk", "device-in", .09, 300, 600, ((0, 65), (.13, 72))), ("silk", "device-out", .09, 300, 600, ((0, 72), (.13, 65))),
           ("silk", "device-failed", .09, 300, 600, ((0, 65), (.15, 65), (.30, 65)))]
 # When each stroke of a sound begins, and that it has no other.
@@ -91,11 +92,12 @@ def strokes(x, rate):
     """When something new is struck, in seconds: many tones between 150 and 8000 Hz grow at once within 16 ms. A quarter of the strongest is the least that counts."""
     wide, step = int(.024 * rate), int(.004 * rate)
     m = np.pad(x.mean(0), (wide, wide))
-    f = np.fft.rfftfreq(wide, 1 / rate)
-    seen = np.sqrt(np.array([np.abs(np.fft.rfft(m[i:i + wide] * np.hanning(wide))) for i in range(0, len(m) - wide, step)])[:, (f > 150) & (f < 8000)])
+    f, win = np.fft.rfftfreq(wide, 1 / rate), np.hanning(wide)
+    seen = np.sqrt(np.array([np.abs(np.fft.rfft(m[i:i + wide] * win)) for i in range(0, len(m) - wide, step)])[:, (f > 150) & (f < 8000)])
     grown, found = np.maximum(seen[4:] - seen[:-4], 0).sum(1), []
+    least = .25 * grown.max()
     for i in np.argsort(-grown):
-        if grown[i] < .25 * grown.max():
+        if grown[i] < least:
             break
         if all(abs(i - other) * step / rate >= .07 for other in found):
             found.append(i)
@@ -184,7 +186,7 @@ def main():
                 if numbers:
                     print(f"{a_set['id']:13} {event:16} {numbers[0]:5.2f} {numbers[1]:6.1f} {numbers[2]:6.1f} {numbers[3]:6.2f} {numbers[4]:6.1f} {numbers[5]:6.2f}")
     for a_set, event in dict.fromkeys([(s, e) for s, e, *_ in TUNES] + list(STROKES)):
-        bad += told(root, a_set, event, listed["events"])
+        bad += told(root, a_set, event, listed["events"] if a_set in [s["id"] for s in listed["sets"]] else ())
     print("\n".join(["PROBLEMS:", *bad]) if bad else "no problems")
     return int(bool(bad))
 

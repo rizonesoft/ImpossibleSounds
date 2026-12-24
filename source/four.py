@@ -165,10 +165,10 @@ def recycle():
     return reverb(m.b, CLOSE, -11), dict(at=ts)
 
 
-def _device(rng, notes, sec=2.0, ring=.6, humming=True):
+def _device(rng, notes, sec=2.0, ring=.6):
     """notes = [(start, note, loudness, held)]: a key an octave up, a breath of the one above it so that the step is heard in the lower, and the wood of a plug that finds its socket."""
     m = Mix(sec)
-    for i, (at, p, v, h) in enumerate(notes):
+    for at, p, v, h in notes:
         m.add(felt(p + 24, rng, v * .24, place=.14, sec=1.6, ring=ring * .8, hold=h, knock=.5), at)
         m.add(felt(p + 12, rng, v * .95, place=-.04, sec=1.6, ring=ring, hold=h, knock=.8), at + .003)
         m.add(block(p + 12, rng, v * .34, .05, .05), at)
@@ -191,10 +191,10 @@ def device_out():
 
 
 def device_failed():
-    """The first note tries three times, "im, im, im", and the step never comes: the last key only knocks."""
+    """The first note tries three times, "im, im, im", and the step never comes."""
     rng = np.random.default_rng(309); m = Mix(1.8); at = [0, .15, .30]
     for i, a in enumerate(at):
         m.add(felt(IM + 12, rng, (.80, .72, .66)[i], hold=.055, sec=1, knock=1.1 + .4 * i, mellow=1.1 + .25 * i), a)
-        m.add(felt(IM + (0, 0, -1)[i], rng, (.40, .44, .60)[i], hold=.07, sec=1, knock=.9, mellow=1.3), a)
+        m.add(felt(IM, rng, (.40, .44, .60)[i], hold=.07, sec=1, knock=.9, mellow=1.3), a)
         m.add(block(IM, rng, .22 + .10 * i, 0, .05), a)
     return reverb(m.b, CLOSE, -14), dict(at=at)

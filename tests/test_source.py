@@ -476,6 +476,13 @@ class Strokes(Copy):
         place.write_text(json.dumps(listed))
         shutil.rmtree(self.root / "sounds/silk")
         self.assertIn("silk/masters/device-in.wav: missing, and it has a tune", self.run_here("source/check.py", "sounds").stdout)
+        listed["sets"] = [s for s in listed["sets"] if s["id"] != "silk"]     # the set is gone, its events are not
+        place.write_text(json.dumps(listed))
+        self.assertIn("silk/os-format/device-out.wav: missing, and it has a tune", self.run_here("source/check.py", "sounds").stdout)
+
+
+HELD = "import os; os.replace = lambda a, b: (_ for _ in ()).throw(PermissionError(13, 'The process cannot access the file', str(b)))"
+FAULTS = (FULL, "No space left on device"), (HELD, "cannot access the file")
 
 
 class New(Copy):
@@ -529,7 +536,10 @@ class New(Copy):
         page = (self.root / "docs/use.md").read_bytes()
         listed, mapped = json.loads(self.manifest.read_text()), json.loads((self.root / "events.json").read_text())
         for change, what in ((lambda a, b: b["uses"].pop("door-chime"), "door-chime has no use"), (lambda a, b: b["uses"].update(gong="x"), "gong has a use and is not in manifest.json"),
-                             (lambda a, b: a["events"].update({"door-chime": "SOUND_BELL"}), "door-chime is called SOUND_BELL in manifest.json, has to be SOUND_DOOR_CHIME")):
+                             (lambda a, b: a["events"].update({"door-chime": "SOUND_BELL"}), "door-chime is called SOUND_BELL in manifest.json, has to be SOUND_DOOR_CHIME"),
+                             (lambda a, b: b["uses"].update({"door-chime": None}), "door-chime has no use"),
+                             (lambda a, b: b["uses"].update({"door-chime": "A clock | strikes"}), "the use of door-chime is not one plain line"),
+                             (lambda a, b: b["uses"].update({"door-chime": "A clock\nstrikes"}), "the use of door-chime is not one plain line")):
             a, b = json.loads(json.dumps([listed, mapped]))
             change(a, b)
             self.manifest.write_text(json.dumps(a))
@@ -561,8 +571,7 @@ class New(Copy):
         self.assertIn("sounds/silk/masters/door-chime.wav is not in the manifest", said)
         self.assertIn("sounds/silk/os-format/door-chime.wav is missing", self.go(self.STEPS[2])[0][1])
         self.assertEqual(self.go(self.STEPS[1])[0][0], 0)
-        held = "import os; os.replace = lambda a, b: (_ for _ in ()).throw(PermissionError(13, 'The process cannot access the file', str(b)))"
-        for fault, what in ((FULL.replace("\n", "\n"), "No space left on device"), (held, "cannot access the file")):
+        for fault, what in FAULTS:
             status, said = self.go(self.STEPS[2], before=fault)[0]
             self.assertEqual((status, what in said, self.manifest.read_bytes()), (1, True, listed), said)
         self.assertEqual([status for status, _ in self.go()], [0, 0, 0])
@@ -583,12 +592,13 @@ class New(Copy):
         self.assertEqual([status for status, _ in self.go((*readme, "--write"), pictures, readme)], [0, 0, 0])
         self.assertEqual((self.root / "site/pictures.js").read_bytes(), old)
         path = self.root / "README.md"
-        whole = path.read_text()
-        path.write_text(whole[:whole.index("<!-- /made:counts -->")])     # the writer of the kit was killed: the guide takes the old one back
-        self.assertEqual(self.go(readme)[0][0], 1)
-        shutil.copy(ROOT / "README.md", path)
+        whole, stale = path.read_bytes(), (ROOT / "README.md").read_bytes()
+        path.write_bytes(stale)
+        for fault, what in FAULTS:
+            status, said = self.go((*readme, "--write"), before=fault)[0]
+            self.assertEqual((status, what in said, path.read_bytes()), (1, True, stale), said)
         self.assertEqual([status for status, _ in self.go((*readme, "--write"), readme)], [0, 0])
-        self.assertEqual(path.read_text(), whole)
+        self.assertEqual((path.read_bytes(), list(self.root.rglob("*.part"))), (whole, []))
 
     def test_a_file_that_nobody_lists_stays_and_is_named(self):
         path = self.root / "sounds/silk/masters/other.wav"

@@ -181,21 +181,21 @@
         "device-failed": {
           "master": {
             "path": "sounds/four-notes/masters/device-failed.wav",
-            "seconds": 1.02,
+            "seconds": 1.0,
             "sample_rate": 48000,
             "bits": 24,
             "channels": 2,
-            "bytes": 293804,
-            "sha256": "861fd3b3701a85fc2d8a22fb668d10f2339a8448399d4b9192479650769106d3"
+            "bytes": 288044,
+            "sha256": "6c7e817c1574d86dc0bcdf905849e4c0ffb4e3a57193d94e182ee79966142185"
           },
           "os": {
             "path": "sounds/four-notes/os-format/device-failed.wav",
-            "seconds": 1.02,
+            "seconds": 1.0,
             "sample_rate": 22050,
             "bits": 16,
             "channels": 1,
-            "bytes": 45026,
-            "sha256": "3b87b4b5a9405217d995869d650b4fdce090d2e607ab988e1752d039644a33ff"
+            "bytes": 44144,
+            "sha256": "9373b4b19b4020e225ed3a001f5df94e29a51356d3266b32afe8370933e50d57"
           }
         }
       }
@@ -372,7 +372,7 @@
             "bits": 24,
             "channels": 2,
             "bytes": 360044,
-            "sha256": "e827584fba0078ce580482fc531ab7a36f9d59e1a17adfd08c5d5120bede6abc"
+            "sha256": "00c13e0677662808a3a4a578e01f7f6a607b4772903b15553bb89dc7e2397a35"
           },
           "os": {
             "path": "sounds/endless-rise/os-format/device-failed.wav",
@@ -381,7 +381,7 @@
             "bits": 16,
             "channels": 1,
             "bytes": 55170,
-            "sha256": "e024444669921c58d975115152482bab7c9c7ddf8c193bdc402242ab987016e6"
+            "sha256": "251c70a9eec06bdf544c25392baeb46d926fd5952d956f599ad97bf974c20ad7"
           }
         }
       }
