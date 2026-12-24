@@ -34,7 +34,7 @@ title: "TODO-01 -- Impossible Sounds"
 | Order | Section | Deliverable | Depends On | Status |
 | ----- | ------- | ----------- | ---------- | ------ |
 | 1 | §1 | Outside review of the first version | -- | [x] |
-| 2 | §2 | Every sound remade from its generator and compared | §1 | [ ] |
+| 2 | §2 | Every sound remade from its generator and compared | §1 | [x] |
 | 3 | §3 | Releases with a version and checksums | §1 | [ ] |
 | 4 | §4 | Map of all events a desktop has | §1 | [x] |
 | 5 | §5 | Sounds for devices: connected, removed and failed | §2, §3, §4 | [ ] |
@@ -111,9 +111,12 @@ The button of `pages.yml` publishes without waiting for the tests on purpose, as
 - [x] Keep numpy and pillow pinned in `requirements.txt`, and name that file in `docs/making.md` in place of the newest version. Done when: a test finds both pinned to one version. Cheaper substitute: the newest version of the day.
 - [x] Remake, compare and run `python3 source/check.py sounds` in a job `sounds` of its own in `.github/workflows/tests.yml`, on Linux and on Windows, at the commit that `drift.yml` asks for. Done when: both end within 10 minutes with 36 equal sounds, a test finds the asked commit in every checkout of the file, and on this computer the remake succeeds and the comparison names a changed constant, a stopped generator ends the comparison, and `source/check.py` names a planted pop. Cheaper substitute: measurements run by hand.
 - [x] Say in `docs/making.md` how to see that a remake is the published sound. Done when: the commands of the guide are run as they stand there. Cheaper substitute: a claim without a command.
-- [ ] Commit: `source: published sounds are what their generators make`
+- [x] Commit: `source: published sounds are what their generators make`
 
 **Test checkpoint:** `bosun run -- python3 source/verify.py --remake`, `python3 source/check.py sounds` and `bosun run -- python3 -m unittest discover -s tests` exit 0, and the comparison fails when one generator constant is changed.
+
+> **Verified:** 2026-12-24 | §2 | a63a8904e135e2cce01fd299c2864bc4c4e73da3
+> **Review:** `docs/reviews/d01-t01-s2.json`
 
 ## 3. Releases with a version and checksums
 
