@@ -396,6 +396,8 @@ Anyone can use the sounds in Windows today: one script puts a set into the list 
 
 Linux desktops share one form for sound themes. A set becomes a theme there, with the names of the freedesktop sound naming specification.
 
+**Decided 2026-12-24:** libcanberra, which plays the sounds of GNOME and KDE, refuses a WAV of 24 bits ("Operation not supported", tried in Ubuntu 26.04 and Fedora 43). The theme therefore has files of its own, 48 kHz, 16-bit and stereo, made from the masters by arithmetic. Its `null` driver opens no file and says yes to every sound, so the proof uses the ALSA driver, which writes what it plays into a file. All three sets come in one archive, and each is a theme of its own that a person chooses by name.
+
 **Phase:** 3
 **Needs:** none
 **Surface:** no
@@ -403,12 +405,12 @@ Linux desktops share one form for sound themes. A set becomes a theme there, wit
 
 **Build order:**
 
-1. Build the theme with `tools/linux_theme.py`. Done when: `index.theme` is valid.
+1. Build the theme with `tools/linux_theme.py`. Done when: `index.theme` is valid and every file is one that libcanberra reads.
 2. Play its events with `canberra-gtk-play` in a container. Done when: each named event finds its file.
 
-- [ ] Write `tools/linux_theme.py`: `index.theme`, `stereo/<name>.oga` or `.wav` and `inherits=freedesktop`, names from `events.json`. Done when: every playable event with a freedesktop name has its file, every silent one an empty `<name>.disabled`, a planned one neither, and no other file is in it. Cheaper substitute: our own file names.
-- [ ] Prove in a container that `canberra-gtk-play -i <name>` chooses our file for each name. Done when: the log of `CANBERRA_DRIVER=null` names the file, and a name we have not falls back. Cheaper substitute: the theme only looked at.
-- [ ] Put it into the release and write `docs/linux.md` for GNOME and KDE, with how to take it away again. Done when: each step was run as written in the container. Cheaper substitute: a link to the specification.
+- [ ] Write `tools/linux_theme.py`, which makes `impossible-<set>/` with `index.theme` (`Inherits=freedesktop`) and `stereo/<name>.wav`, names from `events.json`. Done when: every playable event with a freedesktop name has its file, every silent one an empty `<name>.disabled`, a planned one neither, and no other file is in it; names that share a sound are links to one file, so that nothing is there twice; each file is 48 kHz, 16-bit, stereo and at most one step of 16 bits (and its dither) away from its master; and two runs, on Linux and on Windows, give the same archive byte for byte. Cheaper substitute: our own file names, or the masters as they are, which stay silent.
+- [ ] Prove in containers of Ubuntu 26.04 and Fedora 43 that `canberra-gtk-play -i <name>` plays our sound for each name of each set. Done when: what the ALSA driver wrote equals the samples of our file for that name, a disabled name answers "Sound disabled" and writes nothing, a name that we have not plays the file of freedesktop, and a theme with a file of 24 bits is named as silent. Cheaper substitute: the theme only looked at, or the `null` driver, which opens no file.
+- [ ] Put it into the release and write `docs/linux.md` for GNOME and KDE, with how to take it away again. Done when: each step was run as written in a container: the archive is unpacked into `~/.local/share/sounds`, the theme is chosen with the setting of GNOME and with that of KDE, a sound is heard that way, and after the last step no file and no setting of ours is left. Cheaper substitute: a link to the specification.
 - [ ] Commit: `install: sound theme for Linux`
 
 **Test checkpoint:** `python3 -m unittest tests.test_linux` exits 0 and fails when a name in `index.theme` has no file.
