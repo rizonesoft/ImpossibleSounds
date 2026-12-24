@@ -10,6 +10,7 @@ import tarfile
 import tempfile
 import unittest
 import urllib.error
+import warnings
 import zipfile
 from pathlib import Path, PurePosixPath
 from unittest import mock
@@ -17,7 +18,9 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import linux_theme
+import mac_sounds
 import release
+import windows_scheme
 from common import drift
 from common.shell import Refused, digest
 
@@ -84,9 +87,9 @@ class Archives(Folder):
             self.assertEqual(one, two)
         sets = [s["id"] for s in LISTED["sets"]]
         zips = {f"impossible-sounds-{version}.zip": sets} | {f"impossible-sounds-{s}-{version}.zip": [s] for s in sets}
-        linux = f"impossible-sounds-linux-{version}.tar.gz"     # what is in it: test_linux.py
-        self.assertEqual(one.keys(), zips.keys() | {linux, "SHA256SUMS", "notes.md"})
-        self.assertEqual(one["SHA256SUMS"].decode().splitlines(), [f"{digest(one[n])}  {n}" for n in sorted({linux, *zips})])
+        systems = {f"impossible-sounds-linux-{version}.tar.gz", f"impossible-sounds-windows-{version}.zip", f"impossible-sounds-mac-{version}.zip"}     # what is in them: test_linux.py, test_windows.py, test_mac.py
+        self.assertEqual(one.keys(), zips.keys() | systems | {"SHA256SUMS", "notes.md"})
+        self.assertEqual(one["SHA256SUMS"].decode().splitlines(), [f"{digest(one[n])}  {n}" for n in sorted({*systems, *zips})])
         for name, inside in zips.items():
             with zipfile.ZipFile(io.BytesIO(one[name])) as opened:
                 held = {n: opened.read(n) for n in opened.namelist()}
@@ -128,6 +131,30 @@ class Archives(Folder):
         with mock.patch.object(linux_theme, "packed", lambda root: (called, changed(file))):
             self.assertRaisesRegex(Refused, "does not say what is there", release.build, ROOT, self.root / "out")
         self.assertFalse((self.root / "out").exists())
+
+    def test_a_zip_that_is_not_right_is_not_released(self):
+        for made, one in ((windows_scheme, "sounds/silk/message.wav"), (mac_sounds, "Impossible Silk Message.aiff")):
+            called, content = made.packed()
+            made.look(called, content)
+            home = called.removesuffix(".zip") + "/"
+            with zipfile.ZipFile(io.BytesIO(content)) as opened:
+                files = [(n, opened.read(n)) for n in opened.namelist()]
+
+            def told(pairs):
+                out = io.BytesIO()
+                with zipfile.ZipFile(out, "w") as new, warnings.catch_warnings():
+                    warnings.simplefilter("ignore")     # it says itself that a name is there twice
+                    for name, data in pairs:
+                        new.writestr(name, data)
+                return out.getvalue()
+            changed = told((n, d[:-1] + bytes([d[-1] ^ 1]) if n == home + one else d) for n, d in files)
+            for what, wrong in (("is not the one of this commit", changed), ("is missing", told(f for f in files if f[0] != home + one)), ("does not belong there", told([*files, ("../x.wav", b"")])),
+                                ("has a file twice", told([*files, files[0]])), ("is damaged", content[:-200]), ("is damaged", b"")):
+                self.assertRaisesRegex(Refused, what, made.look, called, wrong)
+            self.assertRaisesRegex(Refused, "is not the name of this version", made.look, called.replace(".zip", ".1.zip"), content)
+            with mock.patch.object(made, "packed", lambda root: (called, changed)):
+                self.assertRaisesRegex(Refused, "is not the one of this commit", release.build, ROOT, self.root / "out")
+            self.assertFalse((self.root / "out").exists())
 
     def test_a_folder_is_whole_or_not_there(self):
         out, usual = self.root / "out", Path.write_bytes
@@ -439,22 +466,23 @@ class Workflow(unittest.TestCase):
         self.assertNotIn("workflow_dispatch", head)
         self.assertIn("permissions:\n  contents: read\n", head)
         jobs = dict(re.findall(r"(?ms)^  ([a-z]+):\n(.*?)(?=^  [a-z]+:\n|^  # |\Z)", jobs))
-        self.assertEqual(list(jobs), ["check", "tests", "linux", "publish", "public"])
+        self.assertEqual(list(jobs), ["check", "tests", "linux", "windows", "mac", "publish", "publiclinux", "publicwindows", "publicmac"])
         needs = {name: re.findall(r"(?m)^    needs: (.+)$", job) for name, job in jobs.items()}
-        self.assertEqual(needs, {"check": [], **dict.fromkeys(("tests", "linux"), ["check"]), "publish": ["[tests, linux]"], "public": ["publish"]})
+        self.assertEqual(needs, {"check": [], **dict.fromkeys(("tests", "linux", "windows", "mac"), ["check"]), "publish": ["[tests, linux, windows, mac]"], **dict.fromkeys(("publiclinux", "publicwindows", "publicmac"), ["publish"])})
         rights = {name: re.findall(r"(?m)^      ([a-z-]+: write)$", job) for name, job in jobs.items()}
         self.assertEqual(rights, {name: ["contents: write"] if name == "publish" else [] for name in jobs})
         for job in jobs.values():
             self.assertNotIn("\n    if:", "\n" + job)     # a job runs only when the one before it succeeded
             self.assertNotIn("continue-on-error", job)
             self.assertEqual(job.count("actions/checkout@"), job.count("ref: ${{ github.sha }}"))
-        for name in ("tests", "linux"):
+        for name in ("tests", "linux", "windows", "mac"):
             self.assertIn(f"    uses: ./.github/workflows/{name}.yml\n    with:\n      commit: ${{{{ github.sha }}}}\n", jobs[name])
             called = (ROOT / f".github/workflows/{name}.yml").read_text()
             self.assertRegex(called, r"\n  workflow_call:[^\n]*\n    inputs:\n      commit:\n")
             self.assertEqual(called.count("actions/checkout@"), called.count("ref: ${{ inputs.commit }}"))
             self.assertNotIn("continue-on-error", called)
-        self.assertIn("    uses: ./.github/workflows/linux.yml\n    with:\n      commit: ${{ github.sha }}\n      release: ${{ github.ref_name }}\n", jobs["public"])
+        for name in ("linux", "windows", "mac"):
+            self.assertIn(f"    uses: ./.github/workflows/{name}.yml\n    with:\n      commit: ${{{{ github.sha }}}}\n      release: ${{{{ github.ref_name }}}}\n", jobs["public" + name])
         self.assertIn("merge-base --is-ancestor HEAD origin/main", jobs["check"])
         self.assertIn('--check "$TAG"', jobs["check"])
         self.assertLess(jobs["publish"].index("--out build/release"), jobs["publish"].index('--publish "$TAG" --from build/release'))

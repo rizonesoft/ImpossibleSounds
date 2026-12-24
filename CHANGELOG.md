@@ -2,6 +2,15 @@
 
 A sound that is replaced, added or taken away gets a line here. Each version is [a release](https://github.com/rizonesoft/ImpossibleSounds/releases) with its archives and checksums.
 
+## 1.3.0 (2026-12-24)
+
+The three sets for Windows 11, and alert sounds for the Mac. The sounds are the same as in 1.2.4, to the byte.
+
+- **Windows 11:** `impossible-sounds-windows-1.3.0.zip` makes the three sets sound schemes of Windows. [How to put them in](https://github.com/rizonesoft/ImpossibleSounds/blob/main/docs/windows.md).
+- **Mac:** `impossible-sounds-mac-1.3.0.zip` has nine alert sounds to choose from. [How to put them in](https://github.com/rizonesoft/ImpossibleSounds/blob/main/docs/mac.md).
+
+Each guide also says how to take them out again.
+
 ## 1.2.4 (2026-12-24)
 
 The script for Linux asks GNOME itself, on every desktop and with nothing else to install, whether you ever chose a sound theme. When you take the sounds out, a setting that was not there before is gone again. The sounds and the themes are the same as in 1.2.3. [How to put them in](https://github.com/rizonesoft/ImpossibleSounds/blob/main/docs/linux.md).

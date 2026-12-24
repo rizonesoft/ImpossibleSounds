@@ -2,7 +2,7 @@
 
 Take a ZIP from [the website](https://sounds.impossibleos.co/#take), or the files in [`sounds/`](../sounds/). They are ordinary WAV files.
 
-For the whole desktop on Linux, GNOME or KDE, there is [an archive with a script](linux.md).
+For the whole desktop there is an archive with a script: [for Windows 11](windows.md), and [for GNOME and KDE on Linux](linux.md). [For the Mac](mac.md) there are alert sounds.
 
 ## How do I check a download?
 

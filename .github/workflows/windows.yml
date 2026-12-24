@@ -1,0 +1,56 @@
+name: Windows
+# The ZIP for Windows, installed as its guide says, chosen in the sound window of Windows 11 and played, all as a normal user.
+on:
+  push:
+    branches: [main]
+    paths: [install/windows.ps1, tools/windows_scheme.py, tools/linux_theme.py, tools/system_zip.py, tools/mac_sounds.py, tools/common/shell.py, tests/test_windows.py, tests/test_mac.py, tests/windows/**, docs/windows.md, events.json, manifest.json, .github/workflows/windows.yml]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      commit:
+        type: string
+        default: ""
+      release:     # a tag: the ZIP is taken from this public release, as a person takes it, and not made from the commit
+        type: string
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
+jobs:
+  tests:
+    runs-on: windows-11-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --quiet -r requirements.txt
+      - run: python -m unittest tests.test_windows tests.test_mac
+  prove:
+    runs-on: windows-11-arm
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: A sound card
+        shell: pwsh
+        run: tests/windows/card.ps1
+      - name: Prove the ZIP
+        shell: bash
+        env:
+          RELEASE: ${{ inputs.release }}
+        run: |
+          if [ -n "$RELEASE" ]; then
+            curl --fail --silent --show-error --location --retry 5 --retry-all-errors --remote-name "https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE/impossible-sounds-windows-${RELEASE#v}.zip"
+            set -- --archive "impossible-sounds-windows-${RELEASE#v}.zip"
+          fi
+          python tests/windows/prove.py "$@"

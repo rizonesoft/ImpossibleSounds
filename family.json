@@ -3,7 +3,7 @@
   "repository": "rizonesoft/ImpossibleSounds",
   "line": "Three sets of system sounds for Impossible OS, made to be heard a thousand times.",
   "licence": "CC BY 4.0",
-  "version": "1.2.4",
+  "version": "1.3.0",
   "about": {
     "description": "The system sounds of Impossible OS: three complete sets, to hear, compare and download.",
     "homepage": "https://sounds.impossibleos.co",
@@ -35,9 +35,19 @@
       "about": "Take one sound or a whole set for a program, a website, Windows or Impossible OS."
     },
     {
+      "file": "docs/windows.md",
+      "title": "Impossible Sounds on Windows 11",
+      "about": "One script makes the three sets sound schemes of Windows, and takes them out again."
+    },
+    {
       "file": "docs/linux.md",
       "title": "Impossible Sounds on Linux",
       "about": "One script puts them into GNOME and KDE, and takes them out again."
+    },
+    {
+      "file": "docs/mac.md",
+      "title": "Impossible Sounds on the Mac",
+      "about": "Nine alert sounds to choose from in System Settings."
     },
     {
       "file": "docs/events.md",

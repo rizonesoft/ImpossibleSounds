@@ -63,9 +63,13 @@ Change the generator, never the WAV file. Rebuild, listen to it on [the page](ht
 
 ## How do I make a release?
 
-A release is a version with an archive of each set, an archive of everything, one for Linux desktops, and checksums. A sound that is replaced, added or taken away gets one, and so does a new way to install them.
+A release is a version with an archive of each set, an archive of everything, one each for Linux desktops, Windows and the Mac, and checksums. A sound that is replaced, added or taken away gets one, and so does a new way to install them.
 
 The Linux archive is made by [`tools/linux_theme.py`](../tools/linux_theme.py) from the masters, [`events.json`](../events.json) and [`install/linux.sh`](../install/linux.sh). `python3 tests/linux/prove.py` installs it in containers of Ubuntu and Fedora as [its guide](linux.md) says, and compares what GNOME and KDE play with the files, sample for sample. It needs Docker. After a release GitHub does the same once more with the archive that people take.
+
+The ZIP for Windows is made by [`tools/windows_scheme.py`](../tools/windows_scheme.py) and holds [`install/windows.ps1`](../install/windows.ps1). `python3 -m unittest tests.test_windows` runs that script on Windows or WSL in a registry branch and a folder of its own, so it never changes the sounds of your computer. The proof for real runs on GitHub alone: it follows [the guide](windows.md) as a normal user, chooses each scheme in the sound window of Windows 11 and plays every file.
+
+The ZIP for the Mac is made by [`tools/mac_sounds.py`](../tools/mac_sounds.py): nine alert sounds as AIFF. Its proof runs on GitHub alone too: it follows [the guide](mac.md), plays each file, and chooses one in System Settings.
 
 1. Raise `version` in [`family.json`](../family.json), and write what changed at the top of [`CHANGELOG.md`](../CHANGELOG.md).
 2. Look at it: `python3 tools/release.py --check` and `python3 tools/release.py --out build/release`.
@@ -76,7 +80,7 @@ git tag v1.0.0
 git push --atomic origin main v1.0.0
 ```
 
-GitHub then checks the tag, tests its commit, proves the Linux archive on Ubuntu and Fedora, builds the archives, puts them into a draft, reads every file back and only then makes the release public. The website and the README name it a few minutes later.
+GitHub then checks the tag, tests its commit, proves the archives on each system, builds them, puts them into a draft, reads every file back and only then makes the release public. The website and the README name it a few minutes later.
 
 **What do I do when it fails?** Look at [the releases](https://github.com/rizonesoft/ImpossibleSounds/releases) first.
 

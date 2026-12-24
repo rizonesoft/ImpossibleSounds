@@ -50,8 +50,20 @@ jobs:
     with:
       commit: ${{ github.sha }}
 
+  windows:
+    needs: check
+    uses: ./.github/workflows/windows.yml
+    with:
+      commit: ${{ github.sha }}
+
+  mac:
+    needs: check
+    uses: ./.github/workflows/mac.yml
+    with:
+      commit: ${{ github.sha }}
+
   publish:
-    needs: [tests, linux]
+    needs: [tests, linux, windows, mac]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -71,10 +83,24 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: python3 tools/release.py --publish "$TAG" --from build/release
 
-  # The archive that people now take, taken as they take it.
-  public:
+  # The archives that people now take, taken as they take them.
+  publiclinux:
     needs: publish
     uses: ./.github/workflows/linux.yml
+    with:
+      commit: ${{ github.sha }}
+      release: ${{ github.ref_name }}
+
+  publicwindows:
+    needs: publish
+    uses: ./.github/workflows/windows.yml
+    with:
+      commit: ${{ github.sha }}
+      release: ${{ github.ref_name }}
+
+  publicmac:
+    needs: publish
+    uses: ./.github/workflows/mac.yml
     with:
       commit: ${{ github.sha }}
       release: ${{ github.ref_name }}
