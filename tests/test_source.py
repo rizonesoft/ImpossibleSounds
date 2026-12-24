@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "source"))
 import numpy as np
 from PIL import Image
 
+import check
 import impossible_sounds
 import verify
 import whole
@@ -591,6 +592,21 @@ class Heard(Copy):
             self.put("silk", event, sound)
             for quality in ("masters", "os-format"):
                 self.assertTrue([line for line in self.people("silk", quality) if line.startswith(what)], (event, what, quality))
+            self.back("silk")
+
+    def test_what_a_sound_says_is_held_apart_from_its_lists(self):
+        """A message upside down and a reminder in a hurry, with TUNES and STROKES changed along with them: the lists find nothing, and people() does."""
+        message, reminder = (read(str(ROOT / f"sounds/silk/masters/{e}.wav"))[0] for e in ("message", "reminder"))
+        cut = lambda sound, *parts: np.concatenate([sound[:, int(a * 48000):int(b * 48000)] for a, b in parts], axis=1)
+        for event, sound, notes, what in (("message", np.pad(cut(message, (.11, .22), (0, .11), (.11, .22)) * np.minimum(1, np.linspace(.33 / .03, 0, 15840)), ((0, 0), (0, 48000))), ((0, 74), (.11, 72), (.22, 74)), "the message is no turn up and back"),
+                                          ("reminder", cut(reminder, (0, .28), (.48, 2.4)), ((0, 69), (.3, 69)), "the reminder has not half a second")):
+            self.put("silk", event, sound)
+            self.assertNotEqual(told(self.root / "sounds", "silk", event, (event,)), [], event)     # the lists as they are name it
+            tunes = [t[:5] + (notes,) if t[:2] == ("silk", event) else t for t in check.TUNES]
+            with mock.patch.object(check, "TUNES", tunes), mock.patch.dict(check.STROKES, {("silk", event): tuple(at for at, _ in notes)}):
+                self.assertEqual(told(self.root / "sounds", "silk", event, (event,)), [], event)
+            for quality in ("masters", "os-format"):
+                self.assertEqual(self.people("silk", quality), [what], (event, quality))
             self.back("silk")
 
     def climbs(self, quality):
