@@ -22,21 +22,23 @@ FORMS = {"master": ("masters", 48000, 24, 2), "os": ("os-format", 22050, 16, 1)}
 def facts(path):
     """What the header says and the digest, or None when it is not a plain WAV file."""
     b = path.read_bytes()
-    if len(b) < 44 or b[:4] != b"RIFF" or b[8:16] != b"WAVEfmt " or b[36:40] != b"data":
+    if len(b) < 44:
         return None
-    kind, channels, rate, _, _, bits = struct.unpack("<HHIIHH", b[20:36])
-    size = struct.unpack("<I", b[40:44])[0]
-    if kind != 1 or not rate or not channels or bits not in (16, 24) or 44 + size > len(b):
+    riff, whole_size, wave, fmt, rest, kind, channels, rate, per_second, frame, bits, data, size = struct.unpack("<4sI4s4sIHHIIHH4sI", b[:44])
+    if (riff, whole_size, wave, fmt, rest, kind, data) != (b"RIFF", len(b) - 8, b"WAVE", b"fmt ", 16, 1, b"data") or not rate or not channels \
+            or (frame, per_second) != (channels * bits // 8, rate * frame) or not frame or size % frame or 44 + size > len(b):
         return None
-    return {"seconds": round(size / (rate * channels * bits // 8), 3), "sample_rate": rate, "bits": bits, "channels": channels,
+    return {"seconds": round(size / per_second, 3), "sample_rate": rate, "bits": bits, "channels": channels,
             "bytes": len(b), "sha256": hashlib.sha256(b).hexdigest()}
 
 
-def main():
-    place, write, bad, named = ROOT / "manifest.json", "--write" in sys.argv[1:], [], set()
-    listed = json.loads(place.read_bytes())
+def compare(listed, write):
+    """What is wrong, and the files that are named. With write the numbers in listed are renewed."""
+    bad, named = [], set()
     if listed["default"] not in [s["id"] for s in listed["sets"]]:
         bad.append("the default of the manifest names no set")
+    if len({s["id"] for s in listed["sets"]}) != len(listed["sets"]):
+        bad.append("the manifest names a set twice")
     told = dict(re.findall(r"^\| `([a-z-]+)\.wav` \| `([A-Z_]+)` \|", (ROOT / "docs/use.md").read_text(), re.M))
     if (listed["schema"], listed["events"]) != (1, told):
         bad.append("the schema or the events of the manifest are not those of docs/use.md")
@@ -63,7 +65,16 @@ def main():
                 elif {k: said.get(k) for k in now} != now:
                     bad.append(f"{said['path']} differs from the manifest")
     here = {p.relative_to(ROOT).as_posix() for p in (ROOT / "sounds").rglob("*") if p.is_file()}
-    bad += [f"{path} is not in the manifest" for path in sorted(here - named)]
+    return bad + [f"{path} is not in the manifest" for path in sorted(here - named)], named
+
+
+def main():
+    place, write = ROOT / "manifest.json", "--write" in sys.argv[1:]
+    try:
+        listed = json.loads(place.read_bytes())
+        bad, named = compare(listed, write)
+    except (AttributeError, KeyError, TypeError, ValueError) as error:
+        bad = [f"manifest.json is not whole: {type(error).__name__} {error}"]
     if bad:
         print("\n".join(bad))
         return 1

@@ -61,8 +61,8 @@ Each set has the same six sounds: startup, shutdown, notification, error, Recycl
 ## What makes them different?
 
 - **Made from nothing.** Every sound is calculated by the Python in [`source/`](source/). There are no samples, no recordings and no third-party sounds, and [a rebuild gives the same sounds](docs/making.md).
-- **Equally loud.** The same event has the same loudness in every set, so changing the set never surprises you.
-- **Measured.** Clean starts and ends, no clipping, the right pitch: [every file has to pass](docs/quality.md).
+- **Equally loud.** The master of an event has the same loudness in every set, so changing the set never surprises you.
+- **Measured.** Clean starts and ends, no clipping, and the notes of the tunes at the right pitch: [every file has to pass](docs/quality.md).
 
 ## What is in this repository?
 

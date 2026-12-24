@@ -8,9 +8,12 @@ const NAME = {startup: 'startup', notify: 'notification', click: 'click', recycl
 
 // In the page before its own scripts: what is started is written down, and "short" lets each sound end after 60 ms.
 const listen = short => {
-  window.heard = {starts: 0, gains: [], said: []};
-  const {start} = AudioBufferSourceNode.prototype, {createGain} = BaseAudioContext.prototype;
-  AudioBufferSourceNode.prototype.start = function (at) { heard.starts++; start.call(this, at); if (short) this.stop(at + .06); };
+  window.heard = {starts: 0, gains: [], said: [], out: [], played: []};
+  const {start} = AudioBufferSourceNode.prototype, {createGain, decodeAudioData} = BaseAudioContext.prototype, {arrayBuffer} = Response.prototype, from = new WeakMap;
+  // Each sound keeps the address it came from, so that what is played is known and not only what the page says.
+  Response.prototype.arrayBuffer = async function () { const bytes = await arrayBuffer.call(this); from.set(bytes, new URL(this.url).pathname); return bytes; };
+  BaseAudioContext.prototype.decodeAudioData = async function (bytes) { const path = from.get(bytes), sound = await decodeAudioData.call(this, bytes); from.set(sound, path); return sound; };
+  AudioBufferSourceNode.prototype.start = function (at) { heard.starts++; heard.played.push(from.get(this.buffer)); start.call(this, at); if (short) this.stop(at + .06); };
   BaseAudioContext.prototype.createGain = function () { const made = createGain.call(this); heard.gains.push(made); return made; };
   addEventListener('DOMContentLoaded', () => new MutationObserver(() => heard.said.push(document.getElementById('now').textContent)).observe(document.getElementById('now'), {childList: true}));
 };
@@ -31,7 +34,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
   const say = text => tell(`${engine}: ${text}`), read = path => readFileSync(join(folder, path));
   const listed = JSON.parse(read('manifest.json')), TITLE = Object.fromEntries(listed.sets.map(s => [s.id, s.title])), many = listed.sets.length, events = Object.keys(listed.events).length;
   const place = (s, e, q = 'master') => listed.sets.find(a => a.id === s).sounds[e][q].path;
-  // Each part has a page of its own: three at a time, for more would only wait for each other, and one that hangs names itself.
+  // Each part has a page of its own, two at a time, and one that hangs names itself.
   const part = (name, options, short, work) => async () => {
     const context = await browser.newContext({viewport: {width: 1280, height: 900}, ...options}), page = await context.newPage();
     page.setDefaultTimeout(20000);
@@ -54,24 +57,27 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       const seen = await page.evaluate(() => ({pictures: document.querySelectorAll('.pic').length, rows: document.querySelectorAll('.row').length, badge: [...document.querySelectorAll('.set h2 i')].map(i => i.parentElement.textContent).join(),
         sets: Object.fromEntries([...document.querySelectorAll('.set')].map(s => [s.dataset.s, s.querySelector('h2').firstChild.textContent])), heard: [...new Set([...document.querySelectorAll('[data-e]')].map(b => `${b.dataset.s} ${b.dataset.e}`))].sort().join()}));
       const wanted = {pictures: many * events, rows: many * (events - 1), badge: `${TITLE[listed.default]}Default`, sets: TITLE, heard: listed.sets.flatMap(s => Object.keys(s.sounds).map(e => `${s.id} ${e}`)).sort().join()};
-      for (const [what, value] of Object.entries(wanted)) if (JSON.stringify(Object.entries(value).sort()) !== JSON.stringify(Object.entries(seen[what]).sort())) say(`${what} of the page: ${JSON.stringify(seen[what])}`);
+      const flat = value => JSON.stringify(typeof value === 'object' ? Object.entries(value).sort() : value);
+      for (const [what, value] of Object.entries(wanted)) if (flat(value) !== flat(seen[what])) say(`${what} of the page: ${JSON.stringify(seen[what])}`);
       // Painted: one canvas for each picture, as large as its button, with dark and light in it.
       const empty = await page.evaluate(() => [...document.querySelectorAll('.pic')].filter(b => {
         const [c, more] = b.querySelectorAll('canvas');
-        if (!c || more || c.width < b.clientWidth) return true;
+        if (!c || more || Math.abs(c.width - b.clientWidth * devicePixelRatio) > 1 || Math.abs(c.height - b.clientHeight * devicePixelRatio) > 1) return true;
         const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, steps = new Set;
         for (let i = 3; i < data.length; i += 4) steps.add(data[i]);
         return steps.size < 32;
       }).map(b => b.getAttribute('aria-label')));
       if (empty.length) say(`not painted: ${empty.join('; ')}`);
+      const names = await page.evaluate(() => [...document.querySelectorAll('.sound button:not(.pic)')].map(b => b.getAttribute('aria-label') ?? b.textContent.trim())), twice = names.filter((n, i) => names.indexOf(n) !== i);
+      if (twice.length) say(`two buttons are both called ${twice.join('; ')}`);
       await page.waitForTimeout(300);
       if (asked.length || await page.evaluate(() => heard.starts)) say('something plays or loads before a press');
       const wrong = await page.evaluate(async () => {
         const ear = new OfflineAudioContext(1, 8, 48000), out = [], told = await (await fetch('/manifest.json')).json();
-        await Promise.all(told.sets.flatMap(s => Object.entries(s.sounds).flatMap(([e, files]) => Object.values(files).map(async f => {
+        for (const s of told.sets) await Promise.all(Object.entries(s.sounds).flatMap(([e, files]) => Object.values(files).map(async f => {
           const got = await fetch('/' + f.path), bytes = await got.arrayBuffer(), size = bytes.byteLength, sound = got.ok && await ear.decodeAudioData(bytes);
           if (!sound || size !== f.bytes || Math.abs(sound.duration - PICTURES[s.id][e].d) > .02 || !sound.getChannelData(0).some(v => Math.abs(v) > .001)) out.push(f.path);
-        }))));
+        })));
         return out;
       });
       if (wrong.length) say(`does not sound: ${wrong.join(', ')}`);
@@ -110,6 +116,48 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       await page.waitForTimeout(300);
       if (await drawn() !== first) say('with reduced motion a picture still moves');
     }),
+    part('what reaches the speaker', {}, false, async page => {
+      // Everything that goes to the speaker is written down, sample by sample.
+      await page.evaluate(async () => {
+        const Context = window.AudioContext, {connect} = AudioNode.prototype;
+        const code = URL.createObjectURL(new Blob([`registerProcessor('ear', class extends AudioWorkletProcessor { process([[one]]) { this.port.postMessage(one ? one.slice() : new Float32Array(128)); return true; } })`], {type: 'text/javascript'}));
+        window.AudioContext = function (how) { heard.how = how; heard.ctx = new Context(how); heard.ready = heard.ctx.audioWorklet.addModule(code); return heard.ctx; };
+        AudioNode.prototype.connect = function (to, ...more) {
+          if (to === heard.ctx.destination) heard.ready.then(() => { const ear = new AudioWorkletNode(heard.ctx, 'ear', {numberOfOutputs: 0}); ear.port.onmessage = m => heard.out.push(...m.data); connect.call(this, ear); });
+          return connect.call(this, to, ...more);
+        };
+      });
+      // How loud the last 3 ms before the silence are, beside the 150 ms before them.
+      const end = () => page.evaluate(async () => {
+        const x = heard.out, loud = part => Math.max(...part.map(Math.abs)), ms = heard.ctx.sampleRate / 1000;
+        let last = x.length;
+        for (let i = 0; i < 40 && x.length - last < 50 * ms + 1; i++) {     // until 50 ms of silence have come
+          await new Promise(r => setTimeout(r, 100));
+          last = x.length - 1;
+          while (last > 0 && Math.abs(x[last]) < 1e-5) last--;
+        }
+        const before = loud(x.slice(Math.max(0, last - 150 * ms), last));
+        heard.out = [];
+        return {before, last: loud(x.slice(last - 3 * ms, last + 1)) / before, silent: x.length - last > 50 * ms};
+      });
+      const clean = async what => { const got = await end(); if (!(got.before > .001 && got.last < .05 && got.silent)) say(`${what} is cut off with a pop: ${JSON.stringify(got)}`); };
+      await page.click(pic('silk', 'startup'));
+      await playing(page, pic('silk', 'startup'));
+      if (await page.evaluate(() => heard.how?.latencyHint) !== 'playback') say('the sound has the smallest buffer, which crackles on a busy computer');
+      await page.waitForTimeout(1500);
+      await page.click('#stop');
+      await clean('a stopped sound');
+      await page.click('#again');
+      await page.waitForFunction(() => heard.starts >= 6);
+      await page.waitForTimeout(900);
+      await page.click('#stop');
+      await clean('a stopped alert');
+      await page.click(pic('silk', 'startup'));
+      await playing(page, pic('silk', 'startup'));
+      await page.waitForTimeout(1500);
+      await page.fill('#vol', '0');
+      await clean('a sound that is turned down');
+    }),
     part('the keyboard', {}, false, async page => {
       for (const [at, key] of [[row('silk', 'startup').replace('.row', '.pic'), 'Enter'], [row('four-notes', 'shutdown'), 'Space']]) {
         await page.focus(at);
@@ -128,6 +176,8 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       await page.waitForFunction(() => document.getElementById('now').textContent === 'Finished.');
       const six = await told(), all = ROW.map((e, i) => `${i + 1} of 6: Silk, ${NAME[e]}`);
       if (six.join() !== all.join()) say(`"Play all six" says ${six.join('; ')}`);
+      const heard = async (what, wanted) => { const got = await page.evaluate(() => heard.played.splice(0)); if (got.join() !== wanted.map(p => '/' + p).join()) say(`${what} plays ${got.join('; ')}`); };
+      await heard('"Play all six"', ROW.map(e => place('silk', e)));
       const order = await page.evaluate(() => [...document.querySelectorAll('.set')].map(s => s.dataset.s));
       for (const e of ['error', 'startup']) {
         await page.evaluate(() => { document.getElementById('now').textContent = ''; });
@@ -135,11 +185,12 @@ export default async function ({browser, engine, address, say: tell, folder}) {
         await page.waitForFunction(() => document.getElementById('now').textContent === 'Finished.');
         const three = await told();
         if (three.join() !== order.map((s, i) => `${i + 1} of ${many}: ${TITLE[s]}, ${NAME[e]}`).join()) say(`"Compare all three" says ${three.join('; ')}`);
+        await heard('"Compare all three"', order.map(s => place(s, e)));
       }
-      const before = await page.evaluate(() => { document.getElementById('now').textContent = ''; return heard.starts; });
+      await page.evaluate(() => { document.getElementById('now').textContent = ''; });
       await page.click('#again');
       await page.waitForFunction(() => document.getElementById('now').textContent === 'Finished.');
-      if (await page.evaluate(() => heard.starts) - before !== 5) say('the alert is not played five times');
+      await heard('the alert five times', Array(5).fill(place('endless-rise', 'notify')));
     }),
     part('loudness', {}, false, async page => {
       await page.click(pic('silk', 'startup'));
@@ -180,6 +231,26 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       await page.waitForFunction(() => document.getElementById('now').textContent === 'Finished.');
       if (!ROW.slice(2).every(e => asked.includes('/' + place('silk', e, 'os')))) say('another quality does not count for the sounds that follow');
     }),
+    part('another quality before it arrived', {}, true, async (page, asked) => {
+      await page.route('**/' + place('silk', 'startup'), () => {});
+      await page.click(pic('silk', 'startup'));
+      await page.waitForTimeout(300);
+      await page.click('label:has(#q-os)');
+      await page.waitForFunction(() => heard.starts).catch(() => {});
+      const got = await page.evaluate(() => heard.played.join());
+      if (got !== '/' + place('silk', 'startup', 'os')) say(`another quality before the sound arrived plays ${got || 'nothing'}`);
+    }),
+    part('a page that falls asleep while it loads', {}, true, async page => {
+      let go;
+      await page.route('**/' + place('silk', 'error'), async r => { await new Promise(done => { go = done; }); await r.continue(); });
+      await page.evaluate(() => { const Context = AudioContext; window.AudioContext = function (how) { return heard.ctx = new Context(how); }; });
+      await page.click(row('silk', 'error'));
+      await page.waitForFunction(() => heard.ctx.state === 'running');
+      await page.evaluate(() => { heard.ctx.resume = () => new Promise(() => {}); return heard.ctx.suspend(); });
+      go();
+      await page.waitForFunction(() => /holds the sound back/.test(document.getElementById('now').textContent)).catch(() => say('a sound that arrives in a sleeping page shows as playing'));
+      if (await page.evaluate(() => heard.starts)) say('a sound begins in a sleeping page');
+    }),
     part('a browser that holds the sound back', {}, true, async page => {
       await page.evaluate(() => {
         Object.defineProperty(BaseAudioContext.prototype, 'state', {get: () => 'suspended'});
@@ -197,6 +268,9 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       if (!await seen()) say('Stop is out of reach while the first set plays');
       await page.click('#stop');
       if (await seen()) say('the row of Stop stays when nothing plays');
+      await page.click('#again');
+      await page.waitForFunction(() => !document.getElementById('stop').disabled);
+      if (!await seen()) say('Stop is out of reach while the alert plays five times');
     }),
     part('light and dark', {colorScheme: 'light'}, true, async page => {
       const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor), day = await ground();
@@ -214,7 +288,8 @@ export default async function ({browser, engine, address, say: tell, folder}) {
     })]),
     ...(engine !== 'chromium' ? [] : [part('the downloads', {}, true, async page => {
       const links = await page.evaluate(() => [...document.querySelectorAll('#take a[download]')].map(a => [a.getAttribute('href'), a.textContent + (a.closest('p')?.textContent ?? '')]));
-      if (links.length !== 2 * many + 1) say(`the page offers ${links.length} downloads`);
+      const offered = [...listed.sets.flatMap(s => ['full', 'os'].map(q => `/download/${s.id}-${q}.zip`)), '/download/impossible-sounds.zip'];
+      if (links.map(([href]) => href).join() !== offered.join()) say(`the page offers ${links.map(([href]) => href).join('; ')}`);
       for (const [href, text] of links) {
         const bytes = read(href.slice(1)), inside = unzip(bytes), [, s, q] = href.match(/\/([a-z-]+)-(full|os)\.zip$/) ?? [];
         const want = s ? Object.fromEntries(ROW.map(e => [`${e}.wav`, read(place(s, e, q === 'os' ? 'os' : 'master'))]))
@@ -222,9 +297,9 @@ export default async function ({browser, engine, address, say: tell, folder}) {
         want['LICENSE.txt'] = read('LICENSE.txt');
         if (Object.keys(inside).sort().join() !== Object.keys(want).sort().join() || Object.keys(want).some(n => !want[n].equals(inside[n]))) say(`${href} does not hold its sounds`);
         const size = Number(text.match(/([\d.]+) MB/)?.[1]);
-        if (Math.abs(size - bytes.length / 1e6) > (s ? .051 : .51)) say(`${href} has ${bytes.length} bytes, and the page says ${size} MB`);
+        if (!(Math.abs(size - bytes.length / 1e6) <= (s ? .051 : .51))) say(`${href} has ${bytes.length} bytes, and the page says ${size} MB`);
       }
     })]),
   ];
-  await Promise.all([1, 2, 3].map(async () => { while (parts.length) await parts.shift()(); }));
+  await Promise.all([1, 2].map(async () => { while (parts.length) await parts.shift()(); }));
 }

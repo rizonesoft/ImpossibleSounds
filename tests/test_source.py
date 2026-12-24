@@ -1,6 +1,7 @@
 """The programs of source/ and tools/pictures.py: they write whole files or none, and name what is wrong with a sound."""
 import json
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,8 @@ import numpy as np
 from PIL import Image
 
 import whole
+from check import sound, table
+from dsp import master as finish, true_peak
 from impossible_sounds import to_os, write_master, write_os
 from look import read
 
@@ -46,18 +49,16 @@ class WholeFiles(Copy):
             with mock.patch.object(whole.os, name, side_effect=OSError(28, "No space left on device")), self.assertRaises(OSError):
                 whole.write(path, "new")
             self.assertEqual((path.read_text(), list(self.root.glob("a.txt?*"))), ("old", []), name)
+        (self.root / "a.txt.part").write_text("left by a run that was killed")
         path.chmod(0o755)
         whole.write(path, "new")
-        self.assertEqual((path.read_text(), path.stat().st_mode & 0o777), ("new", 0o755))
+        self.assertEqual((path.read_text(), path.stat().st_mode & 0o777, list(self.root.glob("a.txt?*"))), ("new", 0o755, []))
 
     def test_every_program_writes_that_way(self):
         Image.new("RGB", (320, 200), (40, 90, 200)).save(self.root / "cloth.png")
-        manifest = json.loads((self.root / "manifest.json").read_bytes())
-        manifest["sets"][0]["sounds"]["click"]["os"]["bytes"] = 1
-        (self.root / "manifest.json").write_text(json.dumps(manifest))
-        shutil.copy(self.root / "sounds/silk/masters/error.wav", self.root / CLICK)     # so that its picture is an old one
+        shutil.copy(self.root / "sounds/silk/masters/error.wav", self.root / CLICK)     # so that the manifest and the picture are old ones
         cases = (("manifest.json", ["source/verify.py", "--write"]), ("site/pictures.js", ["tools/pictures.py", "--write"]),
-                 ("source/silk_score.json", ["source/read_cloth.py", "cloth.png", "source/silk_score.json"]))
+                 ("source/silk_score.json", ["source/read_cloth.py", "cloth.png", "source/silk_score.json", "a test"]))
         for file, words in cases:
             old = (self.root / file).read_bytes()
             done = self.run_here(*words, before="import os\ndef no(*_): raise OSError(28, 'No space left on device')\nos.replace = no")
@@ -66,6 +67,7 @@ class WholeFiles(Copy):
             self.assertEqual([p.name for p in self.root.rglob("*.part")], [], words)
             self.assertEqual(self.run_here(*words).returncode, 0, words)
             self.assertNotEqual((self.root / file).read_bytes(), old, words)
+        self.assertEqual(json.loads((self.root / "source/silk_score.json").read_bytes())["source"], "a test")
 
     def test_a_sound_is_written_that_way(self):
         path, sound = self.root / CLICK, np.zeros((2, 480))
@@ -94,6 +96,9 @@ class Named(Copy):
             sounds["notify"]["os"], sounds["error"]["os"] = sounds["error"]["os"], sounds["notify"]["os"]
         cases = ((swap, "sounds/four-notes/os-format/error.wav is not the place of four-notes notify os"),
                  (lambda m: m["sets"][0]["sounds"].update(click=m["sets"][1]["sounds"]["click"]), "sounds/endless-rise/masters/click.wav is not the place of four-notes click master"),
+                 (lambda m: m["sets"].append(m["sets"][0]), "the manifest names a set twice"),
+                 (lambda m: m["sets"][0].pop("sounds"), "manifest.json is not whole: KeyError 'sounds'"),
+                 (lambda m: m["sets"][0]["sounds"].update(click=None), "manifest.json is not whole: TypeError 'NoneType' object is not iterable"),
                  (lambda m: m["events"].update(notify="SOUND_NOTIFICATION"), "the schema or the events of the manifest are not those of docs/use.md"),
                  (lambda m: m.update(schema=2), "the schema or the events of the manifest are not those of docs/use.md"),
                  (lambda m: m["sets"][2]["sounds"].pop("click"), "silk does not have every event"),
@@ -109,22 +114,42 @@ class Named(Copy):
                 self.assertEqual((done.returncode, done.stderr), (1, ""), what)
                 self.assertIn(what, done.stdout.splitlines())
 
+    def test_a_header_that_is_not_true_is_named(self):
+        good = (self.root / CLICK).read_bytes()
+        cut = good[:-1]
+        slow = good[:28] + struct.pack("<I", 1) + good[32:]
+        half = good[:40] + struct.pack("<I", struct.unpack("<I", good[40:44])[0] - 1) + good[44:]
+        for bad in (cut, slow, half):
+            (self.root / CLICK).write_bytes(bad)
+            for words in ((), ("--write",)):
+                done = self.run_here("source/verify.py", *words)
+                self.assertEqual((done.returncode, done.stdout), (1, f"{CLICK} is not a plain WAV file\n"))
+
     def test_missing_cut_off_and_broken_pictures_are_named_and_drawn_again(self):
         path = self.root / "site/pictures.js"
         good = path.read_text()
-        for bad in (None, good[:5000], good.replace('"p":"', '"p":"!!!!', 1)):
+        head, _, rows = good.partition("window.PICTURES=")
+        rows = json.loads(rows.rstrip().rstrip(";"))
+        rows["silk"]["click"].pop("p")
+        rows["silk"]["error"] = rows["four-notes"] = None
+        for bad in (None, good[:5000], good.replace('"p":"', '"p":"!!!!', 1), f"{head}window.PICTURES={json.dumps(rows)};\n"):
             path.unlink() if bad is None else path.write_text(bad)
             done = self.run_here("tools/pictures.py")
             self.assertEqual((done.returncode, done.stderr.partition(":")[0]), (1, "pictures that are not those of the sounds"))
-            self.assertEqual(self.run_here("tools/pictures.py", "--write").returncode, 0)
-            self.assertEqual(self.run_here("tools/pictures.py").returncode, 0)
+        self.assertEqual(self.run_here("tools/pictures.py", "--write").returncode, 0)
+        self.assertEqual(self.run_here("tools/pictures.py").returncode, 0)
 
-    def test_a_missing_sound_is_named_and_its_picture_stays(self):
-        (self.root / CLICK).unlink()
+    def test_a_missing_or_changed_sound_is_named_and_its_picture_stays(self):
         old = (self.root / "site/pictures.js").read_bytes()
+        shutil.copy(self.root / "sounds/silk/masters/error.wav", self.root / CLICK)
+        self.no_picture(old)
+        (self.root / CLICK).unlink()
+        self.no_picture(old)
+
+    def no_picture(self, old):
         for words in ((), ("--write",)):
             done = self.run_here("tools/pictures.py", *words)
-            self.assertEqual((done.returncode, done.stderr), (1, f"no picture without its sound: {CLICK}\n"))
+            self.assertEqual((done.returncode, done.stderr), (1, f"no picture without the sound of the manifest: {CLICK}\n"))
         self.assertEqual((self.root / "site/pictures.js").read_bytes(), old)
 
     def test_the_drift_check_leaves_an_unknown_and_a_missing_sound_for_a_person(self):
@@ -162,13 +187,38 @@ class Measured(Copy):
                      "four-notes/masters/notify.wav: the note at 0 s is -5", "silk/os-format/click.wav: missing"):
             self.assertIn(what, text)
 
+    def one(self, name, event):
+        """What the check says of one sound of the copy."""
+        return "\n".join(sound(self.root / "sounds" / name, event, *table()[event])[0])
+
+    def test_a_pop_at_the_very_end_is_named(self):
+        for kind, frame, loud in (("masters", 6, b"\0\0\x10"), ("os-format", 2, b"\0\x10")):
+            path = self.root / f"sounds/silk/{kind}/startup.wav"
+            good = path.read_bytes()
+            for before in (10, 2):
+                data, at = bytearray(good), 44 + struct.unpack("<I", good[40:44])[0] - before * frame
+                data[at:at + len(loud)] = loud
+                path.write_bytes(data)
+                self.assertIn(f"silk/{kind}/startup.wav: a pop near its end", self.one("silk", "startup"), (kind, before))
+            path.write_bytes(good)
+
+    def test_an_os_file_that_is_another_sound_is_named(self):
+        path = self.root / "sounds/four-notes/os-format/recycle.wav"
+        self.assertEqual(self.one("four-notes", "recycle"), "")
+        write_os(str(path), np.roll(read(str(path))[0][0], 100))     # the same length and loudness, a two-hundredth of a second late
+        self.assertRegex(self.one("four-notes", "recycle"), "^four-notes/os-format/recycle.wav: not the sound of its master [^\n]*$")
+
+    def test_a_sound_with_a_high_peak_is_held_at_9_dB(self):
+        sharp = np.zeros((2, 48000))
+        sharp[:, 24000:24010] = 1
+        self.assertLessEqual(true_peak(finish(sharp, -19.0)), -8.99)
+
     def test_a_table_without_a_sound_is_named(self):
         path = self.root / "docs/quality.md"
         path.write_text(path.read_text().replace("| `click` |", "| `tick` |"))
         self.assertEqual(self.check(), (1, ["docs/quality.md has no row for click"]))
 
     def test_the_generator_and_the_guide_say_the_same_numbers(self):
-        from check import table
         from impossible_sounds import LEVEL
         self.assertEqual(table(), LEVEL)
 

@@ -55,7 +55,14 @@ def top_bursts(x, rate):
     f = np.fft.rfftfreq(padded.shape[1], 1 / rate)
     top = np.fft.irfft(np.fft.rfft(padded) / (1 + np.exp(-(f - (16000 if rate == 48000 else 9000)) / 150)), padded.shape[1])
     top, w = np.abs(top[:, rate // 4:-(rate // 4)]).max(0), rate // 500
-    return np.array([top[i:i + w].max() for i in range(0, x.shape[1] - w, w)])
+    return np.array([top[i:i + w].max() for i in range(0, x.shape[1], w)])
+
+
+def apart_from(master, small):
+    """How much of the small file is not its master with left and right added up, in dB: both are looked at below 9 kHz, tone by tone."""
+    seconds = int(np.ceil(max(master.shape[1] / 48000, small.shape[1] / 22050)))
+    a, b = np.fft.rfft(master.mean(0), 48000 * seconds)[:9000 * seconds] / 48000, np.fft.rfft(small[0], 22050 * seconds)[:9000 * seconds] / 22050
+    return 10 * np.log10((np.abs(a - b) ** 2).sum() / (np.abs(a) ** 2).sum() + 1e-15)
 
 
 def note(x, rate, at, low, high, win):
@@ -103,21 +110,27 @@ def sound(folder, event, lufs, longest):
         bad.append(f"{folder.name}/masters/{event}.wav: {loud:.1f} LUFS, has to be {lufs:.0f}")
     if apart > .1 or abs(level) > .1:
         bad.append(f"{folder.name}/os-format/{event}.wav: {apart:.2f} ms and {level:.2f} dB away from its master")
-    return bad, (master.shape[1] / 48000, loud, db(np.abs(master).max()), level, apart)
+    lost = loud - loudness(np.stack([master.mean(0)] * 2))
+    if lost > 2:
+        bad.append(f"{folder.name}/masters/{event}.wav: loses {lost:.1f} dB when left and right are added up, may be 2")
+    other = apart_from(master, small)
+    if other > -30:
+        bad.append(f"{folder.name}/os-format/{event}.wav: not the sound of its master ({other:.0f} dB of it is something else)")
+    return bad, (master.shape[1] / 48000, loud, db(np.abs(master).max()), level, other, lost)
 
 
 def main():
     root, wanted, bad = Path(sys.argv[1]), table(), []
     listed = json.loads((HERE / "manifest.json").read_bytes())
     bad += [f"docs/quality.md has no row for {event}" for event in listed["events"] if event not in wanted]
-    print(f"{'set':13} {'sound':16} {'sec':>5} {'LUFS':>6} {'peak':>6} {'os dB':>6} {'dt ms':>6}")
+    print(f"{'set':13} {'sound':16} {'sec':>5} {'LUFS':>6} {'peak':>6} {'os dB':>6} {'other':>6} {'lost':>6}")
     for a_set in listed["sets"]:
         for event in listed["events"]:
             if event in wanted:
                 wrong, numbers = sound(root / a_set["id"], event, *wanted[event])
                 bad += wrong
                 if numbers:
-                    print(f"{a_set['id']:13} {event:16} {numbers[0]:5.2f} {numbers[1]:6.1f} {numbers[2]:6.1f} {numbers[3]:6.2f} {numbers[4]:6.2f}")
+                    print(f"{a_set['id']:13} {event:16} {numbers[0]:5.2f} {numbers[1]:6.1f} {numbers[2]:6.1f} {numbers[3]:6.2f} {numbers[4]:6.1f} {numbers[5]:6.2f}")
     for a_set, event, win, low, high, notes in TUNES:
         for kind in FORMS:
             path = root / a_set / kind / f"{event}.wav"

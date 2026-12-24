@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Reads the folds of the default wallpaper (silk-dark.jpg) into a small score for the Silk set.
 
-    python3 read_cloth.py path/to/silk-dark.jpg silk_score.json
+    python3 read_cloth.py path/to/silk-dark.jpg silk_score.json "ImpossibleWallpapers wallpapers/silk-dark.jpg"
+
+The last word says where the picture is from, and is kept in the score with its digest.
 
 Rows run from the top of the cloth (high notes) to the bottom (low notes), columns from left to right (time).
 Two layers are kept: the bright ribbon and the indigo one. Needs Pillow; the sound script itself does not.
@@ -11,7 +13,7 @@ import numpy as np
 from PIL import Image
 from whole import write
 
-src, out = sys.argv[1], sys.argv[2]
+src, out, origin = sys.argv[1:]
 im = Image.open(src).convert("RGB")
 w, h = im.size
 im = im.crop((0, int(h * .44), w, h)).resize((160, 72), Image.LANCZOS)
@@ -24,6 +26,6 @@ indigo = np.clip(b - .36, 0, None) * (1 - .75 * bright ** .5)
 indigo /= np.percentile(indigo, 99.5)
 indigo = np.clip(indigo, 0, 1)
 q = lambda m: np.round(np.clip(m, 0, 1) * 99).astype(int).tolist()
-write(out, json.dumps({"source": "ImpossibleWallpapers wallpapers/silk-dark.jpg", "sha256": hashlib.sha256(open(src, "rb").read()).hexdigest(), "rows": 72, "columns": 160,
+write(out, json.dumps({"source": origin, "sha256": hashlib.sha256(open(src, "rb").read()).hexdigest(), "rows": 72, "columns": 160,
            "bright": q(bright), "indigo": q(indigo)}, separators=(",", ":")))
 print("bright mean %.3f indigo mean %.3f" % (bright.mean(), indigo.mean()))

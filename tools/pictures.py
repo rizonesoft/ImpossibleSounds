@@ -7,6 +7,7 @@
 Another build of numpy may round a point to the next step, so a picture is right when no point is off by more than one.
 """
 import base64
+import hashlib
 import json
 import re
 import sys
@@ -29,11 +30,11 @@ def draw(path, width, height):
 
 
 def same(old, new):
-    if not old or {k: v for k, v in old.items() if k != "p"} != {k: v for k, v in new.items() if k != "p"}:
-        return False
     try:
+        if {k: v for k, v in old.items() if k != "p"} != {k: v for k, v in new.items() if k != "p"}:
+            return False
         a, b = (base64.b64decode(p["p"], validate=True) for p in (old, new))     # strict, as a browser is
-    except ValueError:
+    except (AttributeError, KeyError, TypeError, ValueError):     # none, or none that a page could draw
         return False
     return len(a) == len(b) and all(abs(x - y) <= 1 for x, y in zip(a, b))
 
@@ -41,12 +42,14 @@ def same(old, new):
 def main():
     write = "--write" in sys.argv[1:]
     listed = json.loads((ROOT / "manifest.json").read_bytes())
-    gone = [f["master"]["path"] for s in listed["sets"] for f in s["sounds"].values() if not (ROOT / f["master"]["path"]).is_file()]
+    masters = [f["master"] for s in listed["sets"] for f in s["sounds"].values()]
+    gone = [m["path"] for m in masters if not (ROOT / m["path"]).is_file() or hashlib.sha256((ROOT / m["path"]).read_bytes()).hexdigest() != m["sha256"]]
     if gone:
-        print("no picture without its sound: " + ", ".join(gone), file=sys.stderr)
+        print("no picture without the sound of the manifest: " + ", ".join(gone), file=sys.stderr)
         return 1
     try:
         have = json.loads(re.search(r"window\.PICTURES=(\{.*\});?\s*$", PLACE.read_text(), re.S)[1])
+        have = {s: events for s, events in have.items() if isinstance(events, dict)}
     except (OSError, TypeError, ValueError):     # missing, cut off or not a list of pictures: --write draws all of them
         have = {}
     old, made = [], {}

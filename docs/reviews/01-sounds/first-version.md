@@ -266,3 +266,396 @@ The reviewer gave its findings but no verdict line, so this pass does not count 
 | 34 | yes | Here: `site/sounds.css`; the part "Stop in reach". The page at rest looks as before |
 
 Each handler of the player was taken out in a built copy, one at a time (16 cases), and the browser check named every one. All seven pages were looked at, at 390 and 1280 pixels, light and dark: nothing else to repair.
+
+## Round 2: astra (`gpt-6.3-astra` via `codex`)
+
+- Writer: claude
+- Writer model: claude-opus-5-6
+- Run: 2026-12-24T02:26:58Z
+- Candidate: 0b7e5e36ca6e41fa5d457d00c9ba266d05d729de
+- Effort: medium
+- Lenses: adversarial, integration, source-defect, consistency, quality, optimization, design
+- Lines: 320
+- Digest: 75fc0c1665cce961
+
+Reviewed commit `0b7e5e36ca6e41fa5d457d00c9ba266d05d729de`. **Changes required.**
+
+The verifier reported `36 sound files match`. The independent measurements reported `no problems` for all 18 sound pairs. Targeted, read-only experiments nevertheless reproduced failures in verification, pop detection and playback.
+
+No files were modified. Two working-tree files changed during the review, so their findings refer to the pinned Git objects. Browser rendering, live GitHub Actions execution and hostile-input vulnerability discovery were outside the verification performed. The adversarial verdict covers operational failures, cancellation and races.
+
+## Adversarial
+
+1. **P1.** Drift lands website changes before their browser tests pass.
+
+   **Path:** The scheduled repair adopts a shared component that passes Python tests but breaks the player or layout.
+
+   **Evidence:** traced `.github/workflows/drift.yml:94-130`, `.github/workflows/tests.yml:29-34`, `.github/workflows/pages.yml:63-66`. The repair enters `main` at line 118 of `drift.yml`. The browser checks run afterwards, inside publication. A browser failure leaves the broken repair on `main`, with the previous website still live.
+
+   **Repair:** Run the browser checks against the proposed repair before `land`. Reuse the tested artifact for publication. The owner's decision on finding 1 permits automatic adoption after testing, but the present ordering does not establish that the website passed before adoption.
+
+2. **P2.** Manual publication can replace a tested site with a failing commit.
+
+   **Path:** A maintainer manually dispatches Site while the newest commit's Python checks are failing or incomplete.
+
+   **Evidence:** traced `.github/workflows/pages.yml:3-4,27-43,60-83`. Manual dispatch deliberately bypasses the Tests conclusion. The builder checks file hashes but does not perform all independent sound measurements. A commit with a valid manifest and a failed acoustic check can therefore publish manually.
+
+   **Repair:** Require a successful Tests result for the exact candidate, or invoke the reusable tests before manual publication. The table's rejection of finding 4 does not account for this route around its stated green-publication rule.
+
+3. **P2.** A killed generator leaves a file that prevents subsequent verification.
+
+   **Path:** WSL terminates generation while a WAV is being written, then the maintainer repeats the documented rebuild.
+
+   **Evidence:** traced `source/whole.py:8-17`, `source/verify.py:65-69`, `docs/making.md:9-11`. Forced termination bypasses exception cleanup. The abandoned `.part` remains under `sounds/`, where verification treats it as an unknown sound file. A successful repeat generation creates a different temporary name and leaves the previous one behind.
+
+   **Repair:** Give the writer a defined recovery procedure for its own abandoned temporary files under the single-writer model. Add a forced-termination regression. The existing `WholeFiles` tests exercise catchable errors only.
+
+4. **P2.** Suspension during loading leaves the player waiting indefinitely.
+
+   **Path:** A visitor starts a sound on a slow connection and backgrounds the browser before its download completes.
+
+   **Evidence:** ran `git show 0b7e5e36:site/sounds.js | node -e '<in-memory Web Audio and delayed-fetch harness>'`. Suspending the context before resolving the fetch produced `suspended 1 false Silk, startup`. A source was started on the suspended context and Stop remained enabled. At `site/sounds.js:38-44`, the state-change handler ignores suspension while `node` is null, and playback subsequently trusts an already resolved `up` promise. Lines 47-51 have the same problem for the repeated alert.
+
+   **Repair:** Validate the current context state immediately before scheduling each sound and after sequence gaps. Handle suspension throughout an active request. Test suspension during loading and between sounds. Finding 11 remains partially repaired.
+
+5. **P2.** The picture repair can certify a picture against the wrong master digest.
+
+   **Path:** A maintainer rebuilds a WAV and runs picture generation before renewing the manifest, or drift encounters a changed WAV alongside stale metadata.
+
+   **Evidence:** traced `tools/pictures.py:43-60,66-70`, `tests/test_source.py:56-68`. Generation reads the actual WAV but records the digest from the manifest without checking it. The existing test even replaces a click with an error sound while retaining its old manifest entry and expects picture generation to succeed.
+
+   **Repair:** Calculate and compare the actual master digest before drawing. Refuse renewal on disagreement and leave the existing pictures intact. Update the test to distinguish stale pictures from stale manifests.
+
+## Integration
+
+6. **P1.** Manifest verification accepts duplicate set identities.
+
+   **Path:** A contributor copies an existing set entry while preparing another set and forgets to change its identifier.
+
+   **Evidence:** ran `PYTHONPATH=source python3 -B` with an in-memory manifest containing a second copy of the first set and called `verify.main()`. It printed `36 sound files match` and returned `0`. `source/verify.py:38-65` collapses repeated paths into a set without rejecting duplicate owners. The website subsequently rejects duplicate additions at `tools/common/shell.py:99-104`.
+
+   **Repair:** Reject duplicate set identifiers and duplicate file ownership before evaluating file facts or allowing `--write`. Test both verification modes. Findings 9 and 14 remain incomplete.
+
+7. **P2.** Manifest renewal accepts a truncated published WAV.
+
+   **Path:** A partially copied published WAV loses part of its trailing content-credentials data while retaining the PCM payload.
+
+   **Evidence:** ran `PYTHONPATH=source python3 -B` with the final byte removed in memory from `sounds/silk/masters/click.wav`. `verify.facts()` accepted the file while `check.header()` rejected it, producing `truncated True False`. `source/verify.py:25-32` ignores the declared RIFF size, format-chunk length, byte rate, block alignment and frame divisibility. Lines 61-62 permit renewal of the resulting facts.
+
+   **Repair:** Validate the entire required WAV header before updating manifest facts. Add regressions for a truncated trailer, invalid alignment and partial PCM frame. This is an incomplete repair of Known 2.
+
+8. **P2.** Malformed manifest records produce tracebacks instead of actionable verification results.
+
+   **Path:** A maintainer removes a required field while editing a set or accidentally supplies a null file record.
+
+   **Evidence:** traced `source/verify.py:37-53`, `tools/website.py:15-29`. Missing `sets`, `sounds` or `path` keys and malformed record types are accessed directly. The existing schema comparison checks only the schema version and event mapping. The builder's exception handler at `tools/common/shell.py:212-219` does not catch these structural errors.
+
+   **Repair:** Validate required object shapes, field types and identifiers before traversal. Report the offending manifest location and refuse the write or build. Cover missing keys and wrong types in `Named`.
+
+9. **P2.** Changing quality during a pending load can still play the previously selected format.
+
+   **Path:** A visitor presses a large startup sound and switches to OS format before the master arrives.
+
+   **Evidence:** traced `site/sounds.js:33,39-42,47-49,59` and `tools/browser/product.mjs:175-181`. Quality is captured before awaiting the load. Neither radio input has a change handler. The test changes quality after the first start and checks only the third and subsequent requests.
+
+   **Repair:** Define the transition explicitly. When the requested sound has yet to start, cancel and reload it in the selected format. Apply the new selection to the next sound of an active sequence and discard obsolete pending work. Test the first pending request and immediate successor. Finding 12 remains partial.
+
+10. **P2.** The shared README generator produces an unusable family link when a member has no website.
+
+    **Path:** Impossible SDK supplies a family member whose website has not yet launched, with a repository address and a null `site`.
+
+    **Evidence:** traced `tools/common/drift.py:181-193`, `tools/common/readme.py:25-26`, `tools/common/shell.py:116`. The family validator accepts this shape for non-header members. The footer correctly falls back to the repository, while the README interpolates `None` as the link destination.
+
+    **Repair:** Use the same website-or-repository selection in both renderers and test a family member without a website. Owned by **Impossible Icons**.
+
+## Source-defect
+
+11. **P1.** The independent pop detector misses the final audio window.
+
+    **Path:** A generator or conversion error introduces a discontinuity immediately before the final zero sample.
+
+    **Evidence:** ran `PYTHONPATH=source python3 -B` against the published Silk startup, substituting an in-memory amplitude of `0.125` at selected positions before calling `check.sound()`. At 50 frames from the end it reported `a pop near its end`. At 10 and 2 frames from the end it returned `[]`. `source/check.py:57-58` excludes the final window from `range()`. The repaired test at `tests/test_sounds.py:65-77` happens to exercise a detectable position.
+
+    **Repair:** Include the final complete or partial window in the analysis. Test discontinuities at the final few frames in both formats, alongside the existing trailer-independent regression.
+
+12. **P2.** The OS comparison establishes average energy but cannot establish that the OS file is its master's conversion.
+
+    **Path:** A rebuild produces a wrong mono signal with the expected duration and approximately the same energy, such as reversed audio or a wrongly ordered conversion buffer.
+
+    **Evidence:** traced `source/check.py:99-106`, `source/impossible_sounds.py:31-41`, `docs/quality.md:24`. The check compares duration and mean-square energy. Reversing the samples preserves both quantities. Events outside the pitch table have no additional correspondence check.
+
+    **Repair:** Independently compare the time-aligned, band-limited mono master with the OS signal, allowing the documented resampling and quantisation tolerances. Test a reversed OS file.
+
+13. **P2.** The README still promises equal loudness across qualities and sets.
+
+    **Path:** A visitor compares different sets in OS format based on the README's unconditional loudness promise.
+
+    **Evidence:** ran `PYTHONPATH=source python3 -B` using the independent loudness calculation on the masters and their duplicated mono averages. Silk shutdown lost 1.776 dB, Four notes shutdown lost 0.619 dB, and Endless rise shutdown lost 1.155 dB. `README.md:64` promises equal loudness, while `docs/quality.md:14,24` describes a master target and mono loss. `source/check.py:100-105` enforces neither equal OS loudness between sets nor the documented 2 dB ceiling.
+
+    **Repair:** Qualify the README promise as matching master loudness. Define the mono playback convention and enforce the documented maximum loss independently. Preserve the approved audio. Finding 15's partial verdict is justified, but its remaining consequences are unresolved.
+
+14. **P2.** The website says every sound was measured for pitch.
+
+    **Path:** A visitor reads the measurement assurance, or a generator change introduces an incorrect Endless rise interval.
+
+    **Evidence:** traced `site/index.html:13`, `source/check.py:20-24,121-130`. The pitch table covers four distinct set/event combinations out of eighteen. It contains no Endless rise event and no error, recycle or click event. The check measures both formats of the selected combinations only.
+
+    **Repair:** Describe precisely which tunes receive pitch checks. Add independent checks for the explicitly specified musical intervals where pitch is part of the acceptance contract.
+
+15. **P3.** The website retains the misleading reverse-staircase description.
+
+    `site/sounds.js:11` still describes the shutdown as the same stairs. Compare `source/rise.py:16,93` with the corrected `docs/sets.md:25`. The descending sequence omits position 19. Update the website description to match the guide. Finding 18 was repaired in only one consumer.
+
+16. **P3.** Wallpaper provenance is hardcoded independently of the input.
+
+    `source/read_cloth.py:13-14,27` always records `ImpossibleWallpapers wallpapers/silk-dark.jpg`, including when invoked with the artificial image at `tests/test_source.py:54-60`. The digest identifies the actual bytes, but the source label need not identify their origin. Record the supplied source identity explicitly and test it. Finding 22 corrected the current attribution without correcting future attribution.
+
+## Consistency
+
+17. **P2.** The documented fourth-set procedure still produces an incomplete website.
+
+    **Path:** A contributor follows `docs/quality.md:30-36` and registers another generator, manifest entry, guide table and JavaScript descriptions.
+
+    **Evidence:** traced `site/index.html:3-4`, `site/sounds.js:17-19,22-24`, `site/sounds.css:22-24,47,58`, `tools/website.py:47`, `family.json:4-7`. The introductory count, accessible set count, comparison wording, grid layout and set colour definitions retain three-set assumptions. A fourth set has no `--p` or `--q` colour assignment for its picture. The tests do not require an appropriate fourth colour or updated editorial counts.
+
+    **Repair:** Derive numerical labels from the inventory, document the required visual configuration and verify that every registered set has a valid picture palette and complete descriptions. Finding 20 remains incomplete.
+
+18. **P2.** Browser verification exceeds the repository's two-worker maximum.
+
+    **Path:** A maintainer runs the complete browser checks or Pages executes them during publication.
+
+    **Evidence:** traced `AGENTS.md:47`, `tools/browser/product.mjs:34,229`, `tools/common/browser/check.mjs:25`. Product checks schedule three concurrent workers, while the shared browser check creates four parallel viewport contexts. The generator itself now correctly uses two workers at `source/impossible_sounds.py:67`.
+
+    **Repair:** Bound both browser work queues to two workers. The shared browser fixture belongs to **Impossible Icons**. Finding 21 corrected the generator but leaves inconsistent enforcement elsewhere.
+
+19. **P3.** The rebuild instructions bypass the prescribed build queue.
+
+    `docs/making.md:9` directs maintainers to launch the complete generator directly. `AGENTS.md:47` establishes queued heavy work, and the previous finding 21 explicitly identified this documentation omission. Document the queued command for the repository environment while retaining portable instructions for external users.
+
+20. **P3.** The drawing utility still overwrites its destination directly.
+
+    `source/look.py:49-53` calls `S.save(out)` directly. Interrupting a repeat drawing can truncate an existing image. Write to a temporary sibling and replace the destination after successful encoding. The common whole-file mechanism currently covers the other source writers.
+
+## Quality
+
+21. **P2.** The repaired browser inventory comparison silently ignores numerical counts.
+
+    **Path:** A template change removes a sound row while its comparison picture still provides the same set/event identity.
+
+    **Evidence:** ran `node -e 'console.log(Object.entries(18),Object.entries(0))'`, which printed `[] []`. `tools/browser/product.mjs:54-57` compares all values using `Object.entries()`, including `pictures` and `rows`. The distinct-event inventory can still be complete when a row disappears.
+
+    **Repair:** Compare primitive values directly and compare sorted entries only for mappings. Assert the expected row and picture identities separately. Finding 25 remains incomplete.
+
+22. **P2.** Download verification accepts a missing displayed size.
+
+    **Path:** A download-template edit removes the size text or changes its unit without updating the browser check.
+
+    **Evidence:** ran `node -e 'console.log(Math.abs(Number(undefined)-10)>.051)'`, which printed `false`. At `tools/browser/product.mjs:224-225`, a failed match produces `NaN`, and the comparison fails to report it.
+
+    **Repair:** Require a successful size match and a finite positive number before applying the rounding tolerance. Test removal of the size text.
+
+23. **P2.** Download checks can pass with duplicated links and missing sets.
+
+    **Path:** A builder regression gives one set another set's download link or duplicates the full-quality link in the OS slot.
+
+    **Evidence:** traced `tools/browser/product.mjs:216-225`. The check requires the total link count but derives each expected archive from the link under test. A duplicated valid link can pass while a required download is absent. It also does not compare the link with the card's set identity.
+
+    **Repair:** Construct the expected complete link inventory independently from the manifest. Assert each link's uniqueness, owning card and quality before checking its archive.
+
+24. **P2.** Stop and Escape tests verify the interface without verifying that playback stops.
+
+    **Path:** A player refactor loses the audio source's stop call while retaining the state-reset code.
+
+    **Evidence:** traced `site/sounds.js:36`, `tools/browser/product.mjs:10-15,93-98,113-120,209-213`. The instrumentation records starts and gains. Stop, second press, Escape and touch assertions inspect disabled and pressed states. Removing the source stop operation leaves those assertions satisfied while audio can continue.
+
+    **Repair:** Record source lifecycle and actual termination, including the repeated-alert bus. Assert cancellation of the previous source on Stop, Escape, repeated press and rapid replacement.
+
+25. **P2.** Sequence tests can pass while playing the wrong sound.
+
+    **Path:** A maintainer changes the source-selection logic without changing the status text.
+
+    **Evidence:** traced `tools/browser/product.mjs:69-77,125-142`. The independent manifest download check proves each file decodes. Sequence checks compare the displayed status sentences, and the repeated alert checks only the number of starts. Neither establishes the identity and order of the buffers actually started.
+
+    **Repair:** Associate decoded buffers with their requested manifest paths and compare the started sequence with the independently expected set/event/quality order.
+
+26. **P2.** The repaired picture cache still fails on valid JSON with a broken record.
+
+    **Path:** An incomplete manual regeneration or merge leaves a picture record without its encoded points, or replaces a set's picture mapping with null.
+
+    **Evidence:** traced `tools/pictures.py:31-38,48-57`. A missing `p` raises `KeyError`, and a null set mapping causes `AttributeError`. Neither is covered by the parse exception handler. The existing cases at `tests/test_source.py:112-120` cover missing files, truncated JSON and invalid encoded characters.
+
+    **Repair:** Validate cached mapping and field types before reuse. Treat malformed cached records as absent and rebuild them. Findings 23 and 28 are repaired for the tested inputs only.
+
+27. **P3.** The peak-ceiling repair has no regression that exercises the limiter.
+
+    `source/dsp.py:170,184-186` now correctly defaults to -9 dB. `tests/test_source.py:148-173` exercises published sounds, loudness, length and pitch, but no fixture forces the peak limiter to engage. The published masters already satisfy the ceiling, so changing the default back could escape those tests. Add a high-crest-factor fixture and verify the ceiling and incompatible-target reporting.
+
+28. **P3.** Painted-picture verification omits height.
+
+    `tools/browser/product.mjs:59-65` checks canvas presence, width and alpha variation, but never compares canvas height with its button. Reduce the backing height while preserving its width and colour variation. The check can pass with visibly stretched pictures. Check both dimensions against the intended device-pixel scale. Finding 26 is substantially repaired.
+
+29. **P3.** The repeated-alert player creates an unnecessary empty playback operation.
+
+    `site/sounds.js:37-49` calls `play([])` as an initialization mechanism, which invokes `awake()`, sets the controls, immediately finishes the empty list and then invokes `awake()` again in `climb()`. Extract shared context initialization and cancellation into a dedicated function. Test one activation attempt per press.
+
+## Optimization
+
+30. **P2.** Changing quality leaves obsolete prefetch work running.
+
+    **Path:** A visitor starts Silk in full quality, switches to OS format during startup and continues listening.
+
+    **Evidence:** traced `site/sounds.js:31-32,40-42,59`. The full-quality notification is prefetched before the switch. The next iteration separately requests its OS version. The pinned manifest records 553,010 bytes for the master and 89,600 bytes for the OS copy. The obsolete 553,010-byte request remains live and may be decoded despite never being played, exceeding the intended current-plus-one-useful-successor loading policy.
+
+    **Repair:** Cancel pending prefetches made obsolete by a quality change. Extend `tools/browser/product.mjs:175-181` to hold the prefetched request open and verify cancellation.
+
+31. **P3.** The browser inventory test downloads and decodes all files simultaneously.
+
+    `tools/browser/product.mjs:69-74` submits all 36 files to one `Promise.all`, separately in every browser engine. This creates unnecessary simultaneous allocation and decode pressure during publication. Limit the operation to a small queue while keeping complete file coverage. No wall-clock performance target is specified, so no latency breach is claimed.
+
+## Design
+
+32. **P2.** Startup has no visible name or duration on mobile.
+
+    **Path:** A visitor uses the specified 390-pixel layout.
+
+    **Evidence:** traced `design/SPEC.md:10-11`, `site/sounds.js:15-17`, `site/sounds.css:55`. Both the startup name and length are inside the hidden `<i>`. Startup has no separate row. The comparison pictures also lose their duration.
+
+    **Repair:** Keep a compact startup label and duration visible on narrow screens. Finding 35 is present in the first review but absent from its disposition table.
+
+33. **P2.** Startup lacks its promised per-set comparison descriptions.
+
+    **Path:** A visitor reaches the startup comparison at the bottom of the event list.
+
+    **Evidence:** traced `design/SPEC.md:13`, `site/sounds.js:7,18-19`. Five events render descriptions and picture controls for all sets. Startup renders only a heading and comparison button.
+
+    **Repair:** Supply the three startup descriptions and render the comparison from the same event model. First-review finding 36 has no recorded disposition.
+
+34. **P2.** Screen-reader users cannot distinguish repeated sequence controls.
+
+    **Path:** A screen-reader user navigates the page using its list of buttons.
+
+    **Evidence:** traced `design/SPEC.md:20`, `site/sounds.js:17-19`. All set-level buttons expose the same name. All event comparisons also expose the same name. Their distinguishing context exists outside the controls' accessible names.
+
+    **Repair:** Include the set or event in each accessible name, retaining the visible wording. Assert unique accessible names in the browser tests. First-review finding 37 has no recorded disposition.
+
+35. **P2.** The listening page overrides shared family design tokens.
+
+    **Path:** A visitor navigates between the listening page and a guide in light or dark mode.
+
+    **Evidence:** traced `design/SPEC.md:9,22`, `tools/common/site/style.css:1-10,21-25`, `site/sounds.css:2-14`. The product stylesheet overrides shared root colours and global body typography. The kit's more specific dark selectors also mean the override behaviour differs by theme.
+
+    **Repair:** Preserve the approved product appearance within `.sound`, leaving the family frame on its shared tokens. Agree additional shared roles with **Impossible Icons** where necessary. First-review finding 38 has no recorded disposition.
+
+36. **P2.** The repeated-alert control sits outside the sticky player's containing region.
+
+    **Path:** A mobile visitor scrolls down to “Play that alert five times” and starts playback there.
+
+    **Evidence:** traced `site/index.html:4-11`, `site/sounds.css:40-41`, `tools/browser/product.mjs:192-200`. The sticky player's parent ends before the facts section containing `#again`. Once the parent has scrolled away, its sticky child cannot follow. The regression checks only playback from the first startup picture.
+
+    **Repair:** Include the repeated-alert section within the player's sticky containing region and test Stop visibility when playback starts there. Finding 34 remains partial.
+
+37. **P3.** The mobile comparison spacing selector is unreachable.
+
+    `site/sounds.css:54` requires `.sound .sound .cell p`, while `site/index.html:1` provides a single `.sound` ancestor. At mobile width, the desktop margin survives. Remove the duplicate selector component. First-review finding 39 has no recorded disposition.
+
+38. **P3.** Small download sizes can round to zero.
+
+    `tools/website.py:34,39` formats every archive in megabytes. A small archive below 50,000 bytes displays `0.0 MB` in an individual card. Use a unit-aware formatter and test the rounding boundary. First-review finding 40 has no recorded disposition.
+
+## Repair reconciliation
+
+The pinned first review contains **40 numbered findings**, although its disposition table stops at 34. Findings 35-40 remain present and have no recorded disposition. The exclusions for sections 2 and 15 have been respected.
+
+| Earlier finding | Assessment |
+|---|---|
+| Known 1 | Partial. Ordinary write failures preserve the destination. Forced termination recovery remains incomplete. |
+| Known 2 | Partial. Inventory detection works. Header and manifest validation remain incomplete. |
+| Known 4 | Partial. The quality table is read and tested. Final-window pop detection remains incomplete. |
+| Known 6 | Partial. Browser coverage improved, with the assertion gaps identified above. |
+| 1 | The owner's automatic-adoption decision stands. Browser testing still occurs after landing. |
+| 4 | Serialization protects publication order. Manual dispatch still bypasses the green-test rule. |
+| 8 | Confirmed. Manifest paths are published and fetched by the browser check. |
+| 9, 10, 14 | Partial. Canonical paths and guide event mappings are checked. Duplicate identities remain accepted. |
+| 11, 12, 13, 30 | Partial. Failed-load retry and bounded initial loading work. Suspension and quality transitions remain incomplete. |
+| 15 | Partial verdict justified. README wording and the mono-loss check remain unresolved. |
+| 16 | Ceiling corrected. Limiter regression missing. |
+| 17, 18 | Guide corrections confirmed. The player's staircase wording remains stale. |
+| 19 | Confirmed. Manifest-driven current-default output and editorial default checks are present. |
+| 20 | Partial. Additional-set presentation and counts remain hardcoded. |
+| 21 | Generator corrected. Browser concurrency and rebuild instructions remain inconsistent. |
+| 22 | Current digest recorded. Future extraction still assigns a fixed provenance label. |
+| 23, 28 | Missing, truncated and invalid-character cases covered. Structurally malformed cache entries remain unhandled. |
+| 24, 25, 26 | Trailer-independent mutation confirmed. Inventory and canvas checks remain incomplete. |
+| 31, 32, 33 | Confirmed by source inspection. Reduced-motion playback avoids the animation loop and resize observation is per picture. |
+| 34 | Partial. Upper-set playback is addressed. The repeated-alert control remains outside the sticky region. |
+
+LENS adversarial: findings
+LENS integration: findings
+LENS source-defect: findings
+LENS consistency: findings
+LENS quality: findings
+LENS optimization: findings
+LENS design: findings
+HIGHEST: P1
+OVERALL: needs-attention
+
+## What became of the findings of 0b7e5e3
+
+This is the returned review of the whole. "Here" is the commit that brings this list. The table of the first reading ended at 34 by mistake; its findings 35 to 40 came back as 32, 33, 34, 35, 37 and 38 and are answered below.
+
+| Finding | True | What was done |
+| --- | --- | --- |
+| 1 | no | The website is published only after the browser check, so a visitor never gets the fault; a red Site is seen and repaired on `main` |
+| 2 | no | Publishing by hand without waiting for the tests is what that button is for, and `pages.yml` says so |
+| 3 | yes | Here: one name for the part, which the next run writes over; `WholeFiles` |
+| 4 | yes | Here: asked again before each sound begins; the part "a page that falls asleep while it loads" |
+| 5 | yes | Here: no picture of a sound that the manifest does not know; `Named` |
+| 6, 7, 8 | yes | Here: `source/verify.py`; `Named` |
+| 9, 30 | yes | Here: another quality drops what is on its way; the part "another quality before it arrived" |
+| 10 | yes | In the kit: asked of Impossible Icons, §15 |
+| 11 | yes | Here: `source/check.py` looks at the last piece too; `Measured` |
+| 12 | yes | Here: each OS file is compared with its master, tone by tone; `Measured` |
+| 13 | yes | Here: `README.md` speaks of the masters; the loss of 2 dB is measured |
+| 14 | yes | Here: the page and `README.md` say that the notes of the tunes are measured |
+| 15 | yes | Here: `site/sounds.js` |
+| 16 | yes | Here: `source/read_cloth.py` is told the origin; `WholeFiles` |
+| 17 | in part | Here: `docs/quality.md` names the colours and the words. A fourth set is an editorial change, made by hand |
+| 18 | yes | Here: two at a time. Four views at once in `check.mjs` are one browser of the kit |
+| 19 | no | The queue belongs to the maintainer's computer and stands in `AGENTS.md`; the guide is for everybody |
+| 20 | no | `source/look.py` draws a view for a person; nothing reads it and one command draws it again |
+| 21, 22, 23, 25, 28, 31 | yes | Here: `tools/browser/product.mjs` |
+| 24 | yes | Here: the part "what reaches the speaker" writes down every sample |
+| 26 | yes | Here: `tools/pictures.py`; `Named` |
+| 27 | yes | Here: `Measured` |
+| 29 | yes | Here: `begin` in `site/sounds.js` |
+| 32, 33, 35 | no | The operator approved the page as it is; a look is theirs to change |
+| 34 | yes | Here: each button has a name of its own, and the browser check asks for it |
+| 36 | yes | Here: the row of Stop reaches to the last button that plays |
+| 37 | yes | Here: the rule that never worked is gone; the page looks as it did |
+| 38 | no | The smallest archive has 0.5 MB |
+
+## Heard as broken
+
+The operator heard the sounds as broken on 2026-12-24. The files are whole, and each OS file is its master to -44 dB or better, so nothing is aliased. The player was at fault: Stop, or a press on another sound, cut the wave at 42 to 65 percent of its level, which is a loud pop; the loudness moved in steps; and the sound had the smallest buffer, which crackles on a busy computer. Here: a sound is let go in a twentieth of a second, the loudness glides, and the buffer is the large one (0.10 s in place of 0.03 s on this computer; the line on the picture waits as long). The part "what reaches the speaker" failed on the old player in all three ways and passes on this one.
+
+## Each promise of `family.json`, broken in a clone of its own
+
+2026-12-24, `python3 tools/drift.py` with nothing, then with `--repair`, then again. In every clone the folder `identity/scenes`, which Impossible Brand had just published, was named and repaired too; it is left out below.
+
+| Broken | Named, exit 1 | What `--repair` wrote | Afterwards |
+| --- | --- | --- | --- |
+| `identity`: six new pictures of the owner | yes | the six pictures | exit 0 |
+| `wallpapers`: a changed file; a deleted file | yes | that file | in step |
+| `site kit`: a changed program | yes | that file | in step |
+| `readme`: old counts | yes | `README.md` | in step |
+| `sound files`: an unknown sound | yes | nothing, exit 1 | still named, the file is still there |
+| `sound files`: a changed sound | yes | `site/pictures.js` only, exit 1 | the sound is still named |
+| `sound files`: a deleted sound | yes | nothing, exit 1 | still named |
+| `pictures`: a changed picture | yes | `site/pictures.js` | in step |
+| `about`: another description | yes | nothing, exit 1 (`--about` is for the operator's computer) | still named |
+| `family`: an old line | yes | `family.json` | exit 0 |
+| `links`: a dead address | yes, with `family` and `readme` | `family.json` | exit 0 |
+| `website`: the build of 8e29530 against the live website | in step, exit 0 | | |
+| `website`: one built page changed | yes, that page alone | nothing: a publication repairs it | |
+
+A deleted sound was first named by a traceback of `tools/pictures.py`; it is a sentence now, with a test.

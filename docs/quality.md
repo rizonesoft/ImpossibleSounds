@@ -21,7 +21,7 @@ The check reads this table, and a master may be half a LUFS away from it. The re
 | Header | A plain 44-byte WAV header with the true size |
 | Notes of the tune | Within a tenth of a semitone, in both qualities |
 
-The OS format is its master with left and right added up to one channel: the same length to a tenth of a millisecond, and the same loudness as that sum to a tenth of a dB. What left and right do not share is lost in the sum, so on two speakers the OS format is up to 2 dB quieter than its master.
+The OS format is its master with left and right added up to one channel: the same length to a tenth of a millisecond, and the same loudness as that sum to a tenth of a dB. What left and right do not share is lost in the sum, so on two speakers the OS format may be up to 2 dB quieter than its master.
 
 ## Who decides whether a sound is good?
 
@@ -32,5 +32,5 @@ A person who listens. The measurements only keep out faults that an ear can miss
 1. An idea in one sentence that all six sounds share.
 2. All six events, each at the loudness of the table.
 3. A generator in `source/`, with no sample of anybody else, named in `SETS` of `source/impossible_sounds.py`.
-4. Its entry in [`manifest.json`](../manifest.json), its table in [the sets](sets.md), and its name, idea and sentences in `SETS` and `EV` of `site/sounds.js`. The tests say what is missing.
+4. Its entry in [`manifest.json`](../manifest.json), its table in [the sets](sets.md), and its name, idea and sentences in `SETS` and `EV` of `site/sounds.js`, its colours beside those of the other sets in `site/sounds.css`, and the words that count the sets in `site/index.html`. The tests say what is missing.
 5. A comparison with the other sets on the page, by ear, on small speakers and on headphones.
