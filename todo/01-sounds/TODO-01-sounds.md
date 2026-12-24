@@ -36,7 +36,7 @@ title: "TODO-01 -- Impossible Sounds"
 | 1 | §1 | Outside review of the first version | -- | [x] |
 | 2 | §2 | Every sound remade from its generator and compared | §1 | [ ] |
 | 3 | §3 | Releases with a version and checksums | §1 | [ ] |
-| 4 | §4 | Map of all events a desktop has | §1 | [ ] |
+| 4 | §4 | Map of all events a desktop has | §1 | [x] |
 | 5 | §5 | Sounds for devices: connected, removed and failed | §2, §4 | [ ] |
 | 6 | §6 | Sounds for power: low, critical and charging | §2, §4 | [ ] |
 | 7 | §7 | Sounds for people and time: message, reminder and alarm | §2, §4 | [ ] |
@@ -167,9 +167,12 @@ Windows, Mac and Linux play sounds for more than six events. This section writes
 - [x] Say in `docs/events.md` when a program plays a sound: name the event and never a file, one sound for one happening, silence for what the person just did and sees, clicks off unless the person wants them, never a sound as the only sign, and what to do when an event is planned or silent; with three examples of right and three of wrong. Done when: a test finds the key of each example in `events.json`, right examples with a sound and wrong ones with the rule they break, and the example of `docs/use.md` that plays a notification for a press of Save plays one for something that ended in the background. Cheaper substitute: a list without advice.
 - [x] Show the page among the guides of the website through `family.json`, and link it from `docs/use.md`. Done when: a part of `tools/browser/product.mjs` goes from the guides and from "Use the sounds" to it by a press and counts its rows against `events.json`, and `tools/common/browser/check.mjs` passes at 390 and 1280 pixels, light and dark. Cheaper substitute: a page that only GitHub shows.
 - [x] Tell `impossible/main` and `impossible/apps` with `helio tell` that events have names and where the map is, and show the finished page on "Impossible Sounds progress". Done when: both messages are sent, and the progress page is read back with the guide first, in light and dark, and its commit. Cheaper substitute: waiting until they find it.
-- [ ] Commit: `events: every event of a desktop has its sound or its silence`
+- [x] Commit: `events: every event of a desktop has its sound or its silence`
 
 **Test checkpoint:** `python3 -m unittest tests.test_events` exits 0 and fails when an event loses its reason or a name.
+
+> **Verified:** 2026-12-24 | §4 | 26be3615f49c0375d61bb3276f335035bcb5dccd
+> **Review:** `docs/reviews/d01-t01-s4.json`
 
 ## 5. Sounds for devices: connected, removed and failed
 

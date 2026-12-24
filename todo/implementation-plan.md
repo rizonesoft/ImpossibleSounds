@@ -31,7 +31,7 @@ Sections: 6 | Checklist items: 45
 
 | Status | Reference  | Deliverable                                                     | Needs | Items |
 | ------ | ---------- | --------------------------------------------------------------- | ----- | ----- |
-| [ ]    | D01 T01 §4 | Map of all events a desktop has                                 | none  | 7     |
+| [x]    | D01 T01 §4 | Map of all events a desktop has                                 | none  | 7     |
 | [ ]    | D01 T01 §5 | Sounds for devices: connected, removed and failed               | none  | 8     |
 | [ ]    | D01 T01 §6 | Sounds for power: low, critical and charging                    | none  | 8     |
 | [ ]    | D01 T01 §7 | Sounds for people and time: message, reminder and alarm         | none  | 8     |
@@ -56,6 +56,6 @@ Sections: 1 | Checklist items: 2
 | ------ | ----------- | ---------------------------------- | -------- | ----- |
 | [ ]    | D01 T01 §14 | Picture for shared links on GitHub | operator | 2     |
 
-Progress: 1/15 verified sections, 3 ready to run now.
+Progress: 2/15 verified sections, 2 ready to run now.
 
-Checklist: 23/94 items completed (includes Commit items).
+Checklist: 24/94 items completed (includes Commit items).
