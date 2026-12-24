@@ -1,5 +1,6 @@
 /* What only this website does: every sound loads in both qualities, and every control of design/SPEC.md does its work. */
 import {readFileSync} from 'node:fs';
+import {createServer} from 'node:http';
 import {join} from 'node:path';
 import {inflateRawSync} from 'node:zlib';
 
@@ -385,15 +386,19 @@ export default async function ({browser, engine, address, say: tell, folder}) {
     })),
     part('the alarm of the guide', {}, false, async page => {
       await page.goto(`${address}/docs/use/`, {waitUntil: 'load'});
-      const code = await page.evaluate(() => [...document.querySelectorAll('pre')].map(p => p.textContent).filter(t => t.includes('fetch("alarm.wav")')));
+      const code = await page.evaluate(() => [...document.querySelectorAll('pre')].map(p => p.textContent).filter(t => t.includes('fetch("alarm.wav"')));
       if (code.length !== 1) return say(`the guide has ${code.length} examples for the alarm`);
       const wav = {contentType: 'audio/wav', body: read(place('four-notes', 'alarm', 'os'))};
       let answer = r => r.fulfill(wav);
-      await page.route('**/example/', r => r.fulfill({contentType: 'text/html', body: `<!doctype html><title>Alarm</title>${code[0]}`}));
+      const page_of = text => r => r.fulfill({contentType: 'text/html', body: `<!doctype html><title>Alarm</title>${text}`});
+      await page.route('**/example/', page_of(code[0]));
       await page.route('**/example/alarm.wav', r => answer(r));
       // Every context is kept, with an ear at its end; "deaf" lets the browser refuse, "none" gives it no way to play, and "whole" computes 8 seconds at once.
       await page.addInitScript(() => {
-        window.made = [];
+        window.made = []; window.told = [];
+        addEventListener('DOMContentLoaded', () => { const at = document.getElementById('alarm'); if (at) new MutationObserver(() => told.push(at.textContent)).observe(at, {childList: true}); });
+        const {timeout} = AbortSignal;
+        AbortSignal.timeout = ms => timeout.call(AbortSignal, ms / 10);     // nobody waits ten seconds here
         const Real = AudioContext, {connect} = AudioNode.prototype;
         AudioNode.prototype.connect = function (to, ...more) { if (this.context.ear && to === this.context.destination) connect.call(this, this.context.ear); return connect.call(this, to, ...more); };
         window.AudioContext = class extends Real { constructor() { if (window.none) throw Error('no audio'); super(); this.ear = this.createAnalyser(); made.push(this); } resume() { return window.deaf ? new Promise(() => {}) : super.resume(); } };
@@ -429,6 +434,44 @@ export default async function ({browser, engine, address, say: tell, folder}) {
         await says(ON).then(() => sounds(.1)).catch(() => say(`after an alarm that ${what} no other can be set off`));
         await press('Stop');
         if (!await over(begun)) say(`after an alarm that ${what} the next one does not stop`);
+      }
+      // A server that takes the request and sends nothing, or half of the file: the page says that it loads, gives up in time, and Stop and a new start work meanwhile.
+      const slow = createServer((q, a) => { if (q.url.includes('body')) { a.writeHead(200, {'Content-Type': 'audio/wav', 'Content-Length': wav.body.length}); a.write(wav.body.subarray(0, 9000)); } });
+      await new Promise(done => slow.listen(0, '127.0.0.1', done));
+      for (const where of ['head', 'body']) {
+        const stall = r => r.continue({url: `http://127.0.0.1:${slow.address().port}/${where}`}).catch(() => {}), loading = 'The alarm is loading.';
+        answer = stall; await page.evaluate(() => { told.length = 0; }); await press('Set off'); begun++;
+        await says(NOT).catch(() => say(`an alarm whose ${where} hangs waits for ever`));
+        if (!await page.waitForFunction(many => made.length === many && made.every(c => c.state === 'closed'), begun, {timeout: 5000}).then(() => true, () => false)) say(`an alarm whose ${where} hangs leaves ${await state()}`);
+        if (await page.evaluate(() => told[0]) !== loading) say(`an alarm whose ${where} hangs says ${await page.evaluate(() => told.join(' | '))}`);
+        await Promise.all([page.waitForRequest('**/example/alarm.wav'), press('Set off')]); begun++; await press('Stop');
+        answer = good; await press('Set off'); begun++;     // the request that hangs is still out
+        await says(ON).then(() => sounds(.1)).catch(() => say(`after Stop on an alarm whose ${where} hangs no other can be set off`));
+        await page.waitForTimeout(1300);     // now it gives up, and nobody may notice
+        if (await text() !== ON) say(`an old alarm whose ${where} hung ends the new one: ${await text()}`);
+        await press('Stop'); if (!await over(begun)) say(`the alarm after one whose ${where} hung does not stop`);
+      }
+      slow.closeAllConnections(); slow.close();
+      // The beat as it leaves the browser: the loudness of each 256 frames over two turns. The second turn has to follow the first one in 3.6 s, to 20 ms.
+      const beat = () => page.evaluate(async () => {
+        const c = made.at(-1), rate = c.sampleRate, code = `registerProcessor('beat', class extends AudioWorkletProcessor { constructor() { super(); this.n = 0; this.v = 0; } process([[x]]) { for (const v of x ?? []) this.v = Math.max(this.v, Math.abs(v)); if (++this.n % 2 === 0) { this.port.postMessage(this.v); this.v = 0; } return true; } })`;
+        await c.audioWorklet.addModule(URL.createObjectURL(new Blob([code], {type: 'text/javascript'})));
+        const out = [], node = new AudioWorkletNode(c, 'beat', {numberOfOutputs: 0}), turn = 3.6 * rate / 256, need = Math.ceil(2 * turn + 30);
+        node.port.onmessage = m => out.push(m.data); c.ear.connect(node);
+        while (out.length < need) await new Promise(r => setTimeout(r, 100));
+        // Where the loudness jumps, the second turn is laid over the first one, and the shift that fits best is the time between them.
+        const rise = out.map((v, i) => Math.max(0, v - (out[i - 3] ?? v))), fits = lag => { let sum = 0; for (let i = 3; i < turn; i++) { const at = i + lag, k = Math.floor(at), f = at - k; sum += rise[i] * (rise[k] * (1 - f) + rise[k + 1] * f); } return sum; };
+        let best = [0, 0]; for (let d = -25; d <= 25; d += .25) { const f = fits(turn + d); if (f > best[0]) best = [f, d]; }
+        return {off: Math.round(best[1] * 256000 / rate), loud: Math.max(...out)};
+      });
+      if (engine !== 'webkit') {
+        await press('Set off'); begun++; await says(ON); await sounds(.1);
+        const own = await beat(); if (Math.abs(own.off) > 20 || own.loud < .01) say(`the second turn of the alarm comes ${own.off} ms beside the beat, at a loudness of ${own.loud}`);
+        await press('Stop'); await over(begun);
+        await page.route('**/example/late/', page_of(code[0].replace('"alarm.wav"', '"../alarm.wav"').replace('loop: true', 'loop: false').replace('source.start();', 'source.start(); const late = new AudioBufferSourceNode(mine, {buffer}); late.connect(mine.destination); late.start(mine.currentTime + buffer.duration + .06);')));
+        await page.goto(`${address}/example/late/`); await press('Set off'); await says(ON); await sounds(.05);
+        const late = await beat(); if (Math.abs(late.off - 60) > 20) say(`a second turn that is 60 ms late is heard as ${late.off} ms`);
+        await page.goto(`${address}/example/`);
       }
       const apart = await page.evaluate(async () => {
         window.AudioContext = class extends OfflineAudioContext { constructor() { super(1, 8 * 22050, 22050); window.whole = this; } resume() { return Promise.resolve(); } close() {} };

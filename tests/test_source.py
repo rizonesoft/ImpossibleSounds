@@ -677,18 +677,34 @@ class Heard(Copy):
         for name in self.RANGE:
             for quality in ("masters", "os-format"):
                 x, rate = read(str(ROOT / f"sounds/{name}/{quality}/alarm.wav"))
-                last = STROKES[name, "alarm"][-1]
-                self.assertFalse(pops(x, rate, last), (name, quality))
+                self.assertFalse(pops(x, rate), (name, quality))
                 for at, ms, high in ((2.704, 0, .0625), (2.704, 4, .0625), (2.734, 0, .0625), (2.734, 4, .0625), (2.734, 15, .0625), (3.1, 4, .012), (3.1, 30, .012), (3.55, 0, .0625)):
                     y, first = x.copy(), int(at * rate)
                     y[:, first:first + max(1, int(ms * rate / 1000))] += high
-                    self.assertTrue(pops(y, rate, last), (name, quality, at, ms))
+                    self.assertTrue(pops(y, rate), (name, quality, at, ms))
 
         def jump(frames, rate):
             frames[int(2.734 * rate), (2, 5) if frames.shape[1] == 6 else (1,)] ^= 0x08     # one sample jumps by a sixteenth of full scale
             return frames
         for quality in ("masters", "os-format"):
             self.assertIn("a pop near its end", self.planted(quality, jump))
+
+    def test_a_pop_is_told_the_same_way_whatever_the_list_of_strokes_says(self):
+        key, right = ("four-notes", "alarm"), STROKES["four-notes", "alarm"]
+
+        def jump(frames, rate):
+            frames[int(2.734 * rate), (2, 5) if frames.shape[1] == 6 else (1,)] ^= 0x08
+            return frames
+        for quality in ("masters", "os-format"):
+            for change, pop in ((lambda f, r: f, False), (jump, True)):
+                for strokes_of in (right, right[:1], (0, 3.59), None):
+                    with mock.patch.dict(check.STROKES):
+                        check.STROKES.pop(key)
+                        if strokes_of:
+                            check.STROKES[key] = strokes_of
+                        said = self.planted(quality, change)
+                    self.assertEqual("a pop near its end" in said, pop, (quality, strokes_of, said))
+                    self.assertEqual("strokes are not written down" in said, strokes_of is None, (quality, strokes_of, said))
 
 
 class New(Copy):

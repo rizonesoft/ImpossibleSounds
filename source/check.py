@@ -110,11 +110,13 @@ def top_bursts(x, rate):
     return np.array([top[i:i + w].max() for i in range(0, x.shape[1], w)])
 
 
-def pops(x, rate, last):
-    """Is there a pop in the last quarter of a sound whose last stroke begins at last seconds? A pop of up to 18 ms stands alone: just
+def pops(x, rate, last=None):
+    """Is there a pop in the last quarter of a sound? When its last stroke begins is heard here and not taken from a list. A pop of up to 18 ms stands alone: just
     before it and after it there is far less, and both its edges are sharp. A stroke dies away, so when one is that late, only the last twentieth has to be quiet altogether."""
     high = db(top_bursts(x, rate) / np.abs(x).max() + 1e-9)
     late, end = int(len(high) * .75), int(len(high) * .95)
+    if last is None:
+        last = max(strokes(x, rate), default=0)
     if last < late / 500 - .1:
         return high[late:].max() > -70
     wide = np.pad(high, (4, 13), constant_values=-180)     # wide[i + 4] is high[i]
@@ -176,8 +178,10 @@ def sound(folder, event, lufs, longest):
             say("does not begin and end at zero")
         if np.abs(x.mean(1)).max() / peak > 1e-4:
             say("has a steady offset")
-        if pops(x, rate, STROKES.get((folder.name, event), (0,))[-1]):
+        if pops(x, rate):
             say("a pop near its end")
+        if (folder.name, event) not in STROKES and max(strokes(x, rate), default=0) >= .75 * x.shape[1] / rate - .1:
+            say("a stroke near its end, and its strokes are not written down")
         if event in ROUND and x.shape[1] != round(longest * rate):
             say(f"{x.shape[1]} frames, has to go round in exactly {round(longest * rate)}")
         if x.shape[1] / rate > longest + .001:

@@ -91,11 +91,11 @@ A browser plays a sound only after the visitor has pressed something. [Which sou
   const say = text => { document.getElementById("alarm").textContent = text; };
   async function begin() {
     if (on) return;
-    say("");
+    say("The alarm is loading.");
     let mine = null;
     try {
       mine = on = new AudioContext();
-      const answer = await fetch("alarm.wav");
+      const answer = await fetch("alarm.wav", {signal: AbortSignal.timeout(10000)});     // a connection that hangs says nothing either
       if (!answer.ok) throw Error(answer.status);
       const buffer = await mine.decodeAudioData(await answer.arrayBuffer());
       await Promise.race([mine.resume(), new Promise((_, no) => setTimeout(no, 2000))]);     // a browser that refuses says nothing

@@ -54,6 +54,17 @@ class Map(unittest.TestCase):
         gets = {n.removeprefix(".Default/"): r.get("sound") for r in self.mapped["events"] for n in r["windows"] + r["linux"]}
         self.assertEqual({n: gets[n] for n in KNOWN}, KNOWN)
 
+    def test_a_message_is_of_a_person_and_a_notification_of_a_program(self):
+        """What the two mean stands here once more, so that neither the map nor the guide can say it the other way round."""
+        def wrong(uses, guide):
+            return [event for event, who in (("notify", "A program or the system"), ("message", "A person"))
+                    if not uses[event].startswith(who) or not re.search(rf"^\| `{event}\.wav` \|.*{who}", guide, re.M)]
+        uses, guide = self.mapped["uses"], (ROOT / "docs/use.md").read_text(encoding="utf-8")
+        self.assertEqual(wrong(uses, guide), [])
+        swapped = uses | {"notify": uses["message"], "message": uses["notify"]}
+        other = guide.replace(uses["message"], "\0").replace(uses["notify"], uses["message"]).replace("\0", uses["notify"])
+        self.assertEqual((wrong(swapped, guide), wrong(uses, other)), (["notify", "message"], ["notify", "message"]))
+
     def test_what_is_planned_is_what_is_not_made(self):
         made = json.loads((ROOT / "manifest.json").read_bytes())["events"]
         self.assertEqual(self.mapped["planned"], [s for s in ASSIGNED if s not in made])
