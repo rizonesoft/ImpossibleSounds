@@ -410,9 +410,10 @@ function Install-Sounds([string]$chosen) {
 function Remove-Sounds {
     [void](Read-Download (Join-Path $here 'SHA256SUMS'))
     Clear-Beside
-    $known = Read-Before; $tree = Read-Tree
+    $tree = Read-Tree
     $keys = @($tree.Keys | Where-Object { $_ -match '^Names\\[^\\]+$' -and $tree[$_].ContainsKey($mark) } | ForEach-Object { $_.Substring(6) })
-    if ($null -eq $known -and -not $keys.Count -and (Get-Owner) -ne 'ours') { Write-Output 'There is nothing to take out.'; return }
+    if (-not $keys.Count -and (Get-Owner) -ne 'ours') { Write-Output 'There is nothing to take out.'; return }     # before anything in the folder is read
+    $known = Read-Before
     if ($null -eq $known) { $known = @{ scheme = $null; events = @{}; left = @{}; silent = @(); keys = @() } }
     $keys = @(@($keys) + @($known.keys) | Sort-Object -Unique)     # a run that was ended early has not given all of them a name
     Assert-Free ''
