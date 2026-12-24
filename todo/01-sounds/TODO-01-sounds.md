@@ -144,6 +144,10 @@ After the commit the tag `v1.0.0` is pushed. Published is: it can be downloaded 
 
 Windows, Mac and Linux play sounds for more than six events. This section writes down which of them Impossible OS has, which sound each gets, and which stay silent on purpose, so that no program ever uses a sound for the wrong thing.
 
+**Read 2026-12-24:** Windows 11 (build 26300) has 70 events of its own in `HKCU\AppEvents\Schemes\Apps` (`.Default`, `Explorer`, `sapisvr`); the labels of other programs (CorelDRAW, Visual Studio) stay out. The freedesktop sound naming specification 0.2 has 129 names. Impossible OS plans six (`SOUND_STARTUP` to `SOUND_RECYCLE`, its section 09-desktop-shell/TODO-02 §7). A Mac has one alert sound that the person chooses, so it has no names to map.
+
+**Decided 2026-12-24:** the name of a sound in Impossible OS is `SOUND_` and its name here in capitals, as the six are now, so nothing lists it twice. A sound that §5 to §8 make stands in `events.json` as planned until it is in `manifest.json`, so nobody is sent to a file that is not there. `tools/readme.py` of the site kit writes only `README.md`, so the page gets a tool of its own in the same manner.
+
 **Phase:** 2
 **Needs:** none
 **Surface:** no
@@ -151,15 +155,18 @@ Windows, Mac and Linux play sounds for more than six events. This section writes
 
 **Build order:**
 
-1. Read the events of Windows 11 (`HKCU\AppEvents\EventLabels`), of the freedesktop sound naming specification and of Impossible OS's plan. Done when: each has a row.
-2. Write `events.json` and `docs/events.md`. Done when: both agree by a test.
+1. Write the names of Windows and of the specification down as they are. Done when: each list names its source and version.
+2. Write `events.json` and make `docs/events.md` from it. Done when: every name of both lists has its row, and both agree by a test.
 
-- [ ] Write `events.json`: each event with its meaning, its names on Windows, Linux and Impossible OS, its sound here or `null` with the reason. Done when: a test refuses an event without a sound or a reason. Cheaper substitute: a table in the text alone.
-- [ ] Make `docs/events.md` from it with `tools/readme.py`. Done when: the page is remade in the test and equal. Cheaper substitute: a second list by hand.
-- [ ] Say for programs which event to use for which moment, with three examples each of right and wrong, in `docs/events.md`. Done when: the SDK's sound call can name an event and never a file. Cheaper substitute: a list without advice.
+- [ ] Keep the names in `tests/names/windows-11.txt` and `tests/names/freedesktop-0.2.txt`, each with its source, version and the day it was read. Done when: a test counts 70 and 129 and finds none twice. Cheaper substitute: the names that come to mind.
+- [ ] Write `events.json`: each event of a desktop with its meaning in a sentence, its names on Windows and Linux, and either the sound it gets or the reason why it is silent; and the list `planned` of sounds that §5 to §8 make. Done when: every name of both lists stands in one row and only one, and a test refuses a row with neither or both, an unknown or doubled name, a sound that is neither in `manifest.json` nor planned, one that is in both, and a sound that no event has. Cheaper substitute: a table in the text alone.
+- [ ] Make the tables of `docs/events.md` with `tools/events.py --write`, and look at them without it, as a row `events` in `family.json`. Done when: a test changes a meaning and sees the row changed and repaired, a full disk leaves the old page whole, and a sound that is planned is marked as not made yet. Cheaper substitute: a second list by hand.
+- [ ] Say in `docs/events.md` when a program plays a sound: name the event and never a file, one sound for one happening, silence for what the person just did and sees, never a sound as the only sign, and what to do when an event has no sound; with three examples of right and three of wrong. Done when: each example names an event that `events.json` has. Cheaper substitute: a list without advice.
+- [ ] Show the page among the guides of the website through `family.json`, and link it from `docs/use.md`. Done when: `tools/common/browser/check.mjs` passes with it at 390 and 1280 pixels, light and dark. Cheaper substitute: a page that only GitHub shows.
+- [ ] Tell `impossible/main` and `impossible/apps` with `helio tell` that events have names and where the map is. Done when: both messages are sent; nothing here waits for an answer. Cheaper substitute: waiting until they find it.
 - [ ] Commit: `events: every event of a desktop has its sound or its silence`
 
-**Test checkpoint:** `python3 -m unittest tests.test_events` exits 0 and fails when an event loses its reason.
+**Test checkpoint:** `python3 -m unittest tests.test_events` exits 0 and fails when an event loses its reason or a name.
 
 ## 5. Sounds for devices: connected, removed and failed
 
