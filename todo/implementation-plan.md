@@ -44,7 +44,7 @@ Sections: 3 | Checklist items: 22
 
 | Status | Reference   | Deliverable                    | Needs        | Items |
 | ------ | ----------- | ------------------------------ | ------------ | ----- |
-| [ ]    | D01 T01 §11 | Sound theme for Linux desktops | none         | 8     |
+| [x]    | D01 T01 §11 | Sound theme for Linux desktops | none         | 8     |
 | [ ]    | D01 T01 §10 | Sound scheme for Windows 11    | windows-host | 9     |
 | [ ]    | D01 T01 §12 | Alert sounds for the Mac       | none         | 5     |
 
@@ -56,6 +56,6 @@ Sections: 1 | Checklist items: 2
 | ------ | ----------- | ---------------------------------- | -------- | ----- |
 | [ ]    | D01 T01 §14 | Picture for shared links on GitHub | operator | 2     |
 
-Progress: 9/15 verified sections, 1 ready to run now.
+Progress: 10/15 verified sections, 2 ready to run now.
 
-Checklist: 93/120 items completed (includes Commit items).
+Checklist: 94/120 items completed (includes Commit items).

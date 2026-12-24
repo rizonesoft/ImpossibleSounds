@@ -43,7 +43,7 @@ title: "TODO-01 -- Impossible Sounds"
 | 8 | §8 | Sounds for answers: question, permission, screenshot and volume | §7 | [x] |
 | 9 | §9 | Page for every event | §5, §6, §7, §8 | [x] |
 | 10 | §10 | Sound scheme for Windows 11 | §3, §4, §11 | [ ] |
-| 11 | §11 | Sound theme for Linux desktops | §3, §4 | [ ] |
+| 11 | §11 | Sound theme for Linux desktops | §3, §4 | [x] |
 | 12 | §12 | Alert sounds for the Mac | §3, §4, §11 | [ ] |
 | 13 | §13 | Rows of the family list and proof of every importer | §1 | [ ] |
 | 14 | §14 | Picture for shared links on GitHub | -- | [ ] |
@@ -436,9 +436,12 @@ Linux desktops share one form for sound themes. A set becomes a theme there, wit
 - [x] Prove the choice with programs of the desktops, in both containers. Done when: after `install.sh <set>` for each set in turn, a new session reads the setting back, a GTK program that gets it from the settings service of GNOME and `kdialog --error` of KDE each play the file of that set and not of another, with no theme named on the command line; both are silent when the person has switched event sounds off; and a GTK button makes no click until the person has switched `input-feedback-sounds` on, and then ours. Cheaper substitute: any sound that is heard.
 - [x] Put `impossible-sounds-linux-<version>.tar.gz` into the release: `tools/release.py` builds it with its links, `SHA256SUMS` has it, and the look at the public files opens it. Done when: `tests/test_release.py` names a release without it, with a link that leads out and with a file changed, and the archive taken from the public release passes the proof in both containers. Cheaper substitute: the theme in the archives of the sets, which are for programs.
 - [x] Write `docs/linux.md` for GNOME and KDE, from the download to the first sound and out again, with where event sounds and the click are switched on, and lead to it from `docs/use.md`, the README and the release. Done when: a test takes the commands out of the page itself and runs them in both containers, and after the last one no file and no setting of ours is left. Cheaper substitute: a link to the specification.
-- [ ] Commit: `install: sound theme for Linux`
+- [x] Commit: `install: sound theme for Linux`
 
 **Test checkpoint:** `python3 -m unittest tests.test_linux` exits 0 on Linux and Windows, `bosun run -- python3 tests/linux/prove.py` exits 0 for both containers, and each fails when one name of `events.json` has no file.
+
+> **Verified:** 2026-12-24 | §11 | 05ce039f0eeaa411d8db149b522b3561184f8882
+> **Review:** `docs/reviews/d01-t01-s11.json`
 
 ## 12. Alert sounds for the Mac
 
