@@ -54,9 +54,9 @@ A desktop has many more events than sounds. This page says which sound each even
 | `device-connected` | A device is plugged in or comes near, and can be used | `device-in` |
 | `device-removed` | A device is gone | `device-out` |
 | `device-failed` | A device is plugged in and does not work | `device-failed` |
-| `battery-low` | The battery will soon be empty | `battery-low`, not made yet |
-| `battery-critical` | The computer will switch off within minutes | `battery-critical`, not made yet |
-| `power-connected` | The power cable is plugged in | `charging`, not made yet |
+| `battery-low` | The battery will soon be empty | `battery-low` |
+| `battery-critical` | The computer will switch off within minutes | `battery-critical` |
+| `power-connected` | The power cable is plugged in | `charging` |
 | `message` | Somebody wrote to the person | `message`, not made yet |
 | `reminder` | Something in the calendar begins soon | `reminder`, not made yet |
 | `alarm` | An alarm or a timer is due; it goes on until it is stopped | `alarm`, not made yet |

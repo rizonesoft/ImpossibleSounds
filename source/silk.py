@@ -211,3 +211,31 @@ def device_failed():
         m.add(string(65, rng, vel=.95, place=(-.2, 0, .2)[i], ring=.16 - .045 * i, soft=1.1 + .15 * i, sec=1.0, touch=1.4 + .5 * i), a)
         m.add(string(53, rng, vel=.42 + .12 * i, place=0, ring=.16, soft=1.4, sec=1.0, touch=.6), a)
     return reverb(m.b, SMALL, -14), dict(at=at)
+
+
+def battery_low():
+    """The cloth hangs lower and lower: three strings down, and the last sags a little."""
+    rng = np.random.default_rng(210); L = 2.8; m = Mix(L); t = tline(L); at = [0, .27, .60]
+    x = np.interp(t, [0, 1.2], [.66, .40])
+    m.add(cloth(x, rng, chord_a=AFTER, chord_b=AFTER, bow=.08, bright=.7, indigo=.8, low=53, top=84) * ramp(t, .05, .40) * np.exp(-np.maximum(t - .75, 0) / .25) * .7)
+    for i, (a, p) in enumerate(zip(at, (72, 69, 65))):
+        m.add(string(p, rng, vel=.88 - .08 * i, place=.3 - .3 * i, ring=.55 + .15 * i, soft=1.1 + .15 * i, sec=2.0, glide=(lambda u: -.6 * smooth((u - .45) / .6)) if i == 2 else None), a)
+    return reverb(m.b, SMALL, -11), dict(at=at)
+
+
+def battery_critical():
+    """The same three strings twice, pulled short: the thread is about to tear."""
+    rng = np.random.default_rng(211); m = Mix(2.4); at = [0, .13, .26, .52, .65, .78]
+    for i, (a, p) in enumerate(zip(at, (72, 69, 65) * 2)):
+        m.add(string(p, rng, vel=1.0, place=(.3, 0, -.3)[i % 3], ring=.20 if i < 5 else .40, soft=.9, sec=1.3, touch=1.6), a)
+    return reverb(m.b, SMALL, -13), dict(at=at)
+
+
+def charging():
+    """The fold fills with light again, under three strings that climb."""
+    rng = np.random.default_rng(212); L = 2.4; m = Mix(L); t = tline(L); at = [0, .15, .30]
+    x = np.interp(t, [0, .9], [.52, .84])
+    m.add(cloth(x, rng, chord_a=AFTER, chord_b=AFTER, bow=.10, bright=1.1, indigo=.4, low=57, shift=2) * ramp(t, .05, .50) * np.exp(-np.maximum(t - .55, 0) / .25) * 1.0)
+    for i, (a, p) in enumerate(zip(at, (65, 72, 77))):
+        m.add(string(p, rng, vel=.72 + .12 * i, place=-.3 + .3 * i, ring=.45 if i < 2 else .85, soft=1.0, sec=1.9), a)
+    return reverb(m.b, SMALL, -11), dict(at=at)

@@ -19,7 +19,7 @@ from PIL import Image
 import impossible_sounds
 import verify
 import whole
-from check import STROKES, TUNES, header, loudness, sound, table, told
+from check import STROKES, TUNES, header, loudness, note, sound, strokes, table, told
 from dsp import master as finish, true_peak
 from impossible_sounds import to_os, write_master, write_os
 from look import read
@@ -483,6 +483,62 @@ class Strokes(Copy):
 
 HELD = "import os; os.replace = lambda a, b: (_ for _ in ()).throw(PermissionError(13, 'The process cannot access the file', str(b)))"
 FAULTS = (FULL, "No space left on device"), (HELD, "cannot access the file")
+
+
+class Heard(Copy):
+    """What the sounds say, measured in the finished files and not read in the lists of source/check.py."""
+    RANGE = {"four-notes": (400, 1000), "endless-rise": (240, 480), "silk": (300, 800)}
+
+    def heard(self, name, quality, event):
+        """The strokes of a sound, the steps between their notes in semitones, and its loudness."""
+        x, rate = read(str(self.root / f"sounds/{name}/{quality}/{event}.wav"))
+        at = strokes(x, rate)
+        notes = [note(x, rate, a, *self.RANGE[name], .09) for a in at]
+        steps = [b - a for a, b in zip(notes, notes[1:])]
+        if name == "endless-rise":     # a note sounds there in every octave, and the ear takes the shorter way
+            steps = [(s + 6) % 12 - 6 for s in steps]
+        if rate != 48000:
+            n = round(x.shape[1] * 48000 / rate)
+            x = np.repeat(np.fft.irfft(np.fft.rfft(x[0]), n)[None] * n / x.shape[1], 2, 0)
+        return at, steps, loudness(x)
+
+    def power(self, name, quality):
+        """What is wrong with the three sounds of the battery and the cable in one set."""
+        (low, sinks, _), (critical, hurry, loud), (_, climbs, _) = (self.heard(name, quality, e) for e in ("battery-low", "battery-critical", "charging"))
+        others = {e: self.heard(name, quality, e)[2] for e in json.loads((ROOT / "manifest.json").read_bytes())["events"] if e not in ("startup", "battery-critical")}
+        took, half = low[-1] - low[0], len(critical) // 2
+        return [what for what, wrong in (
+            ("critical has not the strokes of low twice", len(low) != 3 or len(critical) != 6),
+            ("a half of critical is slow", max(critical[half - 1] - critical[0], critical[-1] - critical[half]) >= took / 2),
+            ("critical is not louder than " + max(others, key=others.get), loud <= max(others.values()) + .2),
+            ("low does not go down", max(sinks) > -1), ("critical does not go down", max(s for i, s in enumerate(hurry) if i != half - 1) > -1),
+            ("charging does not go up", min(climbs) < 1)) if wrong]
+
+    def put(self, name, event, sound):
+        write_master(str(self.root / f"sounds/{name}/masters/{event}.wav"), sound)
+        write_os(str(self.root / f"sounds/{name}/os-format/{event}.wav"), to_os(sound))
+
+    def back(self, name):
+        shutil.copytree(ROOT / "sounds" / name, self.root / "sounds" / name, dirs_exist_ok=True)
+
+    def test_low_critical_and_charging_are_told_apart(self):
+        for name in self.RANGE:
+            for quality in ("masters", "os-format"):
+                self.assertEqual(self.power(name, quality), [], (name, quality))
+
+    def test_a_power_sound_that_says_something_else_is_named(self):
+        sounds = {e: read(str(ROOT / f"sounds/silk/masters/{e}.wav"))[0] for e in ("battery-low", "battery-critical", "charging")}
+        critical, second = sounds["battery-critical"], int(.51 * 48000)
+        late = critical[:, second:]
+        slow = np.concatenate([critical[:, :second], late[:, :6000], np.zeros((2, 9600)), late[:, 6000:12200], np.zeros((2, 9600)), late[:, 12200:]], axis=1)
+        for event, sound, what in (("battery-critical", slow, "a half of critical is slow"), ("battery-critical", critical * 10 ** (-1.5 / 20), "critical is not louder than"),
+                                   ("battery-low", sounds["charging"], "low does not go down"), ("battery-low", critical, "critical has not the strokes of low twice"),
+                                   ("battery-critical", sounds["battery-low"], "critical has not the strokes of low twice"), ("battery-critical", sounds["charging"], "critical does not go down"),
+                                   ("charging", sounds["battery-low"], "charging does not go up"), ("charging", critical, "charging does not go up")):
+            self.put("silk", event, sound)
+            for quality in ("masters", "os-format"):
+                self.assertTrue([line for line in self.power("silk", quality) if line.startswith(what)], (event, what, quality))
+            self.back("silk")
 
 
 class New(Copy):

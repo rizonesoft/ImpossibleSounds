@@ -198,3 +198,37 @@ def device_failed():
         m.add(felt(IM, rng, (.40, .44, .60)[i], hold=.07, sec=1, knock=.9, mellow=1.3), a)
         m.add(block(IM, rng, .22 + .10 * i, 0, .05), a)
     return reverb(m.b, CLOSE, -14), dict(at=at)
+
+
+def _sinking(rng, m, at, notes, vel, hold, mellow):
+    """A key and its lower octave, each softer than the one before."""
+    for i, (a, p) in enumerate(zip(at, notes)):
+        h = None if hold is None or i == len(notes) - 1 else hold
+        m.add(felt(p + 12, rng, vel * (1 - .10 * i), place=.10 - .10 * i, sec=2.2, ring=.60, hold=h, knock=.7, mellow=mellow + .15 * i), a)
+        m.add(felt(p, rng, vel * .42, place=-.10, sec=2.2, ring=.5, hold=h, knock=.3, mellow=mellow + .3), a + .004)
+
+
+def battery_low():
+    """The tune runs out of breath: si, POS, im, slower and softer, down to the home note."""
+    rng = np.random.default_rng(310); m = Mix(3.0); at = [0, .27, .60]
+    _sinking(rng, m, at, (SI, POS, IM), .74, .34, 1.05)
+    m.add(hum([(at[2], IM, .7)], rng, 1.05, 3, .30, 0, .95, .30, vib=0, scoop=.3), .01)
+    return reverb(m.b, CLOSE, -11), dict(at=at)
+
+
+def battery_critical():
+    """The same three notes twice, quick and without a pause for breath."""
+    rng = np.random.default_rng(311); m = Mix(2.6); at = [0, .13, .26, .52, .65, .78]
+    _sinking(rng, m, at[:3], (SI, POS, IM), .90, .12, .85)
+    _sinking(rng, m, at[3:], (SI, POS, IM), .98, .12, .80)
+    for a in (at[0], at[3]): m.add(block(SI, rng, .30, 0, .05), a)
+    return reverb(m.b, CLOSE, -13), dict(at=at)
+
+
+def charging():
+    """From the home note up to the next one, im, si, im: the breath comes back."""
+    rng = np.random.default_rng(312); m = Mix(2.4); at = [0, .15, .30]
+    for i, (a, p) in enumerate(zip(at, (IM, SI, IM + 12))):
+        m.add(felt(p + 12, rng, (.55, .66, .74)[i], place=-.15 + .15 * i, sec=2.0, ring=.60, hold=None if i == 2 else .20, mellow=1.1 - .1 * i), a)
+    m.add(hum([(at[2], IM + 12, .8)], rng, .75, 4, .42, 0, 1.1, .28, vib=0, scoop=.4), .01)
+    return reverb(m.b, CLOSE, -11), dict(at=at)

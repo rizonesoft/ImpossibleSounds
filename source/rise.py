@@ -189,3 +189,29 @@ def device_failed():
         t = tline(.4)
         m.add(pan(np.sin(TAU * 124 * t) * strike_env(t, .004, .045) * (.16 + .12 * i), 0), a)
     return reverb(m.b, SHORT, -14), dict(at=at)
+
+
+def battery_low():
+    """Three steps down, A, F sharp and D, each darker and later than the one before."""
+    rng = np.random.default_rng(110); m = Mix(3.0); at = [0, .27, .60]
+    for i, (a, p) in enumerate(zip(at, (9, 6, 2))):
+        m.add(tapped(p, rng, vel=.95 - .10 * i, tau=(.26, .32, .55)[i], dark=.8 + 1.1 * i, place=(.3, 0, -.3)[i], sec=2.2), a)
+    return reverb(m.b, SHORT, -11), dict(at=at)
+
+
+def battery_critical():
+    """The same steps down, twice in a hurry."""
+    rng = np.random.default_rng(111); m = Mix(2.4); at = [0, .13, .26, .52, .65, .78]
+    for i, (a, p) in enumerate(zip(at, (9, 6, 2) * 2)):
+        m.add(tapped(p, rng, vel=1.0, tau=.12 if i < 5 else .26, dark=.5 + .4 * (i % 3), tink=1.2, place=(.3, 0, -.3)[i % 3], sec=1.4), a)
+    return reverb(m.b, SHORT, -14), dict(at=at)
+
+
+def charging():
+    """Four steps of the staircase, up to the note where it began, and the glass starts to sing."""
+    rng = np.random.default_rng(112); m = Mix(2.6); t = tline(2.4); at = [0, .12, .24, .36]
+    for i, (a, p) in enumerate(zip(at, (2, 6, 9, 14))):
+        m.add(tapped(p, rng, vel=.62 + .10 * i, tau=.20 if i < 3 else .55, dark=1.6 - .5 * i, place=-.3 + .2 * i, sec=1.8), a)
+    for p in (2, 6, 9):
+        m.add(rubbed(np.full(len(t), float(p)), .13 * ramp(t, .25, .60) * np.exp(-np.maximum(t - .60, 0) / .28), rng, root=np.zeros(len(t))), 0)
+    return reverb(m.b, SHORT, -11), dict(at=at)

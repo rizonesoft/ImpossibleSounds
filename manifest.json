@@ -11,7 +11,10 @@
     "click": "SOUND_CLICK",
     "device-in": "SOUND_DEVICE_IN",
     "device-out": "SOUND_DEVICE_OUT",
-    "device-failed": "SOUND_DEVICE_FAILED"
+    "device-failed": "SOUND_DEVICE_FAILED",
+    "battery-low": "SOUND_BATTERY_LOW",
+    "battery-critical": "SOUND_BATTERY_CRITICAL",
+    "charging": "SOUND_CHARGING"
   },
   "sets": [
     {
@@ -196,6 +199,66 @@
             "channels": 1,
             "bytes": 44144,
             "sha256": "9373b4b19b4020e225ed3a001f5df94e29a51356d3266b32afe8370933e50d57"
+          }
+        },
+        "battery-low": {
+          "master": {
+            "path": "sounds/four-notes/masters/battery-low.wav",
+            "seconds": 1.9,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 547244,
+            "sha256": "0f49b77e45d249a7e61c574a1191b46ed93a91682ed6cb115798bc570dcbdfac"
+          },
+          "os": {
+            "path": "sounds/four-notes/os-format/battery-low.wav",
+            "seconds": 1.9,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 83834,
+            "sha256": "2a9cc52d3b7417df729cffd8b2b3beb22b54aca576defb6119cce002bb76791f"
+          }
+        },
+        "battery-critical": {
+          "master": {
+            "path": "sounds/four-notes/masters/battery-critical.wav",
+            "seconds": 1.7,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 489644,
+            "sha256": "59b3e9e2554634b0e179fef0509a3c8c085652d30be7c18a6b8efa89a48154d6"
+          },
+          "os": {
+            "path": "sounds/four-notes/os-format/battery-critical.wav",
+            "seconds": 1.7,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 75014,
+            "sha256": "c44813fc6b32f1d040fea781527458f0907c326d26ce83dee75d310566df5659"
+          }
+        },
+        "charging": {
+          "master": {
+            "path": "sounds/four-notes/masters/charging.wav",
+            "seconds": 1.6,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 460844,
+            "sha256": "d126791b4e3664ca5e4cddda5bb8f38cc874551e4a80da57b154e341aa2d9394"
+          },
+          "os": {
+            "path": "sounds/four-notes/os-format/charging.wav",
+            "seconds": 1.6,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 70604,
+            "sha256": "f58f7b3143868ca31edcf660af2ba59bc6f21e36d54facaf195e989b7ca74eb7"
           }
         }
       }
@@ -383,6 +446,66 @@
             "bytes": 55170,
             "sha256": "251c70a9eec06bdf544c25392baeb46d926fd5952d956f599ad97bf974c20ad7"
           }
+        },
+        "battery-low": {
+          "master": {
+            "path": "sounds/endless-rise/masters/battery-low.wav",
+            "seconds": 1.9,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 547244,
+            "sha256": "8fe6a3c7607949276e60571f2009cfa0d3a861c9a912550db8acba8164870346"
+          },
+          "os": {
+            "path": "sounds/endless-rise/os-format/battery-low.wav",
+            "seconds": 1.9,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 83834,
+            "sha256": "c6ed762165059afd73b0085901a75f88954a9127b55f6f87f54189e4e10fa127"
+          }
+        },
+        "battery-critical": {
+          "master": {
+            "path": "sounds/endless-rise/masters/battery-critical.wav",
+            "seconds": 1.7,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 489644,
+            "sha256": "dd3c0431cc8f0a0c4a545d251872fad6bda1d4b504ec6cf1fc5e9041fb266704"
+          },
+          "os": {
+            "path": "sounds/endless-rise/os-format/battery-critical.wav",
+            "seconds": 1.7,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 75014,
+            "sha256": "7ca3277a62b3f2ed6936378f07fbe437a514c0d908d334d8860faf8c5dffed2e"
+          }
+        },
+        "charging": {
+          "master": {
+            "path": "sounds/endless-rise/masters/charging.wav",
+            "seconds": 1.8,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 518444,
+            "sha256": "a9fb2068ab98a817d8e738da1884f307462e6ea68b9cd5f1735d831def24ef06"
+          },
+          "os": {
+            "path": "sounds/endless-rise/os-format/charging.wav",
+            "seconds": 1.8,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 79424,
+            "sha256": "ec3025503d149db2f591985b581ac315b13fc304d13b199256b873447c3c7129"
+          }
         }
       }
     },
@@ -568,6 +691,66 @@
             "channels": 1,
             "bytes": 55170,
             "sha256": "a71e2efdeecee1aa2b96da0aa2547408c4a1750b8175c0894ab4a875c34bc6f0"
+          }
+        },
+        "battery-low": {
+          "master": {
+            "path": "sounds/silk/masters/battery-low.wav",
+            "seconds": 1.9,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 547244,
+            "sha256": "ba238a3c36fd813d3b4903c374b29960918aa5774047c66d2c3f0c9eb509637e"
+          },
+          "os": {
+            "path": "sounds/silk/os-format/battery-low.wav",
+            "seconds": 1.9,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 83834,
+            "sha256": "38d3e9c0a00d3ac3d11c704b51c897d547fc140d6e9056774fe8e5f0dbcc98fc"
+          }
+        },
+        "battery-critical": {
+          "master": {
+            "path": "sounds/silk/masters/battery-critical.wav",
+            "seconds": 1.7,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 489644,
+            "sha256": "89d5e9628ced578b5d9eb8f4d36d8987c631f2c101dc3b839bd843d82e44576a"
+          },
+          "os": {
+            "path": "sounds/silk/os-format/battery-critical.wav",
+            "seconds": 1.7,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 75014,
+            "sha256": "054f0fc77c81cdfed580bbbde6e5140fc136ae2a4a53f61129d16fb4f6acdafd"
+          }
+        },
+        "charging": {
+          "master": {
+            "path": "sounds/silk/masters/charging.wav",
+            "seconds": 1.8,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 518444,
+            "sha256": "76d72f1f04ceb059a3425973eb0ca01198377a95c317606029d7c856c455d5cf"
+          },
+          "os": {
+            "path": "sounds/silk/os-format/charging.wav",
+            "seconds": 1.8,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 79424,
+            "sha256": "3d435a9bbfcc406b57227f08502a1d6fe19d9564ad09d496c7b0f933188d05f2"
           }
         }
       }

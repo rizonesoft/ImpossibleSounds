@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "planned": ["battery-low", "battery-critical", "charging", "message", "reminder", "alarm", "question", "permission", "screenshot", "volume"],
+  "planned": ["message", "reminder", "alarm", "question", "permission", "screenshot", "volume"],
   "uses": {
     "startup": "The desktop opens",
     "shutdown": "The desktop closes",
@@ -10,7 +10,10 @@
     "click": "A control is pressed; best left off by default",
     "device-in": "A device is plugged in and can be used",
     "device-out": "A device is gone",
-    "device-failed": "A device is plugged in and does not work"
+    "device-failed": "A device is plugged in and does not work",
+    "battery-low": "The battery will soon be empty",
+    "battery-critical": "The computer will switch off within minutes",
+    "charging": "The power cable is plugged in"
   },
   "events": [
     {"event": "desktop-open", "means": "The desktop opens after signing in", "windows": [".Default/WindowsLogon"], "linux": ["desktop-login"], "sound": "startup"},

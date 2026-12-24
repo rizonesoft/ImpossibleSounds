@@ -45,6 +45,9 @@ Get-ChildItem *.zip | ForEach-Object { "$($_.Name) $((Get-Content SHA256SUMS) -c
 | `device-in.wav` | `SOUND_DEVICE_IN` | A device is plugged in and can be used |
 | `device-out.wav` | `SOUND_DEVICE_OUT` | A device is gone |
 | `device-failed.wav` | `SOUND_DEVICE_FAILED` | A device is plugged in and does not work |
+| `battery-low.wav` | `SOUND_BATTERY_LOW` | The battery will soon be empty |
+| `battery-critical.wav` | `SOUND_BATTERY_CRITICAL` | The computer will switch off within minutes |
+| `charging.wav` | `SOUND_CHARGING` | The power cable is plugged in |
 <!-- /made:files -->
 
 A desktop has many more events than these. [The map of all events](events.md) says which of them gets which sound, and which stay silent.

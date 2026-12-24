@@ -13,6 +13,9 @@
 | `device-in` | -23 LUFS | 1.3 s |
 | `device-out` | -24 LUFS | 1.1 s |
 | `device-failed` | -22 LUFS | 1.25 s |
+| `battery-low` | -22 LUFS | 1.9 s |
+| `battery-critical` | -20 LUFS | 1.7 s |
+| `charging` | -23 LUFS | 1.8 s |
 
 The check reads this table, and a master may be half a LUFS away from it. The rest is the same for every sound:
 

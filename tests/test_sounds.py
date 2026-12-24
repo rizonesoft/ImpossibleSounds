@@ -35,6 +35,11 @@ class Sounds(unittest.TestCase):
             self.assertEqual(set(a_set["sounds"]), set(self.listed["events"]), a_set["id"])
         self.assertIn(self.listed["default"], [s["id"] for s in self.listed["sets"]])
 
+    def flip(self, path):
+        data = bytearray(path.read_bytes())
+        data[1000] ^= 1
+        path.write_bytes(data)
+
     def older(self, root):
         """The published sounds in a folder that are not the bytes of the release that brought them. `sha256sum -c tests/older.sha256` says the same."""
         lines = [line.split("  ") for line in (ROOT / "tests/older.sha256").read_text(encoding="utf-8").splitlines()]
@@ -42,21 +47,25 @@ class Sounds(unittest.TestCase):
 
     def test_a_published_sound_stays_as_it_is(self):
         """The manifest is renewed with every rebuild, so it cannot say this."""
-        self.assertEqual(self.older(ROOT), (36, []))
+        self.assertEqual(self.older(ROOT), (54, []))
 
     def test_a_changed_sound_and_its_old_picture_are_found(self):
         with tempfile.TemporaryDirectory() as place:
             root = Path(place) / "copy"
             shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns(".git", "build", "node_modules", "identity"))
+            path = root / "sounds/silk/masters/device-in.wav"
+            self.flip(path)
+            self.assertEqual(run(root, "source/verify.py", "--write").returncode, 0)
+            self.assertEqual(self.older(root), (54, ["sounds/silk/masters/device-in.wav"]))     # also a younger one
+            self.flip(path)
+            self.assertEqual(run(root, "source/verify.py", "--write").returncode, 0)
             path = root / "sounds/silk/masters/click.wav"
-            data = bytearray(path.read_bytes())
-            data[1000] ^= 1
-            path.write_bytes(data)
+            self.flip(path)
             done = run(root, "source/verify.py")
             self.assertEqual(done.returncode, 1)
             self.assertIn("sounds/silk/masters/click.wav differs from the manifest", done.stdout)
             self.assertEqual(run(root, "source/verify.py", "--write").returncode, 0)
-            self.assertEqual(self.older(root), (36, ["sounds/silk/masters/click.wav"]))     # also when the manifest has it as its own
+            self.assertEqual(self.older(root), (54, ["sounds/silk/masters/click.wav"]))     # also when the manifest has it as its own
             old = run(root, "tools/pictures.py")
             self.assertEqual((old.returncode, old.stderr.strip()), (1, "pictures that are not those of the sounds: silk click"))
 

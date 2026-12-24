@@ -30,13 +30,31 @@ TUNES += [("four-notes", "device-in", .09, 400, 1000, ((0, 70), (.13, 75))), ("f
           ("endless-rise", "device-failed", .09, 250, 470, ((0, 62), (.14, 62), (.28, 62))),
           ("four-notes", "device-failed", .09, 190, 270, ((.02, 58), (.17, 58), (.32, 58))),     # the lower key as well
           ("silk", "device-in", .09, 300, 600, ((0, 65), (.13, 72))), ("silk", "device-out", .09, 300, 600, ((0, 72), (.13, 65))),
-          ("silk", "device-failed", .09, 300, 600, ((0, 65), (.15, 65), (.30, 65)))]
+          ("silk", "device-failed", .09, 300, 600, ((0, 65), (.15, 65), (.30, 65))),
+          ("four-notes", "battery-low", .09, 400, 1000, ((0, 77), (0.27, 75), (0.6, 70))),
+          ("four-notes", "battery-critical", .09, 400, 1000, ((0, 77), (0.13, 75), (0.26, 70), (0.52, 77), (0.65, 75), (0.78, 70))),
+          ("four-notes", "charging", .09, 400, 1000, ((0, 70), (0.15, 77), (0.3, 82))),
+          ("endless-rise", "battery-low", .09, 250, 560, ((0, 69), (0.27, 66), (0.6, 62))),
+          ("endless-rise", "battery-critical", .09, 250, 560, ((0, 69), (0.13, 66), (0.26, 62), (0.52, 69), (0.65, 66), (0.78, 62))),
+          ("endless-rise", "charging", .09, 250, 560, ((0, 62), (0.12, 66), (0.24, 69), (0.36, 62))),
+          ("silk", "battery-low", .09, 300, 800, ((0, 72), (0.27, 69), (0.6, 65))),
+          ("silk", "battery-critical", .09, 300, 800, ((0, 72), (0.13, 69), (0.26, 65), (0.52, 72), (0.65, 69), (0.78, 65))),
+          ("silk", "charging", .09, 300, 800, ((0, 65), (0.15, 72), (0.3, 77)))]
 # When each stroke of a sound begins, and that it has no other.
 STROKES = {("four-notes", "notify"): (0, .185, .295), ("four-notes", "error"): (0, .235),
            ("endless-rise", "notify"): (0, .115, .235), ("endless-rise", "error"): (0, .20), ("silk", "notify"): (0, .15), ("silk", "error"): (0, .185),
            ("four-notes", "device-in"): (0, .13), ("four-notes", "device-out"): (0, .13), ("four-notes", "device-failed"): (0, .15, .30),
            ("endless-rise", "device-in"): (0, .12), ("endless-rise", "device-out"): (0, .12), ("endless-rise", "device-failed"): (0, .14, .28),
-           ("silk", "device-in"): (0, .13), ("silk", "device-out"): (0, .13), ("silk", "device-failed"): (0, .15, .30)}
+           ("silk", "device-in"): (0, .13), ("silk", "device-out"): (0, .13), ("silk", "device-failed"): (0, .15, .30),
+           ("four-notes", "battery-low"): (0, 0.27, 0.6),
+           ("four-notes", "battery-critical"): (0, 0.13, 0.26, 0.52, 0.65, 0.78),
+           ("four-notes", "charging"): (0, 0.15, 0.3),
+           ("endless-rise", "battery-low"): (0, 0.27, 0.6),
+           ("endless-rise", "battery-critical"): (0, 0.13, 0.26, 0.52, 0.65, 0.78),
+           ("endless-rise", "charging"): (0, 0.12, 0.24, 0.36),
+           ("silk", "battery-low"): (0, 0.27, 0.6),
+           ("silk", "battery-critical"): (0, 0.13, 0.26, 0.52, 0.65, 0.78),
+           ("silk", "charging"): (0, 0.15, 0.3)}
 db = lambda ratio: 20 * np.log10(ratio + 1e-9)
 
 
