@@ -455,6 +455,13 @@ class Strokes(Copy):
             lines = [line for line in self.named("four-notes", "device-failed", other) if "strokes at" in line]
             self.assertEqual([len(line.split("strokes at ")[1].split(" s,")[0].split(", ")) for line in lines], [count, count])
 
+    def test_a_stroke_at_the_wrong_time_is_named(self):
+        sound, _ = read(str(ROOT / "sounds/four-notes/masters/device-failed.wav"))
+        start = int(STROKES["four-notes", "device-failed"][2] * 48000) - 480
+        late = np.concatenate([sound[:, :start], sound[:, start - 2400:start], sound[:, start:]], axis=1)     # the third stroke 50 ms late
+        lines = [line for line in self.named("four-notes", "device-failed", late) if "strokes at" in line]
+        self.assertEqual([len(line.split("strokes at ")[1].split(" s,")[0].split(", ")) for line in lines], [3, 3])
+
     def test_one_sound_in_the_place_of_another_is_named(self):
         for old, new in (("device-in", "device-out"), ("device-out", "device-in"), ("device-in", "error"), ("notify", "device-in")):
             lines = self.named("endless-rise", new, read(str(ROOT / f"sounds/endless-rise/masters/{old}.wav"))[0])
@@ -473,7 +480,7 @@ class Strokes(Copy):
 
 class New(Copy):
     """The order in docs/making.md for a new event, with a sound that every set borrows."""
-    STEPS = (("tools/events.py", "--write"), ("source/impossible_sounds.py", "sounds", "chime"), ("source/verify.py", "--write"))
+    STEPS = (("tools/events.py", "--write"), ("source/impossible_sounds.py", "sounds", "door-chime"), ("source/verify.py", "--write"))
 
     def setUp(self):
         super().setUp()
@@ -483,16 +490,16 @@ class New(Copy):
 
     def begin(self, functions=True):
         listed, mapped = (json.loads((self.root / f).read_text()) for f in ("manifest.json", "events.json"))
-        listed["events"]["chime"] = "SOUND_CHIME"
-        mapped["uses"]["chime"] = "A clock strikes"
-        next(r for r in mapped["events"] if r.get("sound") == "notify")["sound"] = "chime"
+        listed["events"]["door-chime"] = "SOUND_DOOR_CHIME"
+        mapped["uses"]["door-chime"] = "A clock strikes"
+        next(r for r in mapped["events"] if r.get("sound") == "notify")["sound"] = "door-chime"
         self.manifest.write_text(json.dumps(listed))
         (self.root / "events.json").write_text(json.dumps(mapped))
         path = self.root / "docs/quality.md"
-        path.write_text(path.read_text().replace("| `click` |", "| `chime` | -36 LUFS | 0.16 s |\n| `click` |"))
+        path.write_text(path.read_text().replace("| `click` |", "| `door-chime` | -36 LUFS | 0.16 s |\n| `click` |"))
         for name in ("four", "rise", "silk") if functions else ():
             path = self.root / f"source/{name}.py"
-            path.write_text(path.read_text() + "\n\nchime = click\n")
+            path.write_text(path.read_text() + "\n\ndoor_chime = click\n")
 
     def go(self, *steps, before=""):
         return [(done.returncode, done.stdout + done.stderr) for done in (self.run_here(*step, before=before) for step in steps or self.STEPS)]
@@ -501,28 +508,28 @@ class New(Copy):
         old = {p: p.read_bytes() for p in (self.root / "sounds").rglob("*.wav")}
         self.begin()
         self.assertEqual([status for status, _ in self.go()], [0, 0, 0])
-        self.assertIn("| `chime.wav` | `SOUND_CHIME` | A clock strikes |", (self.root / "docs/use.md").read_text())
+        self.assertIn("| `door-chime.wav` | `SOUND_DOOR_CHIME` | A clock strikes |", (self.root / "docs/use.md").read_text())
         self.assertEqual(self.go(("source/verify.py",)), [(0, f"{len(old) + 6} sound files match\n")])
         self.assertEqual({p: p.read_bytes() for p in old}, old)
 
     def test_what_is_missing_is_named(self):
         self.begin(functions=False)
         status, said = self.go(self.STEPS[1])[0]
-        self.assertEqual((status, said), (1, "endless-rise has no sound for chime; silk has no sound for chime; four-notes has no sound for chime\n"))
+        self.assertEqual((status, said), (1, "endless-rise has no sound for door-chime; silk has no sound for door-chime; four-notes has no sound for door-chime\n"))
         self.go(self.STEPS[0])
         status, said = self.go(self.STEPS[2])[0]
         self.assertEqual((status, said.count(" is missing\n")), (1, 6))
         path = self.root / "docs/quality.md"
-        path.write_text(path.read_text().replace("| `chime` |", "| `chimes` |"))
-        self.assertIn("docs/quality.md has no row for chime", self.go(self.STEPS[1])[0][1])
+        path.write_text(path.read_text().replace("| `door-chime` |", "| `door-chimes` |"))
+        self.assertIn("docs/quality.md has no row for door-chime", self.go(self.STEPS[1])[0][1])
         self.assertEqual(self.go(("source/impossible_sounds.py", "sounds", "gong"))[0][0], 1)
 
     def test_an_event_without_a_use_or_with_another_name_is_refused(self):
         self.begin()
         page = (self.root / "docs/use.md").read_bytes()
         listed, mapped = json.loads(self.manifest.read_text()), json.loads((self.root / "events.json").read_text())
-        for change, what in ((lambda a, b: b["uses"].pop("chime"), "chime has no use"), (lambda a, b: b["uses"].update(gong="x"), "gong has a use and is not in manifest.json"),
-                             (lambda a, b: a["events"].update(chime="SOUND_BELL"), "chime is called SOUND_BELL in manifest.json, has to be SOUND_CHIME")):
+        for change, what in ((lambda a, b: b["uses"].pop("door-chime"), "door-chime has no use"), (lambda a, b: b["uses"].update(gong="x"), "gong has a use and is not in manifest.json"),
+                             (lambda a, b: a["events"].update({"door-chime": "SOUND_BELL"}), "door-chime is called SOUND_BELL in manifest.json, has to be SOUND_DOOR_CHIME")):
             a, b = json.loads(json.dumps([listed, mapped]))
             change(a, b)
             self.manifest.write_text(json.dumps(a))
@@ -532,19 +539,27 @@ class New(Copy):
             self.assertIn(what, said)
             self.assertEqual((self.root / "docs/use.md").read_bytes(), page)
 
+    def test_one_wrong_page_leaves_the_other_as_it_was(self):
+        self.begin()
+        page, use = self.root / "docs/events.md", self.root / "docs/use.md"
+        use.write_text(use.read_text().replace("<!-- made:files -->", ""))
+        old = page.read_bytes()
+        [(status, said)] = self.go(self.STEPS[0])
+        self.assertEqual((status, "docs/use.md has 0 places for files" in said, page.read_bytes()), (1, True, old), said)
+
     def test_every_step_may_end_in_the_middle(self):
         old = {p: p.read_bytes() for p in (self.root / "sounds").rglob("*.wav")}
         self.begin()
         listed = self.manifest.read_bytes()
         self.go(self.STEPS[0])
         between = "import impossible_sounds; sys.modules['impossible_sounds'].write_os = lambda *a: __import__('os')._exit(9)"
-        done = subprocess.run([sys.executable, "-c", f"import sys; sys.path.insert(0, 'source'); {between}; impossible_sounds.build(('sounds', 'silk', 'chime', -36.0, .16))"], cwd=self.root)
+        done = subprocess.run([sys.executable, "-c", f"import sys; sys.path.insert(0, 'source'); {between}; impossible_sounds.build(('sounds', 'silk', 'door-chime', -36.0, .16))"], cwd=self.root)
         self.assertEqual(done.returncode, 9)
-        self.assertTrue((self.root / "sounds/silk/masters/chime.wav").is_file())
+        self.assertTrue((self.root / "sounds/silk/masters/door-chime.wav").is_file())
         status, said = self.go(("source/verify.py",))[0]
         self.assertEqual(status, 1)
-        self.assertIn("sounds/silk/masters/chime.wav is not in the manifest", said)
-        self.assertIn("sounds/silk/os-format/chime.wav is missing", self.go(self.STEPS[2])[0][1])
+        self.assertIn("sounds/silk/masters/door-chime.wav is not in the manifest", said)
+        self.assertIn("sounds/silk/os-format/door-chime.wav is missing", self.go(self.STEPS[2])[0][1])
         self.assertEqual(self.go(self.STEPS[1])[0][0], 0)
         held = "import os; os.replace = lambda a, b: (_ for _ in ()).throw(PermissionError(13, 'The process cannot access the file', str(b)))"
         for fault, what in ((FULL.replace("\n", "\n"), "No space left on device"), (held, "cannot access the file")):
