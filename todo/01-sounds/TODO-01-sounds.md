@@ -229,6 +229,8 @@ A drive or a phone that is plugged in, taken out or not recognised. The six firs
 
 ## 6. Sounds for power: low, critical and charging
 
+> **Started:** 2026-12-24T08:19:36Z
+
 The battery is low, almost empty, or begins to charge. Low and critical have to be told apart without looking. The older sounds stay as they are, to the byte.
 
 **Decided 2026-12-24:** low sinks three slow steps and rests; critical sinks the same three twice, each time in less than half the time that low takes, and louder; charging climbs, and does not sink. So the three are told apart by their strokes and their way, as §5 has it, and critical says the same thing as low, only more urgently. Critical has the loudness -20, one LUFS above `error` and above every other sound but `startup`, because the computer switches off within minutes; it is played once and does not repeat, and the window beside it says the same (`docs/events.md`: never a sound as the only sign). In The endless rise each step is smaller than half an octave, or the ear takes it the other way.
