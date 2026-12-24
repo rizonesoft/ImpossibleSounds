@@ -745,14 +745,23 @@ class Heard(Copy):
         question, permission, shot, volume = map(get, ("question", "permission", "screenshot", "volume"))
         fade = lambda x, at: x * np.where(np.arange(x.shape[1]) < at * 48000, 1, np.exp(-np.maximum(np.arange(x.shape[1]) / 48000 - at, 0) / .03))
         cases = [("question", np.concatenate([question[:, 9600:19200], question[:, :9600], question[:, 19200:]], axis=1), "the question does not go up"), ("question", fade(question, .30), "the question does not wait"),
-                 ("question", question[:, :int(.30 * 48000)] * np.minimum(1, np.linspace(30, 0, int(.30 * 48000))), "the question does not wait"), ("question", get("device-in"), "the question does not go up"), ("permission", np.concatenate([permission[:, 16300:26000], permission[:, :16300]], axis=1), "permission is not"),
+                 ("question", question[:, :int(.30 * 48000)] * np.minimum(1, np.linspace(30, 0, int(.30 * 48000))), "the question does not wait"), ("question", get("device-in"), "the question does not go up"), ("permission", fade(np.concatenate([permission[:, 16300:26000], permission[:, :16300]], axis=1), .44), "permission is not"),
                  ("permission", get("device-failed"), "permission is not"), ("screenshot", shot[:, :4600], "the screenshot is not two"), ("screenshot", np.pad(shot, ((0, 0), (0, 9600))), "the screenshot is not two"),
                  ("screenshot", np.concatenate([volume[:, :4800] * .4, shot[:, 4800:]], axis=1), "the screenshot holds a note"), ("screenshot", fade(np.concatenate([volume[:, :4800], get("reminder")[:, :14400]], axis=1), .36), "the screenshot holds a note"), ("volume", get("reminder"), "the volume is not one stroke"),
                  ("volume", volume * 10 ** (10.2 / 20), "the volume is far"), ("volume", volume * 10 ** (-4.2 / 20), "the volume is far")]
         for event, sound, what in cases:
             self.put("silk", event, sound)
-            for quality in ("masters", "os-format"):
-                self.assertTrue([line for line in self.answers("silk", quality) if line.startswith(what)], (event, what, quality, self.answers("silk", quality)))
+            at = strokes(sound, 48000)
+            low, high = self.RANGE["silk"]
+            tunes = [t for t in check.TUNES if t[:2] != ("silk", event)]
+            wrong = tunes + [("silk", event, .09, low, high, tuple((a, note(sound, 48000, a, low, high, .09)) for a in at))] * any(t[:2] == ("silk", event) for t in check.TUNES)
+            for lists, times in ((check.TUNES, check.STROKES), (wrong, check.STROKES | {("silk", event): tuple(at)}), ([], {})):     # as they are, changed along with the sound, and empty
+                with mock.patch.object(check, "TUNES", lists), mock.patch.dict(check.STROKES, times, clear=True):
+                    if lists is wrong:     # the lists find nothing in it any more
+                        self.assertEqual([line for line in told(self.root / "sounds", "silk", event, (event,)) if "strokes" in line or "the note at" in line], [], (event, what))
+                    for quality in ("masters", "os-format"):
+                        said = self.answers("silk", quality)
+                        self.assertTrue([line for line in said if line.startswith(what)], (event, what, quality, said))
             self.back("silk")
 
     def alike(self, name, quality):
@@ -775,18 +784,22 @@ class Heard(Copy):
             self.assertEqual(self.alike("silk", quality), [("notify", "message")])
 
     def test_each_set_has_a_colour_of_its_own(self):
-        def colour(name, event):
+        def colour(name, event, quality="masters"):
             """The strength of each third of an octave from 100 Hz to 10 kHz, in dB of the whole."""
-            x, rate = read(str(self.root / f"sounds/{name}/masters/{event}.wav"))
+            x, rate = read(str(self.root / f"sounds/{name}/{quality}/{event}.wav"))
             size = max(x.shape[1], rate * 2)     # the whole sound, also behind its second second
             power, f = (np.abs(np.fft.rfft(x, size)) ** 2).sum(0), np.fft.rfftfreq(size, 1 / rate)
             edges = 100 * 2 ** (np.arange(21) / 3)
             return np.maximum(10 * np.log10(np.array([power[(f >= a) & (f < b)].sum() for a, b in zip(edges, edges[1:])]) / power.sum()), -60)
         def near():
-            return [(event, a, b) for event in json.loads((ROOT / "manifest.json").read_bytes())["events"] for a, b in itertools.combinations(self.RANGE, 2) if np.abs(colour(a, event) - colour(b, event)).mean() < 2]
+            events = json.loads((ROOT / "manifest.json").read_bytes())["events"]
+            return [(event, a, b, q) for event in events for a, b in itertools.combinations(self.RANGE, 2) for q in ("masters", "os-format") if np.abs(colour(a, event, q) - colour(b, event, q)).mean() < 2]
         self.assertEqual(near(), [])
         self.put("silk", "screenshot", read(str(ROOT / "sounds/endless-rise/masters/screenshot.wav"))[0])
-        self.assertEqual(near(), [("screenshot", "endless-rise", "silk")])
+        self.assertEqual(near(), [("screenshot", "endless-rise", "silk", q) for q in ("masters", "os-format")])
+        self.back("silk")
+        shutil.copy(ROOT / "sounds/four-notes/os-format/volume.wav", self.root / "sounds/silk/os-format/volume.wav")     # in the OS format alone
+        self.assertEqual(near(), [("volume", "four-notes", "silk", "os-format")])
         self.back("silk")
         x = read(str(ROOT / "sounds/silk/masters/startup.wav"))[0]
         before, hiss = colour("silk", "startup"), np.where(np.arange(x.shape[1]) < 2 * 48000, 0, np.random.default_rng(1).normal(0, .05, x.shape[1]))
