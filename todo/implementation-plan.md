@@ -27,7 +27,7 @@ Sections: 4 | Checklist items: 24
 
 ### Phase 2: More events
 
-Sections: 6 | Checklist items: 50
+Sections: 6 | Checklist items: 51
 
 | Status | Reference  | Deliverable                                                     | Needs | Items |
 | ------ | ---------- | --------------------------------------------------------------- | ----- | ----- |
@@ -36,7 +36,7 @@ Sections: 6 | Checklist items: 50
 | [ ]    | D01 T01 §6 | Sounds for power: low, critical and charging                    | none  | 8     |
 | [ ]    | D01 T01 §7 | Sounds for people and time: message, reminder and alarm         | none  | 8     |
 | [ ]    | D01 T01 §8 | Sounds for answers: question, permission, screenshot and volume | none  | 9     |
-| [ ]    | D01 T01 §9 | Page for every event                                            | none  | 6     |
+| [ ]    | D01 T01 §9 | Page for every event                                            | none  | 7     |
 
 ### Phase 3: Windows, Linux and Mac
 
@@ -58,4 +58,4 @@ Sections: 1 | Checklist items: 2
 
 Progress: 2/15 verified sections, 2 ready to run now.
 
-Checklist: 24/99 items completed (includes Commit items).
+Checklist: 24/100 items completed (includes Commit items).
