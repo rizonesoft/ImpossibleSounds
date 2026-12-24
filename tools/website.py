@@ -92,8 +92,9 @@ class Page:
     def key(self, a_set, event, kind):
         return f'<button class="{kind}" data-s="{a_set}" data-e="{event}" aria-pressed="false" aria-label="Play {escape(self.events[event]["name"])}, {escape(self.title[a_set])}">'
 
-    def picture(self, a_set, event):
-        name = "Startup, " if event == "startup" else ""
+    def picture(self, a_set, event, alone=False):
+        """The picture that plays the sound. One that stands alone, without the name of the sound beside it, says it."""
+        name = f'{escape(self.events[event]["name"])}, ' if alone else ""
         return f'{self.key(a_set, event, "pic")}<canvas></canvas><span>{PLAY}<i style="font-style:normal">{name}{self.long(a_set, event)}</i></span></button>'
 
     def row(self, a_set, event):
@@ -109,7 +110,7 @@ class Page:
     def card(self, a_set):
         six = list(self.groups[0]["events"])
         rows = "".join(f"<li>{self.row(a_set, event)}</li>" for event in six[1:])
-        return (f'<article class="set" id="{a_set}/{six[0]}" data-s="{a_set}">{self.picture(a_set, six[0])}{self.head(a_set, "h2")}<p>{escape(self.idea[a_set])}</p>{self.all_six(a_set)}'
+        return (f'<article class="set" id="{a_set}/{six[0]}" data-s="{a_set}">{self.picture(a_set, six[0], alone=True)}{self.head(a_set, "h2")}<p>{escape(self.idea[a_set])}</p>{self.all_six(a_set)}'
                 f'<ul class="more" aria-label="The other five sounds of {escape(self.title[a_set])}">{rows}</ul></article>')
 
     def compare(self, event, title=None):
@@ -203,7 +204,7 @@ def build(site):
     for a_set in page.title:
         name, others = page.title[a_set], [s["id"] for s in page.sets if s["id"] != a_set]
         site.page(f"sets/{a_set}/", f"{name}: {count} system sounds, free to use", f"Hear and download the {count} sounds of {name}, a set of Impossible Sounds: startup, messages, devices, battery, alarm and more. Free to use.",
-                  fill("set.html", id=a_set, head=page.head(a_set, "h1"), name=escape(name), idea=escape(page.idea[a_set]), picture=page.picture(a_set, "startup"), six=page.all_six(a_set), bar=bar, sounds=page.of_one(a_set), count=str(count), take=taking[a_set],
+                  fill("set.html", id=a_set, head=page.head(a_set, "h1"), name=escape(name), idea=escape(page.idea[a_set]), picture=page.picture(a_set, "startup", alone=True), six=page.all_six(a_set), bar=bar, sounds=page.of_one(a_set), count=str(count), take=taking[a_set],
                        others="".join(f'<li><a href="/sets/{other}/">{escape(page.title[other])}</a><span>{escape(page.idea[other])}</span></li>' for other in others)) + page.player(site, a_set), head=look)
 
 

@@ -94,6 +94,12 @@ class Pages(unittest.TestCase):
                 for words in (own["name"], own["use"], own["says"][a_set["id"]], f'href="/#{a_set["id"]}/{event}"', f'id="{event}"'):
                     self.assertIn(words, text, (a_set["id"], event))
 
+    def test_a_picture_says_the_name_of_its_sound_where_nothing_else_does(self):
+        for path, alone in (("index.html", 3), ("sets/silk/index.html", 1)):
+            text = self.files[path].decode()
+            self.assertEqual(text.count('<i style="font-style:normal">Startup, '), alone, path)
+            self.assertNotRegex(text, r'<i style="font-style:normal">(?!Startup, )[A-Z]', path)
+
     def test_a_tag_in_a_text_is_shown_and_not_taken_as_one(self):
         sly, real = "<b>x</b></script><script>alert(1)</script>", website.words
 
