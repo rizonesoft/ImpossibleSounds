@@ -154,7 +154,7 @@ class Page(unittest.TestCase):
         self.good["events"][3]["means"] = "Another meaning"
         self.put(self.good)
         self.assertEqual(self.look()[:3], (1, "changed", []))
-        self.assertEqual(self.look("--repair")[:3], (0, "changed", ["docs/events.md"]))
+        self.assertEqual(self.look("--repair")[:3], (0, "changed", ["docs/events.md", "docs/use.md"]))
         self.assertIn("| Another meaning |", self.page.read_text())
         self.assertEqual(self.look()[:3], (0, "in step", []))
 
