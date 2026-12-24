@@ -21,7 +21,7 @@ ASSIGNED = {
     "startup": "desktop-open", "shutdown": "desktop-close", "notify": "notification task-done mail update-ready window-calls",
     "error": "failure refused program-crashed network-failed sleep-failed", "recycle": "file-binned bin-emptied", "click": "control-pressed",
     "device-in": "device-connected", "device-out": "device-removed", "device-failed": "device-failed",
-    "battery-low": "battery-low", "battery-critical": "battery-critical", "charging": "charging",
+    "battery-low": "battery-low", "battery-critical": "battery-critical", "charging": "power-connected",
     "message": "message", "reminder": "reminder", "alarm": "alarm",
     "question": "question warning", "permission": "permission", "screenshot": "picture-taken", "volume": "volume-changed",
 }
@@ -60,6 +60,17 @@ class Map(unittest.TestCase):
         self.assertEqual({s: events.constant(s) for s in made}, made)
         self.assertEqual(events.constant("device-in"), "SOUND_DEVICE_IN")
 
+    def test_no_table_row_is_too_wide(self):
+        for page in [ROOT / "README.md", *(ROOT / "docs").glob("*.md")]:
+            self.assertEqual([line[:60] for line in page.read_text().splitlines() if line.startswith("|") and len(line) > 120], [], page.name)
+
+    def test_the_example_for_a_website_says_what_happened_and_plays_only_when_it_went_well(self):
+        code = (ROOT / "docs/use.md").read_text().split("<script>\n")[1].split("</script>")[0]
+        for ok, want in ((True, ["All 200 pictures are sent.", "played"]), (False, ["The pictures were not sent."])):
+            head = "const said = [], document = {getElementById: () => ({set textContent(t) { said.push(t); }, play() { said.push('played'); }})}, fetch = async () => ({ok: %s});\n" % json.dumps(ok)
+            done = subprocess.run(["node", "-e", head + code + "\nsend().then(() => console.log(JSON.stringify(said)));"], capture_output=True, text=True, check=True)
+            self.assertEqual(json.loads(done.stdout), want)
+
     def test_the_examples_name_events_that_are_there(self):
         page = (ROOT / "docs/events.md").read_text()
         rows = {r["event"]: r for r in self.mapped["events"]}
@@ -75,12 +86,52 @@ class Map(unittest.TestCase):
         self.assertEqual([("silent" in rows[e.split("`")[1]]) for _, e, r in wrong if r.strip() == "3"], [True])
 
 
+class Names(unittest.TestCase):
+    """tests/names/read.py with invented answers."""
+    KEYS = "HKEY_CURRENT_USER\\AppEvents\\Schemes\\Apps\\"
+
+    def setUp(self):
+        there = tempfile.TemporaryDirectory()
+        self.addCleanup(there.cleanup)
+        self.here = Path(there.name)
+        sys.path.insert(0, str(ROOT / "tests/names"))
+        self.addCleanup(sys.path.remove, str(ROOT / "tests/names"))
+        import read
+        self.read = read
+        lists = [(ROOT / "tests/names" / file).read_text().splitlines()[1:] for file, *_ in NAMES.values()]
+        self.registry = "".join(f"{self.KEYS}{n.replace('/', chr(92))}\r\n    (Default)    REG_SZ    x\r\n{self.KEYS}{n.replace('/', chr(92))}\\.Current\r\n" for n in lists[0]).replace("\r", "")
+        self.page = "<p>Version 0.2</p><p>1 Overview</p>" + "".join(f"<tr><td>{n}</td><td>x</td></tr>" for n in lists[1])
+
+    def go(self, registry, page):
+        for file, *_ in NAMES.values():
+            (self.here / file).write_text("old\n")
+        with mock.patch.object(self.read, "HERE", self.here), mock.patch.object(self.read, "run", lambda words: registry if "/s" in words else "CurrentBuild    REG_SZ    26300"), \
+                mock.patch.object(self.read, "fetch", lambda address: page), mock.patch("builtins.print"):
+            return self.read.main(), [(self.here / file).read_text().splitlines()[1:] for file, *_ in NAMES.values()]
+
+    def test_whole_answers_give_the_lists(self):
+        status, lists = self.go(self.registry, self.page)
+        self.assertEqual((status, [len(names) for names in lists]), (0, [72, 125]))
+        self.assertEqual(lists, [(ROOT / "tests/names" / file).read_text().splitlines()[1:] for file, *_ in NAMES.values()])
+
+    def test_a_broken_answer_writes_nothing(self):
+        half = len(self.page) // 2
+        for registry, page in ((self.registry, "<html>Version 0.2</html>"), ("", self.page), (self.registry, self.page[:half]), (self.registry, self.page[half:]), (self.registry[:2000], self.page),
+                               (self.registry, self.page.replace("Version 0.2", "")), (self.registry, self.page.replace("window-close", "&lt;b&gt;"))):
+            self.assertEqual(self.go(registry, page), (1, [[], []]))
+
+    def test_a_full_disk_leaves_the_old_list(self):
+        with mock.patch("os.fsync", side_effect=OSError(28, "No space left on device")), self.assertRaises(OSError):
+            self.go(self.registry, self.page)
+        self.assertEqual([p.read_text() for p in sorted(self.here.iterdir())], ["old\n", "old\n"])
+
+
 class Page(unittest.TestCase):
     def setUp(self):
         there = tempfile.TemporaryDirectory()
         self.addCleanup(there.cleanup)
         self.root = Path(there.name)
-        for name in ("tools", "source", "docs", "manifest.json", "family.json", "events.json"):
+        for name in ("tools", "source", "docs", "tests/names", "manifest.json", "family.json", "events.json"):
             (shutil.copytree if (ROOT / name).is_dir() else shutil.copy)(ROOT / name, self.root / name)
         family = json.loads((self.root / "family.json").read_text())
         family["rows"] = [r for r in family["rows"] if r["name"] == "events"]
@@ -117,7 +168,9 @@ class Page(unittest.TestCase):
             (lambda m: m["events"][0].update(sound="chime"), "desktop-open gets chime, which is neither"), (lambda m: m["events"][0].update(sound="notify"), "no event has the sound startup"),
             (lambda m: m["events"][1].update(event=first["event"]), "desktop-open is there twice"), (lambda m: m["events"][0].update(event="Desktop Open"), "'Desktop Open' is no key"), (lambda m: m["events"][0].pop("event"), "None is no key"),
             (lambda m: m["events"][1]["linux"].append("desktop-login"), "desktop-login of linux is there twice"), (lambda m: m["events"][0].pop("windows"), "desktop-open has no list for windows"),
-            (lambda m: m["planned"].append("notify"), "notify is in manifest.json and still planned"), (lambda m: m["planned"].append("alarm"), "alarm is planned twice"), (lambda m: m["planned"].append("gong"), "no event has the sound gong"),
+            (lambda m: m["events"][0].update(linux=[]), "desktop-login of linux has no event"), (lambda m: m["events"][0].update(linux=["desktop-logon"]), "desktop-logon is no name of linux"),
+            (lambda m: m["events"].append({"event": "nothing", "means": "Nothing", "windows": [], "linux": [], "silent": "Nobody has it."}), "nothing is an event that no other system"),
+            (lambda m: m["planned"].append("notify"), "notify is in manifest.json and still planned"), (lambda m: m["planned"].extend(["gong", "gong"]), "gong is planned twice"), (lambda m: m["planned"].append("gong"), "no event has the sound gong"),
             (lambda m: m["planned"].append("device_in"), "'device_in' is no name for a sound"), (lambda m: m.pop("planned"), "is not whole: KeyError"), (lambda m: m.update(events=[1]), "is not whole: AttributeError"),
         ]
         for change, what in cases:
@@ -133,8 +186,13 @@ class Page(unittest.TestCase):
         self.assertEqual(self.page.read_bytes(), old)
 
     def test_a_sound_that_is_made_is_no_longer_planned(self):
-        self.assertIn("| `alarm`, not made yet |", self.page.read_text())
         listed = json.loads((self.root / "manifest.json").read_text())
+        listed["events"].pop("alarm", None)     # as before §7, whatever is made by now
+        (self.root / "manifest.json").write_text(json.dumps(listed))
+        self.good["planned"] = [s for s in self.good["planned"] if s != "alarm"] + ["alarm"]
+        self.put(self.good)
+        self.look("--repair")
+        self.assertIn("| `alarm`, not made yet |", self.page.read_text())
         listed["events"]["alarm"] = "SOUND_ALARM"
         (self.root / "manifest.json").write_text(json.dumps(listed))
         self.assertIn("alarm is in manifest.json and still planned", self.look("--repair")[3])

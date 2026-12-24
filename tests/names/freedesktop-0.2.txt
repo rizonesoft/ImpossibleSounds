@@ -1,4 +1,4 @@
-# freedesktop sound naming specification 0.2, read 2026-12-24 from https://specifications.freedesktop.org/sound-naming-spec/latest/
+# freedesktop sound naming specification 0.2, read 2026-12-24 by tests/names/read.py: the first cell of each table row with two cells of https://specifications.freedesktop.org/sound-naming-spec/latest/
 network-connectivity-lost
 network-connectivity-error
 dialog-error

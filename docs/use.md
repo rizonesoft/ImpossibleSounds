@@ -28,7 +28,7 @@ Get-ChildItem *.zip | ForEach-Object { "$($_.Name) $((Get-Content SHA256SUMS) -c
 
 | Folder | Format | Take it for |
 | --- | --- | --- |
-| `masters` | 48 kHz, 24-bit, stereo | Films, websites, programs that play stereo, and as the source of any other format |
+| `masters` | 48 kHz, 24-bit, stereo | Films, websites, programs with stereo, and as the source of any other format |
 | `os-format` | 22,050 Hz, 16-bit, mono | Small programs and Impossible OS |
 
 ## Which name belongs to which event?
@@ -56,10 +56,12 @@ A desktop has many more events than these six. [The map of all events](events.md
 ```html
 <audio id="done" src="notify.wav" preload="auto"></audio>
 <button onclick="send()">Send 200 pictures</button>
+<p id="state" role="status"></p>
 <script>
   async function send() {
-    await fetch("/pictures", {method: "POST"});     // takes a while, and the visitor does something else
-    document.getElementById("done").play();
+    const answer = await fetch("/pictures", {method: "POST"});     // takes a while, and the visitor does something else
+    document.getElementById("state").textContent = answer.ok ? "All 200 pictures are sent." : "The pictures were not sent.";
+    if (answer.ok) document.getElementById("done").play();
   }
 </script>
 ```

@@ -369,14 +369,19 @@ export default async function ({browser, engine, address, say: tell, folder}) {
     }))),
     ...['/docs/', '/docs/use/'].map(from => part(`the map of the events from ${from}`, {viewport: {width: 390, height: 844}}, true, async page => {
       await page.goto(new URL(from, address).href);
-      await page.click('main a[href$="/docs/events/"]');
+      const link = page.locator('main a[href$="/docs/events/"]:not(nav a)');     // the links of the text, not the list beside it
+      if (await link.count() !== (from === '/docs/' ? 1 : 2)) say(`${from} has ${await link.count()} links to the map of the events`);
+      await link.first().click();
       await page.waitForURL('**/docs/events/');
-      const shown = await page.evaluate(() => [...document.querySelectorAll('main table')].map(t => [...t.tBodies[0].rows].map(r => [...r.cells].map(c => c.textContent.trim()))));
-      const want = map.events.map(e => ['sound' in e ? 'heard' : 'silent', e.event, 'sound' in e ? e.sound + (e.sound in listed.events ? '' : ', not made yet') : e.silent]);
-      const [heard, silent, names] = shown.slice(-3);
-      const got = [...heard.map(([key, , sound]) => ['heard', key, sound]), ...silent.map(([key, , why]) => ['silent', key, why])];
-      if (JSON.stringify(got) !== JSON.stringify([...want.filter(w => w[0] === 'heard'), ...want.filter(w => w[0] === 'silent')])) say('the map on the page is not the one of events.json');
-      if (names.map(r => r[0]).join() !== map.events.map(e => e.event).join()) say('the names of other systems do not have a row for each event');
+      const heard = map.events.filter(e => 'sound' in e), silent = map.events.filter(e => 'silent' in e);
+      const shown = await page.evaluate(() => {
+        const after = (title, tag) => { let at = [...document.querySelectorAll('h2')].find(h => h.textContent === title); while (at && at.tagName !== tag && !at.querySelector?.(tag)) at = at.nextElementSibling; return at?.tagName === tag ? at : at?.querySelector(tag); };
+        return [[...after('Which events have a sound?', 'TABLE').tBodies[0].rows].map(r => [...r.cells].map(c => c.textContent.trim()).join('|')),
+          ...['Which events are silent, and why?', 'What do other systems call these events?'].map(title => [...after(title, 'UL').children].map(l => l.textContent.trim()))];
+      });
+      const want = [heard.map(e => `${e.event}|${e.means}|${e.sound}${e.sound in listed.events ? '' : ', not made yet'}`), silent.map(e => `${e.event}: ${e.means}. ${e.silent}`)];
+      for (const [k, what] of ['events with a sound', 'silent events'].entries()) if (shown[k].join('\n') !== want[k].join('\n')) say(`the ${what} on the page are not those of events.json`);
+      if (shown[2].map(l => l.split(':')[0]).join() !== map.events.map(e => e.event).join()) say('the names of other systems do not have a line for each event');
     })),
     ...(engine !== 'chromium' ? [] : [part('the downloads', {}, true, async page => {
       const links = await page.evaluate(() => [...document.querySelectorAll('#take a[download]')].map(a => [a.getAttribute('href'), a.textContent + (a.closest('p')?.textContent ?? '')]));

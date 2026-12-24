@@ -1,4 +1,4 @@
-# Windows 11, build 26300, read 2026-12-24 with: reg query HKCU\AppEvents\Schemes\Apps /s (programs .Default, Explorer and sapisvr)
+# Windows 11, build 26300, read 2026-12-24 by tests/names/read.py: reg.exe query HKCU\AppEvents\Schemes\Apps /s /k /f *, the programs .Default, Explorer and sapisvr
 .Default/.Default
 .Default/AppGPFault
 .Default/CCSelect

@@ -32,9 +32,9 @@ This makes the sounds again in a new folder, compares every sample with the publ
 | [`source/four.py`](../source/four.py) | Four notes |
 | [`source/rise.py`](../source/rise.py) | The endless rise |
 | [`source/silk.py`](../source/silk.py) | Silk |
-| [`source/read_cloth.py`](../source/read_cloth.py) | Reads the folds of the wallpaper into [`source/silk_score.json`](../source/silk_score.json) |
+| [`source/read_cloth.py`](../source/read_cloth.py) | Reads the folds of the wallpaper into `silk_score.json` |
 | [`source/look.py`](../source/look.py) | Draws a sound, for looking at it |
-| [`source/verify.py`](../source/verify.py) | Every file is the one `manifest.json` names, in its place, and `manifest.json` has the events of [the guide](use.md); with `--remake` also the sound that its generator makes |
+| [`source/verify.py`](../source/verify.py) | Compares each file with `manifest.json`, or with its generator |
 | [`tools/release.py`](../tools/release.py) | The version, the archives of a release and its publication |
 | [`source/check.py`](../source/check.py) | A second look at the finished files, written apart from the generator |
 

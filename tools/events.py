@@ -4,7 +4,7 @@
     python3 tools/events.py            is the map whole, and does the page say what it says?
     python3 tools/events.py --write    write the tables
 
-An event is playable (its sound is in manifest.json), planned (its sound is being made) or silent (with the reason).
+Every name in tests/names/ stands in one row. An event is playable (its sound is in manifest.json), planned (its sound is being made) or silent (with the reason).
 A map that is not whole is never written into the page.
 """
 import argparse
@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "source"))
 import whole     # noqa: E402
 
+NAMES = {"windows": "windows-11.txt", "linux": "freedesktop-0.2.txt"}
 KEY = re.compile(r"[a-z]+(?:-[a-z]+)*")
 
 
@@ -53,21 +54,21 @@ def faults(root):
                 if name is None or name in seen[system]:
                     wrong.append(f"{key} has no list for {system}" if name is None else f"{name} of {system} is there twice")
                 seen[system].add(name)
+    for system, file in NAMES.items():
+        want = set((root / "tests/names" / file).read_text(encoding="utf-8").splitlines()[1:])
+        wrong += [f"{n} of {system} has no event" for n in sorted(want - seen[system])] + [f"{n} is no name of {system}" for n in sorted(seen[system] - want - {None})]
+    wrong += [f"{r.get('event')} is an event that no other system has a name for" for r in rows if not r.get("windows") and not r.get("linux")]
     wrong += [f"no event has the sound {s}" for s in sounds if s not in {r.get("sound") for r in rows}]
     return wrong, mapped, made
 
 
 def tables(mapped, made):
-    """{name: Markdown} of the tables of the page."""
-    code = lambda names: ", ".join(f"`{n.removeprefix('.Default/')}`" for n in names) or "none"
-    heard = [r for r in mapped["events"] if "sound" in r]
-    line = lambda *cells: "| " + " | ".join(cells) + " |"
+    """{name: Markdown} of the made parts of the page: a table where the rows are short, a list where they are long."""
+    called = lambda r: "; ".join(f"{name} " + ", ".join(f"`{n.removeprefix('.Default/')}`" for n in r[key]) for name, key in (("Windows", "windows"), ("Linux", "linux")) if r[key])
     return {
-        "heard": "\n".join([line("Event", "When", "Sound"), line("---", "---", "---"),
-                            *(line(f"`{r['event']}`", r["means"], f"`{r['sound']}`" + ("" if r["sound"] in made else ", not made yet")) for r in heard)]),
-        "silent": "\n".join([line("Event", "When", "Why it is silent"), line("---", "---", "---"),
-                             *(line(f"`{r['event']}`", r["means"], r["silent"]) for r in mapped["events"] if "silent" in r)]),
-        "names": "\n".join([line("Event", "Windows", "Linux"), line("---", "---", "---"), *(line(f"`{r['event']}`", code(r["windows"]), code(r["linux"])) for r in mapped["events"])]),
+        "heard": "\n".join(["| Event | When | Sound |", "| --- | --- | --- |", *(f"| `{r['event']}` | {r['means']} | `{r['sound']}`{'' if r['sound'] in made else ', not made yet'} |" for r in mapped["events"] if "sound" in r)]),
+        "silent": "\n".join(f"- `{r['event']}`: {r['means']}. {r['silent']}" for r in mapped["events"] if "silent" in r),
+        "names": "\n".join(f"- `{r['event']}`: {called(r)}" for r in mapped["events"]),
     }
 
 
