@@ -1,4 +1,5 @@
 """The themes for Linux and the script that puts them in. What the desktops play is proven in containers: tests/linux/prove.py."""
+import base64
 import hashlib
 import io
 import json
@@ -138,12 +139,13 @@ class Theme(unittest.TestCase):
 
 FAKE = {     # the settings of the desktops, each in a file of its own
     "gsettings": '''case "$1 $3" in
-"get theme-name") if [ "${GSETTINGS_BACKEND:-}" = memory ] || [ ! -f "$HOME/.gnome" ]; then echo "'Yaru'"; else cat "$HOME/.gnome"; fi ;;
+"get theme-name")     # what the person chose, what the administrator chose, or the default of the list that is asked
+    case $2 in org.gnome.desktop.sound) none="'Yaru'" ;; *) [ -s "$GSETTINGS_SCHEMA_DIR/gschemas.compiled" ] || exit 1; none="'nobody chose'" ;; esac
+    if [ -f "$HOME/.gnome" ]; then cat "$HOME/.gnome"; elif [ -f "$HOME/.admin" ]; then cat "$HOME/.admin"; else echo "$none"; fi ;;
 "get event-sounds") echo true ;;
 "set theme-name") [ ! -e "$HOME/.stuck" ] || exit 0; case $4 in "'"*) echo "$4" ;; *) echo "'$4'" ;; esac >"$HOME/.gnome" ;;
 "reset theme-name") rm -f "$HOME/.gnome" ;;
 *) exit 1 ;; esac''',
-    "dconf": 'cat "$HOME/.gnome" 2>/dev/null || true',
     "kwriteconfig6": '''f=$HOME/.config/kdeglobals; mkdir -p "$HOME/.config"; touch "$f"; grep -v "^Theme=\\|^\\[Sounds\\]" "$f" >"$f.new" || true
 [ "$7" = --delete ] || printf '[Sounds]\\nTheme=%s\\n' "$7" >>"$f.new"; mv "$f.new" "$f"''',
     "kreadconfig6": "echo true",
@@ -161,7 +163,7 @@ class Install(unittest.TestCase):
         self.home, self.tools = self.root / "home", self.root / "tools"
         self.home.mkdir()
         self.tools.mkdir()
-        for name in ("sh", "env", "cp", "mv", "rm", "rmdir", "mkdir", "mktemp", "dirname", "sed", "grep", "awk", "cat", "ls", "touch", "sha256sum", "sleep", "kill", "find", "sort", "tr", "flock"):
+        for name in ("sh", "env", "cp", "mv", "rm", "rmdir", "mkdir", "mktemp", "dirname", "sed", "grep", "awk", "cat", "ls", "touch", "sha256sum", "sleep", "kill", "find", "sort", "tr", "flock", "base64"):
             (self.tools / name).symlink_to(shutil.which(name))
         for name, script in FAKE.items():
             self.tool(name, script)
@@ -355,53 +357,54 @@ class Install(unittest.TestCase):
         self.run_it("--remove")
         self.assertEqual(self.chosen()[0], "'Yaru'")
 
-    def test_the_set_is_chosen_without_any_other_program(self):
-        """With gsettings alone, and where dconf fails: the set is chosen, and what played before plays again. A choice comes back as it was; where nobody had chosen, the theme that played is set, since nothing here can say more."""
-        for fault in ("none is there", "exit 1", 'echo "error: no bus" >&2; exit 2'):
+    def test_gnome_gets_back_exactly_what_it_had(self):
+        """With gsettings alone, and with a library of GNOME that answers or fails: a theme that was chosen, the default chosen by hand, one of the administrator, or nothing."""
+        library = """if [ -f "$HOME/.gnome" ]; then echo "GLib.Variant('s', 'x')"; else echo None; fi"""
+        for python in (None, "exit 1", library):
             for chosen in (None, "'Yaru'", "'Ocean one'"):
-                with self.subTest(fault, chosen=chosen):
-                    (self.tools / "dconf").unlink() if fault == "none is there" else self.tool("dconf", fault)
-                    if chosen:
-                        (self.home / ".gnome").write_text(chosen + "\n")
-                    before = self.tree()
-                    for s in ("silk", "four-notes"):
-                        self.assertIn(f"Chosen: {s}", self.run_it(s))
-                        self.whole(s)
-                    self.run_it("--remove")
-                    after = self.tree()
-                    if not chosen:
-                        self.assertEqual(after.pop(".gnome").strip(), b"'Yaru'")
-                    self.assertEqual(after, before)
-                    (self.home / ".gnome").unlink(missing_ok=True)
-                    self.tool("dconf", "exit 1")
+                for admin in (None, "'Office'"):
+                    with self.subTest(python=python, chosen=chosen, admin=admin):
+                        self.tool("python3", python) if python else (self.tools / "python3").unlink(missing_ok=True)
+                        for name, value in ((".gnome", chosen), (".admin", admin)):
+                            (self.home / name).unlink(missing_ok=True)
+                            if value:
+                                (self.home / name).write_text(value + "\n")
+                        before = self.tree()
+                        for s in ("silk", "four-notes"):
+                            self.assertIn(f"Chosen: {s}", self.run_it(s))
+                            self.whole(s)
+                        (self.tools / "python3").unlink(missing_ok=True)     # nobody has to know it any more on the way out
+                        self.run_it("--remove")
+                        after = self.tree()
+                        if admin and not chosen and python != library:     # gsettings does not say whose it is: the same theme plays
+                            self.assertEqual(after.pop(".gnome"), after[".admin"])
+                        self.assertEqual(after, before)
 
-    def test_what_was_written_down_comes_back_where_nobody_can_tell_any_more(self):
-        """Installed where dconf answers; another set and the way out where it does not."""
-        for chosen in (None, "'Yaru'", "'Ocean one'"):
+    @unittest.skipUnless(shutil.which("gsettings") and not subprocess.run(["gsettings", "get", "org.gnome.desktop.sound", "theme-name"], env=os.environ | {"GSETTINGS_BACKEND": "memory"}, capture_output=True).returncode, "no GNOME here; the containers have it")
+    def test_the_real_gsettings_knows_whether_somebody_chose(self):
+        """Its settings are in a file of this home, so that nobody's own are asked or changed."""
+        (self.tools / "gsettings").unlink()
+        (self.tools / "gsettings").symlink_to(shutil.which("gsettings"))
+        ours, at = 'export GSETTINGS_BACKEND=keyfile XDG_CONFIG_HOME="$HOME/set"', self.home / "set/glib-2.0/settings/keyfile"
+        ask = lambda *words: subprocess.run(["gsettings", *words], env=os.environ | {"GSETTINGS_BACKEND": "keyfile", "XDG_CONFIG_HOME": str(self.home / "set")}, capture_output=True, text=True, check=True).stdout.strip()
+        name, default = ("org.gnome.desktop.sound", "theme-name"), ask("get", "org.gnome.desktop.sound", "theme-name")
+        for chosen in (None, default, "'Ocean one'"):
             with self.subTest(chosen):
-                if chosen:
-                    (self.home / ".gnome").write_text(chosen + "\n")
-                before = self.tree()
-                self.run_it("silk")
-                (self.tools / "dconf").rename(self.tools / "away")
-                self.run_it("four-notes")
-                self.whole("four-notes")
-                self.assertIn("what was chosen before is chosen again", self.run_it("--remove"))
-                (self.tools / "away").rename(self.tools / "dconf")
-                self.assertEqual(self.tree(), before)
+                ask("set", *name, chosen) if chosen else None
+                had = at.read_text() if at.exists() else ""
+                self.assertIn("Chosen: silk", self.run_it("silk", before=ours))
+                self.assertEqual(ask("get", *name), "'impossible-silk'")
+                self.run_it("--remove", before=ours)
+                self.assertEqual((at.read_text().strip() if chosen else "theme-name" in at.read_text(), ask("get", *name)), (had.strip() if chosen else False, chosen or default))
+                ask("reset", *name)
 
-    def test_the_library_of_gnome_is_asked_first(self):
-        """It knows every store of settings; dconf only its own."""
-        self.tool("python3", 'if [ -f "$HOME/.gnome" ]; then echo yes; else echo no; fi')
-        self.tool("dconf", "exit 1")
-        for chosen in (None, "'Yaru'"):
-            if chosen:
-                (self.home / ".gnome").write_text(chosen + "\n")
-            before = self.tree()
-            self.assertIn("Chosen: silk", self.run_it("silk"))
-            self.whole()
-            self.run_it("--remove")
-            self.assertEqual(self.tree(), before)
+    @unittest.skipUnless(shutil.which("glib-compile-schemas"), "the program that makes the list is not here")
+    def test_the_list_in_the_script_is_the_one_beside_it(self):
+        with tempfile.TemporaryDirectory() as place:
+            shutil.copy(ROOT / "install/asked.gschema.xml", place)
+            subprocess.run(["glib-compile-schemas", "--strict", place], check=True, capture_output=True)
+            made = base64.b64encode((Path(place) / "gschemas.compiled").read_bytes()).decode()
+        self.assertIn(f"echo {made} | base64 -d", (ROOT / "install/linux.sh").read_text())
 
     def test_a_path_that_is_not_absolute_does_not_count(self):
         for word in ("silk", "--remove"):

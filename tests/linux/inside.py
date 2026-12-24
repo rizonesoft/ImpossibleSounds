@@ -227,27 +227,28 @@ def main():
         do("remove")
         need(settings() == asked, f"the settings of GNOME were {asked}, and are {settings()}")
         default = run("gsettings", "get", SCHEMA, "theme-name").stdout.strip()
-        with tempfile.TemporaryDirectory() as place:     # the default, chosen by hand, asked of the library of GNOME alone, of dconf alone, and with neither
-            for how, faulty in (("library", ["dconf"]), ("dconf", ["python3"]), ("neither", ["dconf", "python3"])):
-                (Path(place) / how).mkdir()
-                for other in faulty:
-                    (Path(place) / how / other).write_text("#!/bin/sh\nexit 1\n")
-                    (Path(place) / how / other).chmod(0o755)
-                path = f"{place}/{how}:{os.environ['PATH']}"
-                run("gsettings", "set", SCHEMA, "theme-name", default, check=True)
-                time.sleep(1)
-                chosen, usual = settings(), os.environ["PATH"]
-                need("theme-name" in chosen[0], "the default is not in the store of GNOME")
-                os.environ["PATH"] = path
-                need("Chosen: " in do("install"), f"{how}: nothing was chosen")
-                os.environ["PATH"] = usual
-                need("'impossible-" in settings()[1], f"{how}: GNOME has {settings()[1]}")
-                os.environ["PATH"] = path
-                do("remove")
-                os.environ["PATH"] = usual
-                need(settings() == chosen, f"{how}: the settings of GNOME were {chosen}, and are {settings()}")
-                run("gsettings", "reset", SCHEMA, "theme-name", check=True)
-                time.sleep(1)
+        with tempfile.TemporaryDirectory() as place:     # nothing chosen, or the default chosen by hand; with all programs, and with gsettings alone
+            usual = os.environ["PATH"]
+            for name in ("dconf", "python3"):
+                (Path(place) / name).write_text("#!/bin/sh\nexit 1\n")
+                (Path(place) / name).chmod(0o755)
+            for how, path in (("all programs", usual), ("gsettings alone", f"{place}:{usual}")):
+                for by_hand in (False, True):
+                    if by_hand:
+                        run("gsettings", "set", SCHEMA, "theme-name", default, check=True)
+                        time.sleep(1)
+                    chosen = settings()
+                    need(("theme-name" in chosen[0]) == by_hand, f"{how}: the store of GNOME has {chosen[0]}")
+                    os.environ["PATH"] = path
+                    need("Chosen: " in do("install"), f"{how}: nothing was chosen")
+                    os.environ["PATH"] = usual
+                    need("'impossible-" in settings()[1], f"{how}: GNOME has {settings()[1]}")
+                    os.environ["PATH"] = path
+                    do("remove")
+                    os.environ["PATH"] = usual
+                    need(settings() == chosen, f"{how}: the settings of GNOME were {chosen}, and are {settings()}")
+                    run("gsettings", "reset", SCHEMA, "theme-name", check=True)
+                    time.sleep(1)
             need(settings() == asked, "the test has left a setting")
     after = tree()
     need(after == before, f"files differ after the removal: {sorted(k for k in before.keys() | after.keys() if before.get(k, 0) != after.get(k, 0))[:9]}")

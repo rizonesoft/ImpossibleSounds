@@ -32,13 +32,15 @@ gs() { gsettings "$@" 9<&-; }
 has_gnome() { command -v gsettings >/dev/null && gs get $gnome theme-name >/dev/null 2>&1; }
 kde() { command -v "k${1}config6" || command -v "k${1}config5"; }
 has_kde() { kde write >/dev/null; }
-nobody_chose() {     # does something here know for sure that the store has no theme of GNOME? The value does not say it: the default can also be chosen
-    case $(python3 -c 'from gi.repository import Gio
-if "Memory" in type(Gio.SettingsBackend.get_default()).__name__: raise SystemExit(1)     # a library that does not see the store
-print("no" if Gio.Settings.new("org.gnome.desktop.sound").get_user_value("theme-name") is None else "yes")' 2>/dev/null 9<&-) in yes) return 1 ;; no) return 0 ;; esac
-    command -v dconf >/dev/null && [ "${GSETTINGS_BACKEND:-dconf}" = dconf ] && now=$(dconf read /org/gnome/desktop/sound/theme-name 2>/dev/null 9<&-) && [ -z "$now" ]
+nobody_chose() {     # has the store of GNOME no theme of this person? The value does not say it: the default can also be chosen
+    # So gsettings looks at the same place through a list of settings of our own, in which the default is "nobody chose". When that comes back, nothing is there. install/asked.gschema.xml is the list, made by glib-compile-schemas.
+    mkdir -p "$work/new/asked" && echo R1ZhcmlhbnQAAAAAAAAAABgAAABYAAAAAAAAKAIAAAAAAAAAAQAAAJ7gGioBAAAAWAAAABwASAB0AAAA0AAAAAUVAAD/////GQEAAAAATAAcAQAAIAEAAGNvLmltcG9zc2libGVvcy5zb3VuZHMuYXNrZWQAAAAoAwAAAAAAAAAAAAAAAQAAAMB9fgv/////0AAAAAUAdgDYAAAA9AAAAAUVAAD/////9AAAAAAATAD0AAAA+AAAAIa4j0gBAAAA+AAAAAoAdgAIAQAAGQEAAC5wYXRoAAAAL29yZy9nbm9tZS9kZXNrdG9wL3NvdW5kLwAAcwIAAAB0aGVtZS1uYW1lAAAAAAAAbm9ib2R5IGNob3NlAAAocykAAAAAAAAA | base64 -d >"$work/new/asked/gschemas.compiled"
+    [ "$(GSETTINGS_SCHEMA_DIR=$work/new/asked gs get co.impossibleos.sounds.asked theme-name 2>/dev/null)" != "'nobody chose'" ] || return 0
+    # a theme is there, and only the library of GNOME can say that it is the administrator's and not the person's
+    [ "$(python3 -c 'from gi.repository import Gio
+if "Memory" not in type(Gio.SettingsBackend.get_default()).__name__: print(Gio.Settings.new("org.gnome.desktop.sound").get_user_value("theme-name"))' 2>/dev/null 9<&-)" = None ]
 }
-# get_: the theme that is set now, which says whether it is ours. was_: what has to come back one day. Where nothing knows it for sure, the theme that plays now is written down and set again, so that the person hears what they heard.
+# get_: the theme that is set now, which says whether it is ours. was_: what has to come back one day.
 get_gnome() { echo "set $(gs get $gnome theme-name)"; }
 was_gnome() { if nobody_chose; then echo default; else get_gnome; fi; }
 was_kde() { get_kde; }
