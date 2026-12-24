@@ -97,7 +97,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       const seen = () => page.evaluate(() => [...document.querySelectorAll('details.group')].map(d => `${d.id} ${d.open ? 'open' : 'closed'}: ${[...new Set([...d.querySelectorAll('[data-e]')].map(b => b.dataset.e))]}`).join('; '));
       if (await seen() !== GROUPS.map(([g, es]) => `${g} closed: ${es}`).join('; ')) say(`the groups of the page: ${await seen()}`);
       for (const [[g, es], how] of GROUPS.map((x, i) => [x, ['click', 'Enter', 'Space', 'click'][i]])) {
-        const line = page.locator(`#${g} > summary`), press = () => how === 'click' ? line.click() : line.press(how), inside = `${g} [data-e=${es[0]}]`;
+        const line = page.locator(`#${g} > summary`), press = () => how === 'click' ? line.click() : line.press(how), inside = `${g} [data-e=${es.at(-1) === 'volume' ? 'question' : es.at(-1)}]`;
         const reach = () => page.evaluate(at => { const b = document.querySelector('#' + at), was = document.activeElement; b.focus(); const got = document.activeElement === b; was.focus(); return got; }, inside);
         for (const name of es.map(e => WORDS[e].name)) if (!(await line.textContent()).includes(name)) say(`the line of ${g} does not name ${name}`);
         if (await reach()) say(`the keyboard reaches into ${g} while it is closed`);
