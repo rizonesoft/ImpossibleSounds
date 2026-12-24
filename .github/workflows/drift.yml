@@ -109,21 +109,31 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
+    outputs:
+      landed: ${{ steps.land.outputs.landed }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.propose.outputs.commit }}
           fetch-depth: 0
-      # Never forced: when main went on meanwhile, the next look in six hours repairs the newer one.
-      - env:
+      # Never forced: when main went on meanwhile, the next look in six hours repairs the newer one. Any other refusal is a fault.
+      - id: land
+        env:
           COMMIT: ${{ needs.propose.outputs.commit }}
         run: |
-          git push origin "$COMMIT:refs/heads/main"
-          git push origin --delete drift-repair || echo "the branch drift-repair stays until the next repair writes over it"
+          if git push origin "$COMMIT:refs/heads/main"; then
+            echo "landed=yes" >> "$GITHUB_OUTPUT"
+            git push origin --delete drift-repair || echo "the branch drift-repair stays until the next repair writes over it"
+          else
+            git fetch --quiet origin main
+            test "$(git rev-parse FETCH_HEAD)" != "$(git rev-parse "$COMMIT^")"
+            echo "landed=no" >> "$GITHUB_OUTPUT"
+            echo "::notice::main went on while the repair was tested, so it is not put there; the next look repairs the newer one"
+          fi
 
   site:
     needs: [look, propose, tests, land]
-    if: ${{ !failure() && !cancelled() && needs.tests.result == 'success' }}
+    if: ${{ !failure() && !cancelled() && needs.tests.result == 'success' && needs.land.outputs.landed != 'no' }}
     permissions:
       contents: read
       pages: write
