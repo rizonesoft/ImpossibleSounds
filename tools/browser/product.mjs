@@ -124,7 +124,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
         if (!between) { await page.waitForFunction(() => heard.played.length === 1 && heard.on); await (end ? page.click(end) : page.keyboard.press('Escape')); }
         else await page.evaluate(end => new Promise(done => {     // the pause is short, so the page itself presses the moment it begins
           const look = () => { if (heard.played.length !== 1 || heard.on || document.querySelector('[aria-pressed=true]')) return setTimeout(look, 5); if (end) document.querySelector(end).click(); else document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); done(); }; look(); }), end);
-        await page.waitForTimeout(1400);
+        await page.waitForTimeout(1400); await quiet(page);     // on a busy computer the clock of the sound runs late
         const got = await page.evaluate(() => `${heard.played.length} ${heard.on} ${document.getElementById('now').textContent}`);
         if (got !== '1 0 Stopped.') say(`${what} ${when} does not end it: ${got}`);
       }
