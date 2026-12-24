@@ -332,7 +332,7 @@
             "bits": 24,
             "channels": 2,
             "bytes": 374444,
-            "sha256": "40a0920a562c0defd25a71fbdf61b27419205c0b0bb9eb8595afa8b4733bc84c"
+            "sha256": "2059287fc407293a04bb2444ad502756e6aaa09e7c626882ebbee7ad2b719435"
           },
           "os": {
             "path": "sounds/endless-rise/os-format/device-in.wav",
@@ -341,7 +341,7 @@
             "bits": 16,
             "channels": 1,
             "bytes": 57374,
-            "sha256": "6a16006f8dcf87bdaada0e35af458eb443cf34a0a0975b4ccd9f84e653871b46"
+            "sha256": "c72813d1d6207f93e70a3d7792c96445558736e39dc27829ceaea19590fd35d7"
           }
         },
         "device-out": {
@@ -352,7 +352,7 @@
             "bits": 24,
             "channels": 2,
             "bytes": 316844,
-            "sha256": "b9b9bb2e56ca1072e30f6bb2eacf984b385f97200ed4a7252413e693a256eee9"
+            "sha256": "58faf80556ef9aad954ed15ff95cfd237f95ba234763c9e2c4870523a3c7559a"
           },
           "os": {
             "path": "sounds/endless-rise/os-format/device-out.wav",
@@ -361,7 +361,7 @@
             "bits": 16,
             "channels": 1,
             "bytes": 48554,
-            "sha256": "1135e340a22041ed32e8edd8808d49677bd20bf4856e60736650a7c66ad12682"
+            "sha256": "151686e760e17891c98c0aeecec907d089c06f76c5735e481a4c89dae6ef19eb"
           }
         },
         "device-failed": {

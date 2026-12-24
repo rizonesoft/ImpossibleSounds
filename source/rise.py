@@ -165,17 +165,18 @@ def recycle():
 
 
 def device_in():
-    """One step of the staircase, a fifth up, and the glass rings on."""
+    """One step of the staircase up, D to F sharp, and the glass rings on. A note sounds in every octave here, so the ear takes the
+    shorter way round: a step has to be smaller than half an octave, or it is heard the other way."""
     rng = np.random.default_rng(107); m = Mix(2.0); at = [0, .12]
     m.add(tapped(2, rng, vel=.75, tau=.17, place=-.3, sec=1.4), at[0])
-    m.add(tapped(9, rng, vel=1.0, tau=.42, place=.3, sec=1.8), at[1])
+    m.add(tapped(6, rng, vel=1.0, tau=.42, place=.3, sec=1.8), at[1])
     return reverb(m.b, SHORT, -12), dict(at=at)
 
 
 def device_out():
     """The same step down, and a cloth on the glass."""
     rng = np.random.default_rng(108); m = Mix(2.0); at = [0, .12]
-    m.add(tapped(9, rng, vel=.95, tau=.17, dark=.8, place=.3, sec=1.4), at[0])
+    m.add(tapped(6, rng, vel=.95, tau=.17, dark=.8, place=.3, sec=1.4), at[0])
     m.add(tapped(2, rng, vel=.80, tau=.28, dark=2.0, place=-.3, sec=1.6), at[1])
     return reverb(m.b, SHORT, -12), dict(at=at)
 

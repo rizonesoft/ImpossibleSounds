@@ -432,6 +432,20 @@ class Strokes(Copy):
             shapes = {e: (len(STROKES[name, e]), tuple(n for s, k, *_, notes in TUNES if (s, k) == (name, e) for _, n in notes)) for e in ("device-in", "device-out", "device-failed", "notify", "error")}
             self.assertEqual(len(set(shapes.values())), 5, shapes)
 
+    def test_each_step_goes_where_its_sound_says(self):
+        """In The endless rise a note sounds in every octave, and the ear takes the shorter way: only a step below half an octave is heard as it is meant."""
+        ways = {"device-in": 1, "device-out": -1, "battery-low": -1, "battery-critical": -1, "charging": 1}
+        for name, event, *_, notes in TUNES:
+            way = ways.get(event)
+            for (_, a), (_, b) in zip(notes, notes[1:]) if way else ():
+                if name != "endless-rise":
+                    step = b - a if event != "battery-critical" or (b - a) * way > 0 else way     # its second half begins at the top again
+                else:
+                    step = (b - a + 6) % 12 - 6
+                    self.assertNotEqual(abs(step), 6)
+                    step = way if event == "battery-critical" and (a, b) == (notes[2][1], notes[3][1]) else step
+                self.assertGreater(step * way, 0, (name, event, a, b))
+
     def test_a_stroke_that_is_missing_or_too_many_is_named(self):
         sound, _ = read(str(ROOT / "sounds/four-notes/masters/device-failed.wav"))
         two, four = sound.copy(), np.pad(sound, ((0, 0), (0, 9600)))
