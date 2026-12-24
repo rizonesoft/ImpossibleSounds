@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""The map of the events of a desktop: events.json, and the tables of docs/events.md that are made from it.
+
+    python3 tools/events.py            is the map whole, and does the page say what it says?
+    python3 tools/events.py --write    write the tables
+
+An event is playable (its sound is in manifest.json), planned (its sound is being made) or silent (with the reason).
+A map that is not whole is never written into the page.
+"""
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "source"))
+import whole     # noqa: E402
+
+KEY = re.compile(r"[a-z]+(?:-[a-z]+)*")
+
+
+def constant(sound):
+    """The name of a sound in Impossible OS."""
+    return "SOUND_" + sound.upper().replace("-", "_")
+
+
+def faults(root):
+    """(what is wrong with the map, the map, the sounds that exist)"""
+    mapped, listed = (json.loads((root / f).read_bytes()) for f in ("events.json", "manifest.json"))
+    made, planned, rows = listed["events"], mapped["planned"], mapped["events"]
+    wrong = [f"{s} is in manifest.json and still planned" for s in planned if s in made]
+    wrong += [f"{s} is planned twice" for s in sorted({s for s in planned if planned.count(s) > 1})]
+    wrong += [f"{s} is {name} in manifest.json, and not {constant(s)}" for s, name in made.items() if name != constant(s)]
+    sounds = [*made, *(s for s in planned if s not in made)]
+    wrong += [f"{s!r} is no name for a sound" for s in planned if not KEY.fullmatch(s)]
+    seen = {"event": set(), "windows": set(), "linux": set()}
+    for row in rows:
+        key, says = row.get("event"), lambda word: isinstance(row.get(word), str) and row[word].strip() == row[word] != "" and not set("|\n") & set(row[word])
+        if not isinstance(key, str) or not KEY.fullmatch(key):
+            wrong.append(f"{key!r} is no key for an event")
+        elif key in seen["event"]:
+            wrong.append(f"{key} is there twice")
+        seen["event"].add(key)
+        if not says("means"):
+            wrong.append(f"{key} does not say what it means")
+        if ("sound" in row) == ("silent" in row) or not (says("sound") or says("silent")):
+            wrong.append(f"{key} needs a sound or the reason why it is silent, and not both")
+        elif "sound" in row and row["sound"] not in sounds:
+            wrong.append(f"{key} gets {row['sound']}, which is neither in manifest.json nor planned")
+        for system in ("windows", "linux"):
+            for name in row.get(system, [None]):
+                if name is None or name in seen[system]:
+                    wrong.append(f"{key} has no list for {system}" if name is None else f"{name} of {system} is there twice")
+                seen[system].add(name)
+    wrong += [f"no event has the sound {s}" for s in sounds if s not in {r.get("sound") for r in rows}]
+    return wrong, mapped, made
+
+
+def tables(mapped, made):
+    """{name: Markdown} of the tables of the page."""
+    code = lambda names: ", ".join(f"`{n.removeprefix('.Default/')}`" for n in names) or "none"
+    heard = [r for r in mapped["events"] if "sound" in r]
+    line = lambda *cells: "| " + " | ".join(cells) + " |"
+    return {
+        "heard": "\n".join([line("Event", "When", "Sound"), line("---", "---", "---"),
+                            *(line(f"`{r['event']}`", r["means"], f"`{r['sound']}`" + ("" if r["sound"] in made else ", not made yet")) for r in heard)]),
+        "silent": "\n".join([line("Event", "When", "Why it is silent"), line("---", "---", "---"),
+                             *(line(f"`{r['event']}`", r["means"], r["silent"]) for r in mapped["events"] if "silent" in r)]),
+        "names": "\n".join([line("Event", "Windows", "Linux"), line("---", "---", "---"), *(line(f"`{r['event']}`", code(r["windows"]), code(r["linux"])) for r in mapped["events"])]),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, allow_abbrev=False)
+    parser.add_argument("--write", action="store_true")
+    write, page = parser.parse_args().write, ROOT / "docs/events.md"
+    try:
+        wrong, mapped, made = faults(ROOT)
+        old = new = page.read_text(encoding="utf-8")
+        for name, table in ({} if wrong else tables(mapped, made)).items():
+            new, places = re.subn(rf"(<!-- made:{name} -->\n).*?(<!-- /made:{name} -->)", lambda m: m[1] + table + "\n" + m[2], new, flags=re.S)
+            if places != 1:
+                wrong.append(f"docs/events.md has {places} places for {name}")
+        if not wrong and new != old:
+            if write:
+                whole.write(page, new)
+            else:
+                wrong = ["docs/events.md is out of date: python3 tools/events.py --write"]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        wrong = [f"events.json, manifest.json or docs/events.md is not whole: {type(error).__name__} {error}"]
+    print("\n".join(wrong) or f"{len(mapped['events'])} events, {sum('sound' in r for r in mapped['events'])} with a sound")
+    return int(bool(wrong))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

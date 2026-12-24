@@ -15,7 +15,7 @@ const listen = short => {
   BaseAudioContext.prototype.decodeAudioData = async function (bytes) { const path = from.get(bytes), sound = await decodeAudioData.call(this, bytes); from.set(sound, path); return sound; };
   AudioBufferSourceNode.prototype.start = function (at) { heard.starts++; heard.played.push(from.get(this.buffer)); start.call(this, at); if (short) this.stop(at + .06); };
   BaseAudioContext.prototype.createGain = function () { const made = createGain.call(this); heard.gains.push(made); return made; };
-  addEventListener('DOMContentLoaded', () => new MutationObserver(() => heard.said.push(document.getElementById('now').textContent)).observe(document.getElementById('now'), {childList: true}));
+  addEventListener('DOMContentLoaded', () => { const now = document.getElementById('now'); if (now) new MutationObserver(() => heard.said.push(now.textContent)).observe(now, {childList: true}); });     // the guides have no player
 };
 
 /* {name: content} of a ZIP, read from its directory as every program reads it. */
@@ -33,7 +33,7 @@ function unzip(bytes) {
 export default async function ({browser, engine, address, say: tell, folder}) {
   const say = text => tell(`${engine}: ${text}`), read = path => readFileSync(join(folder, path));
   const listed = JSON.parse(read('manifest.json')), TITLE = Object.fromEntries(listed.sets.map(s => [s.id, s.title])), many = listed.sets.length, events = Object.keys(listed.events).length;
-  const release = JSON.parse(readFileSync(new URL('../../release.json', import.meta.url)));     // {} before the first one
+  const [release, map] = ['release', 'events'].map(name => JSON.parse(readFileSync(new URL(`../../${name}.json`, import.meta.url))));     // {} before the first one
   const place = (s, e, q = 'master') => listed.sets.find(a => a.id === s).sounds[e][q].path;
   // Each part has a page of its own, two at a time, and one that hangs names itself.
   const part = (name, options, short, work) => async () => {
@@ -367,6 +367,17 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       const [own, above] = await page.evaluate(() => ['#release', '#take .take'].map(s => { const {left, right} = document.querySelector(s).getBoundingClientRect(); return [left, right]; }));
       if (own.join() !== above.join()) say(`the sentence of the release goes from ${own.join(' to ')}, and the ZIPs from ${above.join(' to ')}`);
     }))),
+    ...['/docs/', '/docs/use/'].map(from => part(`the map of the events from ${from}`, {viewport: {width: 390, height: 844}}, true, async page => {
+      await page.goto(new URL(from, address).href);
+      await page.click('main a[href$="/docs/events/"]');
+      await page.waitForURL('**/docs/events/');
+      const shown = await page.evaluate(() => [...document.querySelectorAll('main table')].map(t => [...t.tBodies[0].rows].map(r => [...r.cells].map(c => c.textContent.trim()))));
+      const want = map.events.map(e => ['sound' in e ? 'heard' : 'silent', e.event, 'sound' in e ? e.sound + (e.sound in listed.events ? '' : ', not made yet') : e.silent]);
+      const [heard, silent, names] = shown.slice(-3);
+      const got = [...heard.map(([key, , sound]) => ['heard', key, sound]), ...silent.map(([key, , why]) => ['silent', key, why])];
+      if (JSON.stringify(got) !== JSON.stringify([...want.filter(w => w[0] === 'heard'), ...want.filter(w => w[0] === 'silent')])) say('the map on the page is not the one of events.json');
+      if (names.map(r => r[0]).join() !== map.events.map(e => e.event).join()) say('the names of other systems do not have a row for each event');
+    })),
     ...(engine !== 'chromium' ? [] : [part('the downloads', {}, true, async page => {
       const links = await page.evaluate(() => [...document.querySelectorAll('#take a[download]')].map(a => [a.getAttribute('href'), a.textContent + (a.closest('p')?.textContent ?? '')]));
       const offered = [...listed.sets.flatMap(s => ['full', 'os'].map(q => `/download/${s.id}-${q}.zip`)), '/download/impossible-sounds.zip'];

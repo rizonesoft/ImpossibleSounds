@@ -35,6 +35,11 @@
       "about": "Take one sound or a whole set for a program, a website, Windows or Impossible OS."
     },
     {
+      "file": "docs/events.md",
+      "title": "Which sound for which event",
+      "about": "Every event of a desktop with its sound, or the reason why it stays silent."
+    },
+    {
       "file": "docs/sets.md",
       "title": "The three sets",
       "about": "What each set is made of, and what each of its six sounds says."
@@ -253,6 +258,22 @@
       "make": [
         "python3",
         "tools/pictures.py",
+        "--write"
+      ]
+    },
+    {
+      "name": "events",
+      "kind": "made",
+      "here": [
+        "docs/events.md"
+      ],
+      "check": [
+        "python3",
+        "tools/events.py"
+      ],
+      "make": [
+        "python3",
+        "tools/events.py",
         "--write"
       ]
     },

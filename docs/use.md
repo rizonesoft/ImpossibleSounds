@@ -42,6 +42,8 @@ Get-ChildItem *.zip | ForEach-Object { "$($_.Name) $((Get-Content SHA256SUMS) -c
 | `recycle.wav` | `SOUND_RECYCLE` | A file is thrown away |
 | `click.wav` | `SOUND_CLICK` | A control is pressed; best left off by default |
 
+A desktop has many more events than these six. [The map of all events](events.md) says which of them gets which sound, and which stay silent.
+
 ## How do I use them in Windows?
 
 1. Unpack a set into a folder that stays where it is.
@@ -53,10 +55,16 @@ Get-ChildItem *.zip | ForEach-Object { "$($_.Name) $((Get-Content SHA256SUMS) -c
 
 ```html
 <audio id="done" src="notify.wav" preload="auto"></audio>
-<button onclick="done.play()">Save</button>
+<button onclick="send()">Send 200 pictures</button>
+<script>
+  async function send() {
+    await fetch("/pictures", {method: "POST"});     // takes a while, and the visitor does something else
+    document.getElementById("done").play();
+  }
+</script>
 ```
 
-A browser plays a sound only after the visitor has pressed something.
+A browser plays a sound only after the visitor has pressed something. [Which sound belongs to which event](events.md) says when a sound helps and when silence is better.
 
 ## How do I play one in a C program?
 
