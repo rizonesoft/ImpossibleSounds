@@ -48,5 +48,5 @@ A person who listens. The measurements only keep out faults that an ear can miss
 1. An idea in one sentence that all its sounds share.
 2. Every event of `manifest.json`, each at the loudness of the table.
 3. A generator in `source/`, with no sample of anybody else, named in `SETS` of `source/impossible_sounds.py`.
-4. Its entry in [`manifest.json`](../manifest.json), its table in [the sets](sets.md), and its name, idea and sentences in `SETS` and `EV` of `site/sounds.js`, its colours beside those of the other sets in `site/sounds.css`, and the words that count the sets in `site/index.html`. The tests say what is missing.
+4. Its entry in [`manifest.json`](../manifest.json), its table in [the sets](sets.md), its idea and its sentences in `site/words.json`, its colours beside those of the other sets in `site/sounds.css`, and the words that count the sets in `site/index.html`. The tests say what is missing.
 5. A comparison with the other sets on the page, by ear, on small speakers and on headphones.

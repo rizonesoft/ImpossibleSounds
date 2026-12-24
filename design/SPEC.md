@@ -10,16 +10,34 @@ The operator chose this page after hearing the three sets on it (2026-12-23) and
 | Three sets side by side | The endless rise, Silk, and Four notes with the word Default; each with its picture, its idea in a sentence, "Play all six in a row" and its sounds with their length |
 | Picture of a sound | Drawn from the sound itself by `tools/pictures.py`, low notes at the bottom; a press plays, and a line follows |
 | Stop, quality, loudness | One row that stays in reach; full quality or the format of the system |
-| One event, three sets | For each event what it is for, the three sounds with a sentence each, and "Compare all three" |
-| Downloads | Each set and all of them, with size |
+| One event, three sets | For each of the first six events what it is for, the three sounds with a sentence each, and "Compare all three" |
+| Groups | Devices, power, people and time, answers: each a closed line with the names of its sounds; open, it has the same rows |
+| Downloads | Each set and all of them, with size, and the way to the page of each set |
 | Family footer | Every other website of the family |
 
-- Nothing plays before a press. Escape stops.
+- The page opens with the six first sounds, as the operator approved it, down to "Startup, side by side". Everything newer stands below that line, closed.
+- Nothing plays before a press. Escape stops. A second press ends a sound that plays or is still on its way, and closing a group ends what plays in it.
+- The alarm goes on until it is stopped, and the page says so. In "Compare all three" it plays once in each set.
+- After the first press the row of controls offers "Take this WAV": the sound that was asked for last, in the quality that is chosen.
+- On a sound, the keys 1, 2 and 3 play it in the first, second and third set. Nowhere else, so that nobody sets them off by accident.
+- `/#<set>/<event>` shows a sound, opens its group and waits for a press.
+- The page does its work without its pictures. One that did not load says so in its place.
 - Widths: 390 and 1280 pixels are drawn on purpose; everything between flows.
 - Light and dark both, from the system first, then from the switch.
 - Every control works by keyboard and by touch, and has a name for a screen reader.
 - With "reduce motion" the picture does not move.
 - Colours and type come from the site kit in `tools/common/site/`.
+
+## The page of one set
+
+`/sets/<set>/` is for somebody who has chosen: the name and the idea, the startup sound large, "Play all six in a row", the same row of controls, all sounds in their groups, the two downloads, and the other two sets.
+
+| Width | A group on the first page | A group on the page of a set |
+| --- | --- | --- |
+| 1280 | One line; open, three pictures side by side for each sound | Three sounds in a row: picture, name, use, sentence |
+| 390 | Two lines; open, three pictures below each other with their sentence beside them | One sound below the other, the picture on the left |
+
+Every word of a sound comes from `site/words.json`, and is in the page of its set without a script too.
 
 ## The sounds
 

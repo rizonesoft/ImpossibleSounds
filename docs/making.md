@@ -24,7 +24,7 @@ This makes the sounds again in a new folder, compares every sample with the publ
 ## How do I add a sound for a new event?
 
 1. In one change: its name in `events` of [`manifest.json`](../manifest.json), its loudness and length in [the table](quality.md), its use in `uses` of [`events.json`](../events.json), and out of `planned` there.
-2. A function of its name in each of the three generators, `device_in()` for `device-in`, and a sentence for each set in [the sets](sets.md).
+2. A function of its name in each of the three generators, `device_in()` for `device-in`, and a sentence for each set in [the sets](sets.md). For the page, its name, its use and a sentence for each set in one of the groups of [`site/words.json`](../site/words.json): without them the website is not built.
 3. If it is told by its steps, its strokes and notes in `source/check.py`.
 4. Then, for example for `device-in`:
 
@@ -54,6 +54,7 @@ The last command says whether everything that is made here is whole: the sounds,
 | [`source/look.py`](../source/look.py) | Draws a sound, for looking at it |
 | [`source/verify.py`](../source/verify.py) | Compares each file with `manifest.json`, or with its generator |
 | [`tools/release.py`](../tools/release.py) | The version, the archives of a release and its publication |
+| [`site/words.json`](../site/words.json) | What the website says about each sound and set |
 | [`source/check.py`](../source/check.py) | A second look at the finished files, written apart from the generator |
 
 ## How do I change a sound?

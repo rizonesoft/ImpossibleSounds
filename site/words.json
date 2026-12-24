@@ -1,0 +1,220 @@
+{
+ "sets": [
+  {
+   "id": "endless-rise",
+   "idea": "Glass. One impossible staircase: twelve steps up, a chord for each side of the logo, and you land on the note you left."
+  },
+  {
+   "id": "silk",
+   "idea": "Cloth and silk strings. The Silk wallpaper read from left to right like sheet music: height is pitch, light is loudness."
+  },
+  {
+   "id": "four-notes",
+   "idea": "Felt piano and a few people humming. The tune says the name: im, POS, si, ble."
+  }
+ ],
+ "groups": [
+  {
+   "id": "first",
+   "name": "The six of every day",
+   "events": {
+    "startup": {
+     "name": "Startup",
+     "use": "The first thing people hear",
+     "says": {
+      "endless-rise": "Four chords, one for each side of the logo, and every voice climbs.",
+      "silk": "The folds swell, and two strings open where they cross.",
+      "four-notes": "The whole name, sung and played: im, POS, si, ble."
+     }
+    },
+    "notify": {
+     "name": "Notification",
+     "use": "For alerts and messages",
+     "says": {
+      "endless-rise": "Three quick steps up. The next alert carries on from there.",
+      "silk": "Two strings a third apart open wide, where the folds cross.",
+      "four-notes": "The tune without its first note, so it says “possible”."
+     }
+    },
+    "error": {
+     "name": "Error",
+     "use": "Something went wrong",
+     "says": {
+      "endless-rise": "Two steps exactly half a circle apart. Some people hear it rise, others hear it fall.",
+      "silk": "A thread snags, and the strings close onto each other.",
+      "four-notes": "A hummed “mm-mm”, the way a person says no."
+     }
+    },
+    "recycle": {
+     "name": "Recycle Bin",
+     "use": "A file is thrown away",
+     "says": {
+      "endless-rise": "The steps tumble away downward and never land.",
+      "silk": "The cloth slides off the edge with a soft swish.",
+      "four-notes": "The four notes fall and bounce like wooden balls."
+     }
+    },
+    "click": {
+     "name": "Click",
+     "use": "Very quiet, best left off by default",
+     "says": {
+      "endless-rise": "One glass step, damped at once.",
+      "silk": "A fingertip on stretched silk.",
+      "four-notes": "One key, barely touched."
+     }
+    },
+    "shutdown": {
+     "name": "Shutdown",
+     "use": "The desktop closes",
+     "says": {
+      "endless-rise": "Down the stairs again, as the light goes.",
+      "silk": "The wallpaper read backwards, right to left.",
+      "four-notes": "The tune backwards, which brings it home to rest."
+     }
+    }
+   }
+  },
+  {
+   "id": "devices",
+   "name": "Devices",
+   "events": {
+    "device-in": {
+     "name": "Device connected",
+     "use": "A device is plugged in and ready",
+     "says": {
+      "endless-rise": "One step up.",
+      "silk": "A thread goes through the cloth, a fifth up.",
+      "four-notes": "The first step of the name: im, POS."
+     }
+    },
+    "device-out": {
+     "name": "Device removed",
+     "use": "A device is gone",
+     "says": {
+      "endless-rise": "The same step, back down.",
+      "silk": "The thread is drawn out again.",
+      "four-notes": "The same step back, softer."
+     }
+    },
+    "device-failed": {
+     "name": "Device failed",
+     "use": "A device is plugged in and doesn’t work",
+     "says": {
+      "endless-rise": "The foot finds the step it stands on, three times.",
+      "silk": "The needle meets a knot, three times.",
+      "four-notes": "Im, im, im: the step never comes."
+     }
+    }
+   }
+  },
+  {
+   "id": "power",
+   "name": "Power",
+   "events": {
+    "battery-low": {
+     "name": "Battery low",
+     "use": "The battery will soon be empty",
+     "says": {
+      "endless-rise": "Three slow steps down, each darker.",
+      "silk": "The cloth hangs lower with each of three strings.",
+      "four-notes": "The tune runs out of breath."
+     }
+    },
+    "battery-critical": {
+     "name": "Battery almost empty",
+     "use": "The computer switches off within minutes",
+     "says": {
+      "endless-rise": "The same steps down, twice in a hurry.",
+      "silk": "The three strings twice, pulled short.",
+      "four-notes": "The same three notes twice, in a hurry."
+     }
+    },
+    "charging": {
+     "name": "Charging",
+     "use": "The power cable is plugged in",
+     "says": {
+      "endless-rise": "Four steps up to the note where it began, and the glass starts to sing.",
+      "silk": "Three strings climb, and the fold fills with light.",
+      "four-notes": "The breath comes back, up to the next “im”."
+     }
+    }
+   }
+  },
+  {
+   "id": "people",
+   "name": "People and time",
+   "events": {
+    "message": {
+     "name": "Message",
+     "use": "A person has written to you",
+     "says": {
+      "endless-rise": "A quick turn, one step up and back.",
+      "silk": "A quick turn on one string.",
+      "four-notes": "Up and back, as if somebody clears the throat and speaks."
+     }
+    },
+    "reminder": {
+     "name": "Reminder",
+     "use": "Something in the calendar is due",
+     "says": {
+      "endless-rise": "The same step twice, unhurried.",
+      "silk": "One string, plucked twice, unhurried.",
+      "four-notes": "One key twice, like a small clock."
+     }
+    },
+    "alarm": {
+     "name": "Alarm",
+     "use": "It goes on until you stop it",
+     "says": {
+      "endless-rise": "Eight steps up, and the ninth is the first again. It climbs and is never any higher.",
+      "silk": "Two strings take turns, as cloth is shaken out at a window.",
+      "four-notes": "The whole name, first alone and then with everybody."
+     },
+     "round": true
+    }
+   }
+  },
+  {
+   "id": "answers",
+   "name": "Answers",
+   "events": {
+    "question": {
+     "name": "Question",
+     "use": "A program can’t go on without an answer",
+     "says": {
+      "endless-rise": "One wide step up, and there it waits.",
+      "silk": "Two strings up, and the second leans further.",
+      "four-notes": "“Hm-hm?” Two notes up, and the second waits just below home."
+     }
+    },
+    "permission": {
+     "name": "Permission",
+     "use": "A program asks for the rights of an administrator",
+     "says": {
+      "endless-rise": "Two knocks on thick glass, and a step up that stands.",
+      "silk": "Two short tugs at one string, and the fifth above it stands.",
+      "four-notes": "A knock, a knock, and somebody stands in the door."
+     }
+    },
+    "screenshot": {
+     "name": "Screenshot",
+     "use": "A picture of the screen was taken",
+     "says": {
+      "endless-rise": "Two small touches of glass, open and shut.",
+      "silk": "A fold pulled tight and let go.",
+      "four-notes": "Two pieces of wood that close on each other."
+     }
+    },
+    "volume": {
+     "name": "Volume",
+     "use": "How loud it is now",
+     "says": {
+      "endless-rise": "One step that stays where it is.",
+      "silk": "One short string.",
+      "four-notes": "One short key."
+     }
+    }
+   }
+  }
+ ]
+}
