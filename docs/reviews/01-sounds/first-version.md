@@ -659,3 +659,18 @@ The operator heard the sounds as broken on 2026-12-24. The files are whole, and 
 | `website`: one built page changed | yes, that page alone | nothing: a publication repairs it | |
 
 A deleted sound was first named by a traceback of `tools/pictures.py`; it is a sentence now, with a test.
+
+## The workflows on GitHub
+
+| Proof | Run | What it showed |
+| --- | --- | --- |
+| A real drift | 51441930481, from 12773b6 | The family list differed. Jobs look, propose, tests, land, which, build, deploy, proven and issue all ended well; the repair is commit 8e29530, and the website then named that commit |
+| The repaired website | 51494598531, commit 93d70b2 | Three browsers, published, every file read back |
+| A red test | Tests 51495285677, commit 94305fb | Red on purpose, pushed 2026-12-24 02:52 UTC |
+| ... holds the site back | Site 51495590259 | Skipped: no build and no deployment job ran; GitHub knows 0 deployments of 94305fb, and the website still named 93d70b2 |
+| ... and the way back | Tests 51495630230, Site 51495933097, commit aa624b8 | The revert, green up to the job `proven`; the website names aa624b8 |
+| The drift check after the change of `pages.yml` | 51496477734, from aa624b8 | Everything in step; issue 1 closed itself. Propose, land and site were skipped, as nothing had to be repaired |
+
+Two runs of Site were red before 93d70b2 and published nothing: 51491049988 (Firefox starts no sound on a computer without a sound device; the runner has a virtual one now) and 51493402072 (WebKit gives the measuring ear no sample; the other parts prove the player there).
+
+Each Python repair was undone in a clone, one at a time (11 cases), and its test in `tests/test_source.py` failed each time. So did the browser check for each handler of the player (24 cases in three sittings, the last on e8554ba).
