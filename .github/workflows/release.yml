@@ -70,3 +70,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: python3 tools/release.py --publish "$TAG" --from build/release
+
+  # The archive that people now take, taken as they take it.
+  public:
+    needs: publish
+    uses: ./.github/workflows/linux.yml
+    with:
+      commit: ${{ github.sha }}
+      release: ${{ github.ref_name }}

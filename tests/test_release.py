@@ -439,9 +439,9 @@ class Workflow(unittest.TestCase):
         self.assertNotIn("workflow_dispatch", head)
         self.assertIn("permissions:\n  contents: read\n", head)
         jobs = dict(re.findall(r"(?ms)^  ([a-z]+):\n(.*?)(?=^  [a-z]+:\n|^  # |\Z)", jobs))
-        self.assertEqual(list(jobs), ["check", "tests", "linux", "publish"])
+        self.assertEqual(list(jobs), ["check", "tests", "linux", "publish", "public"])
         needs = {name: re.findall(r"(?m)^    needs: (.+)$", job) for name, job in jobs.items()}
-        self.assertEqual(needs, {"check": [], **dict.fromkeys(("tests", "linux"), ["check"]), "publish": ["[tests, linux]"]})
+        self.assertEqual(needs, {"check": [], **dict.fromkeys(("tests", "linux"), ["check"]), "publish": ["[tests, linux]"], "public": ["publish"]})
         rights = {name: re.findall(r"(?m)^      ([a-z-]+: write)$", job) for name, job in jobs.items()}
         self.assertEqual(rights, {name: ["contents: write"] if name == "publish" else [] for name in jobs})
         for job in jobs.values():
@@ -454,6 +454,7 @@ class Workflow(unittest.TestCase):
             self.assertRegex(called, r"\n  workflow_call:[^\n]*\n    inputs:\n      commit:\n")
             self.assertEqual(called.count("actions/checkout@"), called.count("ref: ${{ inputs.commit }}"))
             self.assertNotIn("continue-on-error", called)
+        self.assertIn("    uses: ./.github/workflows/linux.yml\n    with:\n      commit: ${{ github.sha }}\n      release: ${{ github.ref_name }}\n", jobs["public"])
         self.assertIn("merge-base --is-ancestor HEAD origin/main", jobs["check"])
         self.assertIn('--check "$TAG"', jobs["check"])
         self.assertLess(jobs["publish"].index("--out build/release"), jobs["publish"].index('--publish "$TAG" --from build/release'))

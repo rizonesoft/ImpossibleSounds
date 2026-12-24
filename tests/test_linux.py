@@ -1,4 +1,5 @@
 """The themes for Linux and the script that puts them in. What the desktops play is proven in containers: tests/linux/prove.py."""
+import hashlib
 import io
 import json
 import os
@@ -84,7 +85,7 @@ class Theme(unittest.TestCase):
         files = held()
         self.assertEqual(wrong_names(files), [])
         self.assertEqual({p for p in files if not p.startswith("sounds/")}, {"install.sh", "LICENSE.txt", "SHA256SUMS"})
-        self.assertEqual({p for p in files if p.startswith("sounds/") and "/stereo/" not in p}, {f"sounds/impossible-{s}/index.theme" for s in SETS})
+        self.assertEqual({p for p in files if p.startswith("sounds/") and "/stereo/" not in p}, {f"sounds/impossible-{s}/{n}" for s in SETS for n in ("index.theme", "SHA256SUMS")})
         self.assertFalse([p for p in files if PurePosixPath(p).is_absolute() or ".." in PurePosixPath(p).parts])
         for s in LISTED["sets"]:
             page = files[f"sounds/impossible-{s['id']}/index.theme"].decode()
@@ -142,6 +143,7 @@ FAKE = {     # the settings of the desktops, each in a file of its own
 "set theme-name") [ ! -e "$HOME/.stuck" ] || exit 0; case $4 in "'"*) echo "$4" ;; *) echo "'$4'" ;; esac >"$HOME/.gnome" ;;
 "reset theme-name") rm -f "$HOME/.gnome" ;;
 *) exit 1 ;; esac''',
+    "dconf": 'cat "$HOME/.gnome" 2>/dev/null || true',
     "kwriteconfig6": '''f=$HOME/.config/kdeglobals; mkdir -p "$HOME/.config"; touch "$f"; grep -v "^Theme=\\|^\\[Sounds\\]" "$f" >"$f.new" || true
 [ "$7" = --delete ] || printf '[Sounds]\\nTheme=%s\\n' "$7" >>"$f.new"; mv "$f.new" "$f"''',
     "kreadconfig6": "echo true",
@@ -159,7 +161,7 @@ class Install(unittest.TestCase):
         self.home, self.tools = self.root / "home", self.root / "tools"
         self.home.mkdir()
         self.tools.mkdir()
-        for name in ("sh", "env", "cp", "mv", "rm", "rmdir", "mkdir", "mktemp", "dirname", "sed", "grep", "awk", "cat", "ls", "touch", "sha256sum", "sleep", "kill"):
+        for name in ("sh", "env", "cp", "mv", "rm", "rmdir", "mkdir", "mktemp", "dirname", "sed", "grep", "awk", "cat", "ls", "touch", "sha256sum", "sleep", "kill", "find", "sort", "tr", "flock"):
             (self.tools / name).symlink_to(shutil.which(name))
         for name, script in FAKE.items():
             self.tool(name, script)
@@ -181,6 +183,20 @@ class Install(unittest.TestCase):
     def tree(self):
         return {str(p.relative_to(self.home)): os.readlink(p) if p.is_symlink() else p.read_bytes() if p.is_file() else None for p in sorted(self.home.rglob("*"))}
 
+    def kde(self):
+        """{(group, key): value} of kdeglobals, or None."""
+        file, group, found = self.home / ".config/kdeglobals", "", {}
+        if not file.exists():
+            return None
+        for line in file.read_text().splitlines():
+            if line.startswith("["):
+                group = line
+            elif line:
+                key, _, value = line.partition("=")
+                self.assertNotIn((group, key), found)
+                found[group, key] = value
+        return found
+
     def chosen(self):
         gnome, kde = self.home / ".gnome", self.home / ".config/kdeglobals"
         return gnome.read_text().strip() if gnome.exists() else None, kde.read_text() if kde.exists() else None
@@ -200,16 +216,15 @@ class Install(unittest.TestCase):
                     (self.home / ".config/kdeglobals").write_text(kde)
                     (self.place / "mine/stereo").mkdir(parents=True)
                     (self.place / "mine/index.theme").write_text("[Sound Theme]\nName=mine\n")
-                before = self.tree()
+                before, asked = self.tree(), self.kde()
                 for name in ("silk", "four-notes", "silk"):     # what was chosen before stays known
                     self.assertIn(f"Chosen: {name}", self.run_it(name))
                     if not gnome:
                         self.whole(name)
                 self.run_it("--remove")
                 after = self.tree()
-                if kde:
-                    self.assertEqual(sorted(after.pop(".config/kdeglobals").split()), sorted(before.pop(".config/kdeglobals").split()))
-                after.pop(".config", None), before.pop(".config", None)
+                self.assertEqual(self.kde(), asked)
+                after.pop(".config/kdeglobals", None), before.pop(".config/kdeglobals", None)     # KDE writes its file anew; its values are compared above
                 self.assertEqual(after, before)
                 self.assertIn("nothing to take out", self.run_it("--remove"))
 
@@ -232,13 +247,120 @@ class Install(unittest.TestCase):
             self.assertEqual(self.tree(), before)
             shutil.rmtree(theme) if theme.is_dir() and not theme.is_symlink() else theme.unlink()
 
+    def older(self):
+        """The three themes as another version of ours would have them: a sound that is gone since, and another text."""
+        self.run_it("four-notes")
+        for s in SETS:
+            theme = self.place / f"impossible-{s}"
+            (theme / "stereo/old.wav").write_text("old")
+            (theme / "index.theme").write_text("[Sound Theme]\nX-Impossible-Sounds=1.0.0\n")
+            sums = [line for line in (theme / "SHA256SUMS").read_text().splitlines() if not line.endswith("index.theme")]
+            sums += [f"{hashlib.sha256((theme / n).read_bytes()).hexdigest()}  {n}" for n in ("index.theme", "stereo/old.wav")]
+            (theme / "SHA256SUMS").write_text("\n".join(sums) + "\n")
+
     def test_an_older_version_is_replaced(self):
-        theme = self.place / "impossible-silk"
-        theme.mkdir(parents=True)
-        (theme / "index.theme").write_text("[Sound Theme]\nX-Impossible-Sounds=1.0.0\n")
-        (theme / "old.wav").write_text("old")
+        self.older()
         self.run_it("silk")
         self.whole()
+        self.run_it("--remove")
+        self.assertEqual(self.tree(), {})
+
+    def test_files_of_the_person_are_never_lost(self):
+        """One beside ours, one in place of ours, and a theme of their own that began as a copy of ours."""
+        self.run_it("silk")
+        theme = self.place / "impossible-silk"
+        shutil.copytree(theme, self.place / "impossible-personal", symlinks=True)
+        own = {"stereo/trash-empty.wav": b"mine", "stereo/my-own.wav": b"my own", "notes.txt": b"notes"}
+        for name, content in own.items():
+            (theme / name).unlink(missing_ok=True)
+            (theme / name).write_bytes(content)
+        before = self.tree()
+        said = self.run_it("silk", code=1)
+        self.assertIn("files of your own", said)
+        for name in own:
+            self.assertIn(name, said)
+        self.assertEqual(self.tree(), before)
+        (self.home / ".gnome").write_text("'impossible-personal'\n")
+        self.assertIn("Files of your own stay in", self.run_it("--remove"))
+        self.assertEqual({str(p.relative_to(theme)): p.read_bytes() for p in theme.rglob("*") if p.is_file()}, own)
+        self.assertEqual(self.chosen()[0], "'impossible-personal'")
+        copy = lambda tree: {p: c for p, c in tree.items() if "/impossible-personal" in p}
+        self.assertEqual(copy(self.tree()), copy(before))
+        self.assertEqual({p.name for p in self.place.iterdir()}, {"impossible-personal", "impossible-silk"})
+
+    def test_a_download_with_more_in_it_is_refused(self):
+        for name in ("sounds/impossible-silk/stereo/phone-incoming-call.disabled", "sounds/impossible-more/index.theme"):
+            extra = self.given / name
+            extra.parent.mkdir(exist_ok=True)
+            extra.write_text("")
+            self.assertIn("does not belong to it", self.run_it("silk", code=1))
+            self.assertEqual(self.tree(), {})
+            extra.unlink()
+
+    def test_a_folder_of_the_name_that_we_work_in_is_kept(self):
+        for name in (".impossible-work", ".impossible-old.backup"):
+            mine = self.place / name / "mine"
+            mine.parent.mkdir(parents=True)
+            mine.write_text("mine")
+            ours = name == ".impossible-work"
+            for word in ("silk", "--remove"):
+                self.assertEqual("is not from here" in self.run_it(word, code=int(ours)), ours)
+                self.assertEqual(mine.read_text(), "mine")
+            self.assertEqual({p.name for p in self.place.iterdir()}, {name})
+            shutil.rmtree(self.place)
+
+    def test_a_second_run_waits_for_nothing_and_breaks_nothing(self):
+        """While one run stands in the middle of the change, another one ends at once and touches nothing."""
+        self.older()
+        usual = os.readlink(self.tools / "mv")
+        self.tool("mv", f'echo x >>"$HOME/../moves"; if [ "$(grep -c x "$HOME/../moves")" = 3 ]; then while [ ! -e "$HOME/../go" ]; do sleep .05; done; exit 1; fi; exec {usual} "$@"')
+        before = self.tree()
+        first = subprocess.Popen(["/bin/sh", self.given / "install.sh", "silk"], env={"HOME": str(self.home), "PATH": str(self.tools)}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        try:
+            for _ in range(400):
+                if (self.root / "moves").exists() and (self.root / "moves").read_text().count("x") >= 3:
+                    break
+                time.sleep(.05)
+            between = self.tree()
+            for word in ("four-notes", "--remove"):
+                self.assertIn("another run of this script is still going", self.run_it(word, code=1))
+            self.assertEqual(self.tree(), between)
+            (self.root / "go").touch()
+            self.assertEqual(first.wait(30), 1)
+        finally:
+            if first.poll() is None:
+                os.killpg(first.pid, signal.SIGKILL)
+                first.wait()
+        self.assertEqual(self.tree(), before)     # its own way back was not taken from it
+
+    def test_a_desktop_that_does_not_answer_gets_its_choice_later(self):
+        (self.home / ".gnome").write_text("'Ocean one'\n")
+        before = self.tree()
+        for again in (False, True):
+            self.run_it("silk")
+            hidden = self.tools / "away"
+            (self.tools / "gsettings").rename(hidden)
+            if again:
+                self.run_it("four-notes")     # what GNOME had is not forgotten by an install from elsewhere
+            self.assertIn("The settings of gnome do not answer here", self.run_it("--remove"))
+            self.assertFalse(list(self.place.glob("impossible-*")))
+            self.run_it("--remove")     # nor by a second removal
+            hidden.rename(self.tools / "gsettings")
+            self.run_it("--remove")
+            self.assertEqual(self.tree(), before)
+
+    def test_a_default_that_was_chosen_by_hand_stays_chosen(self):
+        (self.home / ".gnome").write_text("'Yaru'\n")
+        self.run_it("silk")
+        self.run_it("--remove")
+        self.assertEqual(self.chosen()[0], "'Yaru'")
+
+    def test_a_path_that_is_not_absolute_does_not_count(self):
+        for word in ("silk", "--remove"):
+            self.run_it(word, before=f'cd "{self.given}"; export XDG_DATA_HOME=. XDG_CONFIG_HOME=.')
+            if word == "silk":
+                self.whole()
+        self.assertEqual(self.tree(), {})
 
     def test_a_fault_leaves_what_worked(self):
         """Damaged, not writable, full, ended: the theme from before and its setting stay, and the next run succeeds."""
@@ -252,8 +374,7 @@ class Install(unittest.TestCase):
                   *((f"ended at the move {n}", lambda n=n: self.tool("mv", moves(n, "kill -TERM $PPID; sleep .2")), 143) for n in (1, 2, 4))]
         for old in (False, True):
             if old:
-                self.run_it("four-notes")
-                (self.place / "impossible-silk/mark").write_text("the theme that worked")
+                self.older()
             before = self.tree()
             for what, make, code in faults:
                 if os.geteuid() == 0 and what == "not writable":
@@ -287,7 +408,7 @@ class Install(unittest.TestCase):
                 self.run_it("silk")
                 self.whole()
                 self.run_it("--remove")
-                self.assertEqual([p for p in self.tree() if p != ".config"], [])
+                self.assertEqual(self.tree(), {})
 
     def test_settings_that_do_not_take_it_are_said(self):
         (self.home / ".stuck").touch()

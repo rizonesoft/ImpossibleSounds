@@ -65,7 +65,7 @@ Change the generator, never the WAV file. Rebuild, listen to it on [the page](ht
 
 A release is a version with an archive of each set, an archive of everything, one for Linux desktops, and checksums. A sound that is replaced, added or taken away gets one, and so does a new way to install them.
 
-The Linux archive is made by [`tools/linux_theme.py`](../tools/linux_theme.py) from the masters, [`events.json`](../events.json) and [`install/linux.sh`](../install/linux.sh). `python3 tests/linux/prove.py` installs it in containers of Ubuntu and Fedora as [its guide](linux.md) says, and compares what GNOME and KDE play with the files, sample for sample. It needs Docker.
+The Linux archive is made by [`tools/linux_theme.py`](../tools/linux_theme.py) from the masters, [`events.json`](../events.json) and [`install/linux.sh`](../install/linux.sh). `python3 tests/linux/prove.py` installs it in containers of Ubuntu and Fedora as [its guide](linux.md) says, and compares what GNOME and KDE play with the files, sample for sample. It needs Docker. After a release GitHub does the same once more with the archive that people take.
 
 1. Raise `version` in [`family.json`](../family.json), and write what changed at the top of [`CHANGELOG.md`](../CHANGELOG.md).
 2. Look at it: `python3 tools/release.py --check` and `python3 tools/release.py --out build/release`.

@@ -10,6 +10,9 @@ on:
       commit:
         type: string
         default: ""
+      release:     # a tag: the archive is taken from this public release, as a person takes it, and not made from the commit
+        type: string
+        default: ""
 permissions:
   contents: read
 concurrency:
@@ -30,4 +33,12 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - run: python3 tests/linux/prove.py --only ${{ matrix.system }}
+      - name: Prove the archive
+        env:
+          RELEASE: ${{ inputs.release }}
+        run: |
+          if [ -n "$RELEASE" ]; then
+            curl --fail --silent --show-error --location --retry 5 --retry-all-errors --remote-name --output-dir "$RUNNER_TEMP" "https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE/impossible-sounds-linux-${RELEASE#v}.tar.gz"
+            set -- --archive "$RUNNER_TEMP/impossible-sounds-linux-${RELEASE#v}.tar.gz"
+          fi
+          python3 tests/linux/prove.py --only ${{ matrix.system }} "$@"

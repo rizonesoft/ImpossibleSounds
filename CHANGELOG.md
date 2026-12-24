@@ -2,6 +2,12 @@
 
 A sound that is replaced, added or taken away gets a line here. Each version is [a release](https://github.com/rizonesoft/ImpossibleSounds/releases) with its archives and checksums.
 
+## 1.2.0 (2026-12-24)
+
+The three sets for Linux desktops. The sounds are the same as in 1.1.0, to the byte.
+
+`impossible-sounds-linux-1.2.0.tar.gz` puts them into the sound settings of GNOME and KDE, without root, and takes them out again. [How to put them in](https://github.com/rizonesoft/ImpossibleSounds/blob/main/docs/linux.md).
+
 ## 1.1.0 (2026-12-24)
 
 Thirteen new sounds in each set, for what a desktop says besides the first six. The six of 1.0.0 are the same, to the byte.

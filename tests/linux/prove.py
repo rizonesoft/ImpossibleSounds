@@ -10,7 +10,6 @@ import argparse
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -23,7 +22,7 @@ def one(system, folder):
     built = subprocess.run(["docker", "build", "--quiet", "--tag", image, "--file", HERE / f"{system}.Dockerfile", HERE], capture_output=True, text=True)
     if built.returncode:
         return built.returncode, f"no image: {built.stderr[-1500:]}"
-    ran = subprocess.run(["docker", "run", "--rm", "--init", "--network=none", "--volume", f"{folder}:/given:ro", image, "timeout", "900", "python3", "/given/inside.py"], capture_output=True, text=True)
+    ran = subprocess.run(["docker", "run", "--rm", "--init", "--network=none", "--volume", f"{folder}:/given:ro", image, "timeout", "1500", "python3", "/given/inside.py"], capture_output=True, text=True)
     return ran.returncode, ran.stdout[-6000:] + (ran.stderr[-1500:] if ran.returncode else "")
 
 
@@ -47,8 +46,7 @@ def main():
         for path in (Path(place), folder, *folder.iterdir()):
             path.chmod(0o755)
         systems = said.only or SYSTEMS
-        with ThreadPoolExecutor(2) as run:
-            results = list(run.map(lambda system: one(system, folder), systems))
+        results = [one(system, folder) for system in systems]     # one after the other: each plays two sounds at once
     for system, (status, text) in zip(systems, results):
         print(f"{system}: {'proven' if not status else f'FAILED ({status})'}\n{text.rstrip()}")
     return int(any(status for status, _ in results))

@@ -34,6 +34,29 @@ jobs:
       - run: python source/verify.py --remake
       - run: python source/check.py sounds
       - run: python -m unittest tests.test_sounds tests.test_linux
+      - name: What this system makes of the themes
+        shell: bash
+        run: python -c "import sys; sys.path.insert(0, 'tools'); import linux_theme; sys.stdout.buffer.write(linux_theme.files()['SHA256SUMS'])" >themes-${{ matrix.os }}.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: themes-${{ matrix.os }}
+          path: themes-${{ matrix.os }}.txt
+          retention-days: 1
+          overwrite: true
+
+  # Linux and Windows make the same bytes.
+  same:
+    needs: sounds
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: themes-*
+          merge-multiple: true
+      - run: |
+          test "$(wc -l <themes-ubuntu-latest.txt)" -gt 200
+          cmp themes-ubuntu-latest.txt themes-windows-latest.txt
 
   tests:
     runs-on: ubuntu-latest

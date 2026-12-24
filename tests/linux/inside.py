@@ -58,7 +58,7 @@ def play(name, theme=None):
     """(what canberra-gtk-play said, what it played); without a theme it is the one of the settings."""
     with tempfile.TemporaryDirectory() as place:
         heard = Path(place) / "heard"
-        for _ in range(4):     # the screen of the test may refuse a program when many start at once; every other answer counts at once
+        for _ in range(10):     # the screen of the test may refuse a program when many start at once; every other answer counts at once
             done = run("canberra-gtk-play", "-i", name, *([f"--property=canberra.xdg-theme.name={theme}"] if theme else []), heard=heard)
             if "Cannot open display" not in done.stderr:
                 break
@@ -127,11 +127,14 @@ def names():
                 if "sound" in row:
                     by.setdefault(row["sound"], set()).add(samples(PLACE / f"impossible-{s}/stereo/{name}.wav"))
         need(all(len(v) == 1 for v in by.values()) and len(set().union(*by.values())) == len(by), f"{s}: names of one sound differ, or two sounds are the same")
-    with ThreadPoolExecutor(6) as many:
+    theirs = {name: play(name, "freedesktop") for name in sorted({name for _, name, sound in jobs if sound == "left"})}
+    need(sum(len(heard) > 5000 for _, heard in theirs.values()) > 5, "the theme of freedesktop plays next to nothing, so it proves nothing")
+    with ThreadPoolExecutor(2) as many:
         for (s, name, sound), (said, heard) in zip(jobs, many.map(lambda j: play(j[1], f"impossible-{j[0]}"), jobs)):
             if sound == "left":
-                theirs = next((p for p in (FREEDESKTOP / f"{name}.oga", FREEDESKTOP / f"{name}.wav") if p.exists()), None)
-                need("Sound disabled" not in said and (not theirs or len(heard) > 5000), f"{s}: {name} is left to the system, and answers {said!r} with {len(heard)} bytes")
+                file = any((FREEDESKTOP / f"{name}{end}").exists() for end in (".oga", ".ogg", ".wav"))
+                need("Sound disabled" not in said and (said, heard) == theirs[name] and (not file or len(heard) > 5000),
+                     f"{s}: {name} is left to the system, which answers {theirs[name][0]!r} with {len(theirs[name][1])} bytes, and here answers {said!r} with {len(heard)}")
             elif sound:
                 need(same(heard, samples(PLACE / f"impossible-{s}/stereo/{name}.wav")), f"{s}: {name} plays {len(heard)} bytes that are not its file: {said}")
             else:
@@ -210,7 +213,8 @@ def main():
             old = kde.read_text()
             kde.write_text(old.replace("[Sounds]\n", "[Sounds]\nEnable=false\n"))
             time.sleep(1)
-            need(not play("dialog-question")[1], f"{s}: GNOME plays although event sounds are off")
+            said, heard = play("dialog-question")
+            need("Sound disabled" in said and not heard, f"{s}: GNOME has event sounds off, and answers {said!r} with {len(heard)} bytes")
             need(not dialog(), f"{s}: KDE plays although its sounds are off")
             told = do("install", lambda text: text.replace("four-notes", s))
             need(steps["events-on"].strip() in told and "KDE has its notification sounds switched off" in told, f"the installer does not say that sounds are off: {told}")

@@ -60,7 +60,7 @@ In the same folder:
 sh install.sh --remove
 ```
 
-The sounds that you had before are chosen again. A theme that you chose yourself in the meantime stays.
+The sounds that you had before are chosen again. A theme that you chose yourself in the meantime stays. When you use both GNOME and KDE and one of them does not answer, the script says so, and you run it once more there.
 
 ## What does the script change?
 
@@ -68,6 +68,6 @@ The sounds that you had before are chosen again. A theme that you chose yourself
 - `theme-name` in `org.gnome.desktop.sound`, when GNOME is there.
 - `Theme` under `[Sounds]` in `~/.config/kdeglobals`, when KDE is there.
 
-It checks every file before it changes anything, and a folder of the same name that is not from here stays as it is.
+It checks every file before it changes anything, and a folder of the same name that is not from here stays as it is. A file that you put into one of these folders is never replaced or deleted: the script names it, and you decide.
 
 Proven with the programs of GNOME and KDE in Ubuntu 26.04 and Fedora 43.

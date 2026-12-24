@@ -25,7 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common.shell import ROOT, Refused, digest, facts, inside, slug
 
-MARK = "X-Impossible-Sounds"     # install.sh takes away only folders whose index.theme has it
+MARK = "X-Impossible-Sounds"     # install.sh touches only folders whose index.theme has it, and there only the files of its SHA256SUMS
 
 
 class Link(str):
@@ -80,7 +80,11 @@ def files(root=ROOT):
                     first[sound] = f"{slug(name)}.wav"
                     found[f"{home}/stereo/{first[sound]}"] = sixteen(inside(root, made["sounds"][sound]["master"]["path"], "sounds").read_bytes())
     read = lambda path: found[str(Path(path).parent.as_posix()) + "/" + found[path]] if isinstance(found[path], Link) else found[path]
-    found["SHA256SUMS"] = "".join(f"{digest(read(path))}  {path}\n" for path in sorted(found)).encode()
+    sums = lambda below: "".join(f"{digest(read(path))}  {path.removeprefix(below)}\n" for path in sorted(found) if path.startswith(below)).encode()
+    for made in listed["sets"]:
+        home = f"sounds/impossible-{slug(made['id'])}/"
+        found[home + "SHA256SUMS"] = sums(home)
+    found["SHA256SUMS"] = sums("")
     return found
 
 
