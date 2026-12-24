@@ -1,0 +1,42 @@
+name: Mac
+# The alert sounds for the Mac, put in as their guide says, read and played by macOS and chosen in System Settings.
+on:
+  push:
+    branches: [main]
+    paths: [tools/mac_sounds.py, tools/linux_theme.py, tools/system_zip.py, tools/common/shell.py, tests/test_mac.py, tests/mac/**, docs/mac.md, manifest.json, .github/workflows/mac.yml]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      commit:
+        type: string
+        default: ""
+      release:     # a tag: the ZIP is taken from this public release, as a person takes it, and not made from the commit
+        type: string
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: mac-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
+jobs:
+  prove:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python3 -m pip install --quiet -r requirements.txt
+      - name: Prove the ZIP
+        shell: bash
+        env:
+          RELEASE: ${{ inputs.release }}
+        run: |
+          if [ -n "$RELEASE" ]; then
+            curl --fail --silent --show-error --location --retry 5 --retry-all-errors --remote-name "https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE/impossible-sounds-mac-${RELEASE#v}.zip"
+            set -- --archive "impossible-sounds-mac-${RELEASE#v}.zip"
+          fi
+          python3 tests/mac/prove.py "$@"
