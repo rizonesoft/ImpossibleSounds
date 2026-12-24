@@ -57,7 +57,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
     part('the page', {}, true, async (page, asked) => {
       const seen = await page.evaluate(() => ({pictures: document.querySelectorAll('.pic').length, rows: document.querySelectorAll('.row').length, badge: [...document.querySelectorAll('.set h2 i')].map(i => i.parentElement.textContent).join(),
         sets: Object.fromEntries([...document.querySelectorAll('.set')].map(s => [s.dataset.s, s.querySelector('h2').firstChild.textContent])), heard: [...new Set([...document.querySelectorAll('[data-e]')].map(b => `${b.dataset.s} ${b.dataset.e}`))].sort().join()}));
-      const wanted = {pictures: many * events, rows: many * (events - 1), badge: `${TITLE[listed.default]}Default`, sets: TITLE, heard: listed.sets.flatMap(s => Object.keys(s.sounds).map(e => `${s.id} ${e}`)).sort().join()};
+      const wanted = {pictures: many * ROW.length, rows: many * (ROW.length - 1), badge: `${TITLE[listed.default]}Default`, sets: TITLE, heard: listed.sets.flatMap(s => ROW.map(e => `${s.id} ${e}`)).sort().join()};
       const flat = value => JSON.stringify(typeof value === 'object' ? Object.entries(value).sort() : value);
       for (const [what, value] of Object.entries(wanted)) if (flat(value) !== flat(seen[what])) say(`${what} of the page: ${JSON.stringify(seen[what])}`);
       // Painted: one canvas for each picture, as large as its button, with dark and light in it.
