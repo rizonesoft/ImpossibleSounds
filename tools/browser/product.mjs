@@ -258,8 +258,8 @@ export default async function ({browser, engine, address, say: tell, folder}) {
             await page.click(`label:has(#q-${q})`);
             // The page plays into a context that computes three turns at once.
             const far = await page.evaluate(async ([s, path]) => {
-              const Real = window.AudioContext, rate = 48000, turn = 3.6 * rate, from = Math.round(.02 * rate); let made;
-              window.AudioContext = class extends OfflineAudioContext { constructor() { super(2, from + 3 * turn, rate); made = this; } get state() { return 'running'; } resume() { return Promise.resolve(); } };
+              const Real = window.AudioContext, rate = 48000, whole = 3.6 * rate, from = Math.round(.02 * rate); let made;
+              window.AudioContext = class extends OfflineAudioContext { constructor() { super(2, from + 3 * whole, rate); made = this; } get state() { return 'running'; } resume() { return Promise.resolve(); } };
               const frame = document.createElement('iframe'); frame.src = location.pathname; document.body.append(frame); await new Promise(r => { frame.onload = r; });
               const w = frame.contentWindow; w.AudioContext = window.AudioContext; window.AudioContext = Real;
               if (path.includes('os-format')) w.document.getElementById('q-os').checked = true;
@@ -267,11 +267,11 @@ export default async function ({browser, engine, address, say: tell, folder}) {
               for (let i = 0; i < 200 && !w.document.querySelector('.pic[aria-pressed=true]'); i++) await new Promise(r => setTimeout(r, 50));
               const out = await made.startRendering(), file = await new OfflineAudioContext(2, 8, rate).decodeAudioData(await (await fetch(path)).arrayBuffer());
               frame.remove();
-              let most = 0, peak = 0;
-              for (const side of [0, 1]) { const x = out.getChannelData(side), y = file.getChannelData(Math.min(side, file.numberOfChannels - 1)); for (let i = 0; i < 3 * turn; i++) { most = Math.max(most, Math.abs(x[from + i] - y[i % turn])); peak = Math.max(peak, Math.abs(x[from + i])); } }
-              return {most, peak, frames: file.length};
+              const turn = file.length; let most = 0, peak = 0;     // WebKit makes 172798 frames of the 79380 at 22 kHz: a turn is the file as this browser reads it
+              for (const side of [0, 1]) { const x = out.getChannelData(side), y = file.getChannelData(Math.min(side, file.numberOfChannels - 1)); for (let i = 0; i < Math.min(3 * turn, x.length - from); i++) { most = Math.max(most, Math.abs(x[from + i] - y[i % turn])); peak = Math.max(peak, Math.abs(x[from + i])); } }
+              return {most, peak, off: turn - whole};
             }, [s, '/' + place(s, 'alarm', q === 'os' ? 'os' : 'master')]);
-            if (far.frames !== 172800 || far.peak < .05 || far.most > 1e-4) say(`three turns of the ${q} alarm of ${s} are not its file three times: ${JSON.stringify(far)}`);
+            if (Math.abs(far.off) > 3 || far.peak < .05 || !(far.most <= 1e-4)) say(`three turns of the ${q} alarm of ${s} are not its file three times: ${JSON.stringify(far)}`);
           }
         }),
       ];
