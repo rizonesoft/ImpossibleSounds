@@ -27,7 +27,7 @@ class Sounds(unittest.TestCase):
 
     def test_the_manifest_names_every_file(self):
         named = {f["path"] for s in self.listed["sets"] for sound in s["sounds"].values() for f in sound.values()}
-        self.assertEqual(named, {str(p.relative_to(ROOT)) for p in (ROOT / "sounds").rglob("*.wav")})
+        self.assertEqual(named, {p.relative_to(ROOT).as_posix() for p in (ROOT / "sounds").rglob("*.wav")})
 
     def test_every_set_has_every_event_and_the_default_is_a_set(self):
         self.assertEqual(tuple(self.listed["events"])[:6], FIRST)
@@ -37,7 +37,7 @@ class Sounds(unittest.TestCase):
 
     def older(self, root):
         """The published sounds in a folder that are not the bytes of the release that brought them. `sha256sum -c tests/older.sha256` says the same."""
-        lines = [line.split("  ") for line in (ROOT / "tests/older.sha256").read_text().splitlines()]
+        lines = [line.split("  ") for line in (ROOT / "tests/older.sha256").read_text(encoding="utf-8").splitlines()]
         return len(lines), [path for digest, path in lines if hashlib.sha256((root / path).read_bytes()).hexdigest() != digest]
 
     def test_a_published_sound_stays_as_it_is(self):
@@ -65,11 +65,11 @@ class Sounds(unittest.TestCase):
             root = Path(place) / "copy"
             shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns(".git", "build", "node_modules", "identity"))
             path = root / "site/pictures.js"
-            head, _, text = path.read_text().partition("window.PICTURES=")
+            head, _, text = path.read_text(encoding="utf-8").partition("window.PICTURES=")
             for change, name in ((lambda p: p["silk"]["error"].update(p="////" + p["silk"]["error"]["p"][4:]), "silk error"), (lambda p: p["silk"].update(chime=p["silk"]["error"]), "silk chime")):
                 pictures = json.loads(text.rstrip().rstrip(";"))
                 change(pictures)
-                path.write_text(f"{head}window.PICTURES={json.dumps(pictures)};\n")
+                path.write_text(f"{head}window.PICTURES={json.dumps(pictures)};\n", encoding="utf-8")
                 done = run(root, "tools/pictures.py")
                 self.assertEqual((done.returncode, done.stderr.strip()), (1, f"pictures that are not those of the sounds: {name}"))
 
@@ -86,15 +86,15 @@ class Sounds(unittest.TestCase):
             self.assertEqual((done.returncode, done.stdout.partition("PROBLEMS:\n")[2]), (1, "silk/masters/startup.wav: a pop near its end\n"))
 
     def test_each_set_says_what_each_sound_says(self):
-        parts = re.split(r"(?m)^## ", (ROOT / "docs/sets.md").read_text())
+        parts = re.split(r"(?m)^## ", (ROOT / "docs/sets.md").read_text(encoding="utf-8"))
         for a_set in self.listed["sets"]:
             [part] = [p for p in parts if p.startswith(a_set["title"] + "\n")]
             self.assertEqual(len(re.findall(r"(?m)^\| .+ \| .+ \|$", part)) - 2, len(self.listed["events"]), a_set["id"])
 
     def test_the_pages_name_the_default_of_the_manifest(self):
         title = next(s["title"] for s in self.listed["sets"] if s["id"] == self.listed["default"])
-        self.assertEqual(re.findall(r"^\| \*\*(.+?)\*\* \(default\)", (ROOT / "README.md").read_text(), re.M), [title])
-        self.assertEqual(re.findall(r"^## (.+)\n\nThe default\.", (ROOT / "docs/sets.md").read_text(), re.M), [title])
+        self.assertEqual(re.findall(r"^\| \*\*(.+?)\*\* \(default\)", (ROOT / "README.md").read_text(encoding="utf-8"), re.M), [title])
+        self.assertEqual(re.findall(r"^## (.+)\n\nThe default\.", (ROOT / "docs/sets.md").read_text(encoding="utf-8"), re.M), [title])
 
 
 if __name__ == "__main__":

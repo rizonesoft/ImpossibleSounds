@@ -6,12 +6,11 @@ Everything is calculated. There is no sample, no recording and no sound of anybo
 
 ```
 python3 -m pip install -r requirements.txt     # numpy and pillow, in the versions that the sounds were made with
-python3 source/impossible_sounds.py sounds     # makes all files
-python3 source/verify.py --write               # renews manifest.json
-python3 source/check.py sounds                 # measures every one
+python3 source/impossible_sounds.py build/sounds     # makes all files, beside the published ones
+python3 source/check.py build/sounds                 # measures every one
 ```
 
-A rebuild gives the same sound every time. The rebuilt files are about 6 KB smaller, because the content-credentials tag of the published files is not added, so their digests change while the sound does not.
+A rebuild gives the same sound every time. The first 36 files are about 6 KB larger than their rebuilt ones, because they carry a content-credentials tag behind the sound. So never rebuild into `sounds/` without naming the event: what was published stays as it is, byte for byte, and `tests/older.sha256` holds it.
 
 ## How do I see that a published sound comes from its generator?
 
@@ -36,9 +35,10 @@ python3 source/verify.py --write
 python3 tools/pictures.py --write
 python3 tools/readme.py --write
 python3 source/check.py sounds
+python3 tools/drift.py
 ```
 
-A step that was ended in the middle is done again from the first command. No command takes a file away: `source/verify.py` names what nobody lists.
+The last command says whether everything that is made here is whole: the sounds, the manifest, the pictures, the guides and the numbers in the README. When a step was ended in the middle, begin again with the first command. A `README.md` that was cut off itself comes back with `git checkout README.md`; then begin again as well. No command takes a file away: `source/verify.py` names what nobody lists.
 
 ## What does each file do?
 

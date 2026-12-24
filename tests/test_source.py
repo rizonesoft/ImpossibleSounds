@@ -570,6 +570,26 @@ class New(Copy):
         self.assertEqual({p: p.read_bytes() for p in old}, old)
         self.assertEqual(list(self.root.rglob("*.part")), [])
 
+    def test_a_run_that_ends_before_the_pictures_or_the_readme_is_named(self):
+        for name in ("README.md", "release.json"):
+            shutil.copy(ROOT / name, self.root / name)
+        self.begin()
+        self.assertEqual([status for status, _ in self.go()], [0, 0, 0])
+        pictures, readme = ("tools/pictures.py",), ("tools/readme.py",)
+        self.assertEqual([status for status, _ in self.go(pictures, readme)], [1, 1])
+        self.assertEqual([status for status, _ in self.go((*pictures, "--write"), pictures, readme)], [0, 0, 1])
+        old = (self.root / "site/pictures.js").read_bytes()
+        self.go(("source/impossible_sounds.py", "sounds", "door-chime"))
+        self.assertEqual([status for status, _ in self.go((*readme, "--write"), pictures, readme)], [0, 0, 0])
+        self.assertEqual((self.root / "site/pictures.js").read_bytes(), old)
+        path = self.root / "README.md"
+        whole = path.read_text()
+        path.write_text(whole[:whole.index("<!-- /made:counts -->")])     # the writer of the kit was killed: the guide takes the old one back
+        self.assertEqual(self.go(readme)[0][0], 1)
+        shutil.copy(ROOT / "README.md", path)
+        self.assertEqual([status for status, _ in self.go((*readme, "--write"), readme)], [0, 0])
+        self.assertEqual(path.read_text(), whole)
+
     def test_a_file_that_nobody_lists_stays_and_is_named(self):
         path = self.root / "sounds/silk/masters/other.wav"
         shutil.copy(self.root / CLICK, path)

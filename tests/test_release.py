@@ -96,7 +96,7 @@ class Archives(Folder):
             self.assertIn(own["default"], inside)
             files = [f for s in own["sets"] for sound in s["sounds"].values() for f in sound.values()]
             self.assertEqual({f["path"]: (f["bytes"], f["sha256"]) for f in files}, {p: (len(b), digest(b)) for p, b in held.items()})
-            self.assertEqual(len(files), 12 * len(inside))
+            self.assertEqual(len(files), 2 * len(LISTED["events"]) * len(inside))
             if len(inside) > 1:
                 self.assertEqual(own, LISTED)
 
