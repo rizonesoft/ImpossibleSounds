@@ -105,12 +105,16 @@ def folder(files):
     sure(broken, "the copy was too fast to be broken off")
     half = [n for n, content in there().items() if n in files and n not in own and content != files[n]]
     sure(not half, f"half a file stands under its name: {half}")
-    some = len(there())
+    some, hidden = len(there()), [n for n in there() if n.startswith(".")]
+    (SOUNDS / f".{names[0]}.half").write_bytes(b"half")     # and one for sure, whatever this copy left
     put()
-    sure({n: c for n, c in there().items() if not n.startswith(".")} == files | own, "the second run does not bring the rest")
+    sure(there() == files | own, f"the second run does not bring the rest, or leaves {sorted(there().keys() - files.keys() - own.keys())}")
+    (SOUNDS / f".{names[0]}.half").write_bytes(b"half")
+    out()
+    sure(there() == own, f"after the way out there is {sorted(there())}")
     gone()
     put()
-    return f"the guide: into no folder, into one in use, broken off with {some} files and finished, and out again"
+    return f"the guide: into no folder, into one in use, broken off with {some} files, {len(hidden)} of them hidden halves, finished, and out again to what was there"
 
 
 def readers(files):
@@ -172,18 +176,31 @@ def opened_by_alert():
     return {Path(found[1]).name for line in own if (found := re.search(r"\sF=\d+\s.*?(/.*?\.aiff)\s", line))}, "\n".join(own)
 
 
+SERVICES = {"cfprefsd": (), "coreaudiod": ("sudo",), "systemsoundserverd": ("sudo",)}     # who keeps the choice, and who plays
+
+
+def running(name):
+    """The numbers of the program, of root or of this person; ps gives its whole path, pgrep only 16 letters of a name."""
+    rows = [line.split(None, 2) for line in tell("ps", "-axo", "pid=,uid=,comm=").splitlines()]
+    return {pid for pid, uid, path in rows if Path(path).name == name and (SERVICES[name] or uid == str(os.getuid()))}
+
+
 def chosen(names):
     said = []
     for name in names:
         said.append(tell("osascript", HERE / "settings.applescript", name, seconds=180))
         sure(Path(tell(*ALERT)) == SOUNDS / f"{name}.aiff", f"the alert of the system is {tell(*ALERT)}")
-    tell("killall", "cfprefsd", code=None)
-    tell("sudo", "killall", "coreaudiod", code=None)
-    tell("killall", "systemsoundserverd", code=None)
+    tell("osascript", "-e", "beep")     # each of them is at work now
+    old = {name: running(name) for name in SERVICES}
+    for name, by in SERVICES.items():
+        sure(old[name], f"{name} is not at work; of sound there is: " + ", ".join(sorted(line for line in tell("ps", "-axo", "uid=,comm=").splitlines() if re.search("sound|audio|prefs", line, re.I))))
+        tell(*by, "kill", "-KILL", *sorted(old[name]))
     time.sleep(4)
     sure(Path(tell(*ALERT)) == SOUNDS / f"{names[-1]}.aiff", "after a restart of the services the alert is another one")
     files, raw = opened_by_alert()
     sure(f"{names[-1]}.aiff" in files, f"the alert opens {sorted(files)}: " + raw[-2500:])
+    for name in SERVICES:
+        sure(running(name) and not running(name) & old[name], f"{name} was not started again: {old[name]}, now {running(name)}")
     (SOUNDS / f"{names[-1]}.aiff").unlink()     # by hand, while it is chosen: the page says that the Mac is then silent
     files, raw = opened_by_alert()
     sure(not files and f"{names[-1]}.aiff" in raw, f"with the chosen file gone the alert opens {sorted(files)}, and the page says none: " + raw[-2500:])
