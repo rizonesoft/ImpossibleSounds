@@ -8,21 +8,22 @@ Format and rules: `todo/README.md`. Run sections with the `process-plan`, `proce
 
 ### Phase 0: First version proven
 
-Sections: 1 | Checklist items: 8
+Sections: 1 | Checklist items: 10
 
 | Status | Reference  | Deliverable                         | Needs | Items |
 | ------ | ---------- | ----------------------------------- | ----- | ----- |
-| [ ]    | D01 T01 §1 | Outside review of the first version | none  | 8     |
+| [ ]    | D01 T01 §1 | Outside review of the first version | none  | 10    |
 
 ### Phase 1: Releases and family
 
-Sections: 3 | Checklist items: 15
+Sections: 4 | Checklist items: 19
 
-| Status | Reference   | Deliverable                                         | Needs       | Items |
-| ------ | ----------- | --------------------------------------------------- | ----------- | ----- |
-| [ ]    | D01 T01 §2  | Every sound remade from its generator and compared  | none        | 4     |
-| [ ]    | D01 T01 §3  | Releases with a version and checksums               | none        | 6     |
-| [ ]    | D01 T01 §13 | Rows of the family list and proof of every importer | third-party | 5     |
+| Status | Reference   | Deliverable                                               | Needs       | Items |
+| ------ | ----------- | --------------------------------------------------------- | ----------- | ----- |
+| [ ]    | D01 T01 §2  | Every sound remade from its generator and compared        | none        | 4     |
+| [ ]    | D01 T01 §3  | Releases with a version and checksums                     | none        | 6     |
+| [ ]    | D01 T01 §13 | Rows of the family list and proof of every importer       | third-party | 5     |
+| [ ]    | D01 T01 §15 | Site kit that writes whole files and survives bad answers | third-party | 4     |
 
 ### Phase 2: More events
 
@@ -55,6 +56,6 @@ Sections: 1 | Checklist items: 2
 | ------ | ----------- | ---------------------------------- | -------- | ----- |
 | [ ]    | D01 T01 §14 | Picture for shared links on GitHub | operator | 2     |
 
-Progress: 0/14 verified sections, 1 ready to run now.
+Progress: 0/15 verified sections, 1 ready to run now.
 
-Checklist: 0/80 items completed (includes Commit items).
+Checklist: 0/86 items completed (includes Commit items).
