@@ -1,0 +1,117 @@
+{
+  "ref": "D01 T01 \u00a710",
+  "title": "Sound scheme for Windows 11",
+  "implementation_sha": "65cb793e4d190eaa4348226b07825c15fe86dff7",
+  "date": "2026-12-25",
+  "reviews": [
+    {
+      "round": 1,
+      "report": "docs/reviews/01-sounds/D01-T01-s10.md",
+      "verdict": "fixed",
+      "writer_model": "claude-opus-5-6"
+    }
+  ],
+  "checks": [
+    "GitHub Windows 51685483428 -> success in nineteen jobs: 27 tests in each PowerShell, every changing call failed and killed once, the proof with the sound window of Windows; GitHub Release 51682341544 -> success, the public ZIP proven"
+  ],
+  "completion": {
+    "report": "docs/reviews/01-sounds/D01-T01-s10.md",
+    "verdict": "reconciled",
+    "candidate": "65cb793e4d190eaa4348226b07825c15fe86dff7",
+    "reviewer": "astra",
+    "model": "gpt-6.3-astra",
+    "filed": [],
+    "writer_model": "claude-opus-5-6"
+  },
+  "rounds_spent": 1,
+  "round_cap": 33,
+  "plan": {
+    "report": "docs/reviews/01-sounds/D01-T01-s10.md",
+    "candidate": "f453476dc2417400b27e95507ca065cd892d00ad",
+    "reviewer": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "lenses": [
+      "plan"
+    ],
+    "writer_model": "claude-opus-5-6"
+  },
+  "schedule_sha": "f453476dc2417400b27e95507ca065cd892d00ad",
+  "schedule": {
+    "policy": "three-pass",
+    "pass_cap": 33,
+    "blocking": [
+      "P1",
+      "P2"
+    ],
+    "finding_classes": true,
+    "recurrence_cap": 3,
+    "replan_cap": 2,
+    "threat_model": true,
+    "plan": {
+      "effort": "medium",
+      "lenses": [
+        "plan"
+      ]
+    },
+    "rounds": [
+      {
+        "effort": "medium",
+        "lenses": [
+          "adversarial",
+          "integration",
+          "source-defect",
+          "consistency",
+          "quality",
+          "optimization",
+          "design"
+        ]
+      }
+    ],
+    "completion": {
+      "effort": "low",
+      "lenses": [
+        "plan-delivery",
+        "record"
+      ]
+    },
+    "reconciliation": {
+      "effort": "low",
+      "lenses": [
+        "adversarial",
+        "integration",
+        "plan-delivery",
+        "record"
+      ]
+    },
+    "lenses": {
+      "thread-safety": "Which state is reached from two threads (UI, worker, callback, timer) without one lock or atomic owning it, and which lock order, wait, cancellation or teardown can deadlock or run after its owner is gone?",
+      "memory-safety": "Which pointer, reference, view, handle or iterator can outlive what it refers to, and which size, index or cast is trusted unchecked?"
+    }
+  },
+  "passes_spent": 7,
+  "pass_cap": 33,
+  "writer_model": "claude-opus-5-6",
+  "reconciliations": [
+    {
+      "run": "2026-12-24T22:13:22Z",
+      "candidate": "d6add35e41874ac26e4840f7dea0c3807fa00920",
+      "writer_model": "claude-opus-5-6"
+    },
+    {
+      "run": "2026-12-24T22:41:09Z",
+      "candidate": "4de5ddba490a3a7234acc5855aad9ae719cf8a3e",
+      "writer_model": "claude-opus-5-6"
+    },
+    {
+      "run": "2026-12-24T23:17:30Z",
+      "candidate": "d13f4e67c128a39213af5d0793b0b7fc909254e4",
+      "writer_model": "claude-opus-5-6"
+    },
+    {
+      "run": "2026-12-24T23:47:45Z",
+      "candidate": "65cb793e4d190eaa4348226b07825c15fe86dff7",
+      "writer_model": "claude-opus-5-6"
+    }
+  ]
+}
