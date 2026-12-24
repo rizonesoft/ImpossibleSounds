@@ -480,6 +480,38 @@ class Install(unittest.TestCase):
             self.assertIn("There is nothing to take out", self.run_it("-Remove"))
             self.equal(before)
 
+    def test_the_folder_was_moved_away(self):
+        """Our schemes are in, and under the name of our folder is nothing, or a folder of the person: nothing of it is read or deleted, and Windows plays its own again."""
+        first = self.values()
+        for own in (None, b"{}", b"my sounds"):
+            with self.subTest(own=own):
+                self.run_it("-Set", "silk")
+                aside = self.place.with_name(self.name + " aside")
+                self.place.rename(aside)
+                self.addCleanup(shutil.rmtree, aside, ignore_errors=True)
+                if own:
+                    self.place.mkdir()
+                    for name in ("Impossible Sounds.txt", "before.json", "9.wav"):
+                        (self.place / name).write_bytes(own)
+                    files = self.tree()[1]
+                    self.assertIn("is not from here", " ".join(self.run_it("-Set", "four-notes", code=1).split()))
+                else:
+                    self.run_it("-Set", "four-notes")     # all of it is there once more, and out again
+                said = " ".join(self.run_it("-Remove").split())
+                if own:
+                    self.assertIn("The sounds of Windows are chosen now", said)
+                    self.assertEqual(self.tree()[1], files)
+                now = self.values()
+                self.assertEqual(now[""], '".Default"')
+                self.assertEqual([k for k, v in now.items() if "Impossible" in k or (v and "Impossible" in v)], [])
+                for event, sound in wanted().items():
+                    if f"Apps\\{event}\\.Current" in now:
+                        self.assertEqual(now[f"Apps\\{event}\\.Current"], first.get(f"Apps\\{event}\\.Default") or '""', event)
+                shutil.rmtree(aside)
+                shutil.rmtree(self.place, ignore_errors=True)
+                reg("delete", self.key, "/f")
+                self.seed()
+
     def test_what_was_there_goes_last(self):
         """A value that does not come back is noticed while everything that is needed for it is still there."""
         before = self.tree()

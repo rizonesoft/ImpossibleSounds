@@ -24,6 +24,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tools"), str(ROOT / "source")]
 SOUNDS, DOWN = Path.home() / "Library/Sounds", Path.home() / "Downloads"
+HALF = Path.home() / "Library/Caches/co.impossibleos.sounds"     # where the page puts a copy that is not finished
 ALERT = ("defaults", "read", "-g", "com.apple.sound.beep.sound")
 
 
@@ -48,7 +49,7 @@ def end(run):
     return out, told or ""
 
 
-def tell(*words, code=0, seconds=120, **more):
+def tell(*words, code=0, seconds=120, failed=False, **more):
     run = subprocess.Popen([str(w) for w in words], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", start_new_session=True, **more)
     try:
         out, told = run.communicate(timeout=seconds)
@@ -58,7 +59,7 @@ def tell(*words, code=0, seconds=120, **more):
             raise Wrong(f"{words[0]} is still at work after {seconds} s: {(out + told)[-2500:]}") from None
         raise
     sure(code is None or run.returncode == code, f"{words[0]} ends with {run.returncode}: {(out + told)[-2500:]}")
-    return out.strip()
+    return run.returncode != 0 if failed else out.strip()
 
 
 def steps():
@@ -95,26 +96,32 @@ def folder(files):
     sure(there() == files | own, "a file of the person is gone, or one of ours is missing")
     out()
     sure(there() == own, f"after the way out there is {list(there())}")
-    # broken off in the middle of a file: no half of one stands under its name, and the same command brings the rest
-    slow = subprocess.Popen(["zsh", "-c", guide["put"].replace("rsync ", "exec rsync --bwlimit=200 ")], start_new_session=True)
-    time.sleep(2)
-    broken = slow.poll() is None
-    if broken:
-        os.killpg(slow.pid, signal.SIGKILL)
-    slow.wait()
-    sure(broken, "the copy was too fast to be broken off")
-    half = [n for n, content in there().items() if n in files and n not in own and content != files[n]]
-    sure(not half, f"half a file stands under its name: {half}")
-    some, hidden = len(there()), [n for n in there() if n.startswith(".")]
-    (SOUNDS / f".{names[0]}.half").write_bytes(b"half")     # and one for sure, whatever this copy left
+    # broken off in the middle of a file, and between two that are moved: no half of one is among the sounds, and the same command brings the rest
+    copy, move, half = 'cp "$newest"/Impossible*.aiff "$half"/', 'mv -n "$half"/*.aiff', HALF / names[2]
+    sure(guide["put"].count(copy) == 1 and guide["put"].count(move) == 1, "the page copies in another way")
+    stop = "kill -KILL $$"
+    tell("zsh", "-c", guide["put"].replace(copy, f'head -c 5000 "$newest"/"{names[2]}" > "$half"/"{names[2]}"; {stop}; ' + copy), code=-signal.SIGKILL)
+    sure(half.stat().st_size == 5000 and there() == own, "a copy that breaks off leaves something among the sounds")
+    tell("zsh", "-c", guide["put"].replace(move, f'mv -n "$half"/"{names[2]}" ~/Library/Sounds/; {stop}; ' + move), code=-signal.SIGKILL)
+    sure(there() == own | {names[2]: files[names[2]]}, "a move that breaks off leaves something else among the sounds")
+    out()
+    sure(there() == own and not HALF.exists(), f"after a copy that broke off and the way out there is {sorted(there())}")
+    # a copy that cannot be finished says so, and a hidden file of the person stays all the way
+    own[f".{names[0]}.backup"] = b"mine as well"
+    (SOUNDS / f".{names[0]}.backup").write_bytes(b"mine as well")
+    broken = tell("zsh", "-c", guide["put"].replace(copy, "ulimit -f 100; trap '' XFSZ; " + copy), code=None, failed=True)
+    sure(broken and there() == own, "a copy without room does not end as a failure, or leaves something")
+    SOUNDS.chmod(0o500)
+    broken = tell("zsh", "-c", guide["put"], code=None, failed=True)
+    SOUNDS.chmod(0o700)
+    sure(broken and there() == own, "a folder that may not be written does not end as a failure")
     put()
-    sure(there() == files | own, f"the second run does not bring the rest, or leaves {sorted(there().keys() - files.keys() - own.keys())}")
-    (SOUNDS / f".{names[0]}.half").write_bytes(b"half")
+    sure(there() == files | own and not HALF.exists(), "the second run does not bring the rest")
     out()
     sure(there() == own, f"after the way out there is {sorted(there())}")
     gone()
     put()
-    return f"the guide: into no folder, into one in use, broken off with {some} files, {len(hidden)} of them hidden halves, finished, and out again to what was there"
+    return "the guide: into no folder, into one in use, broken off twice, without room, without the right to write, finished, and out again to what was there"
 
 
 def readers(files):

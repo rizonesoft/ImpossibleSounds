@@ -208,6 +208,32 @@ function Clear-Beside {     # what a run that was ended left beside the folder: 
     }
 }
 
+function Get-Keys($tree) { return @($tree.Keys | Where-Object { $_ -match '^Names\\[^\\]+$' -and $tree[$_].ContainsKey($mark) } | ForEach-Object { $_.Substring(6) }) }
+
+# What was there before, as it is written down in our folder. When our schemes are in and that folder is not ours any more, or
+# gone, nobody knows it: then it is what Windows itself plays, and nothing in the folder is read.
+function Get-Known($tree, $plan) {
+    $known = if ((Get-Owner) -eq 'ours') { Read-Before } else { $null }
+    if ($null -ne $known) { return $known }
+    $known = @{ scheme = $null; events = @{}; left = @{}; silent = @(); keys = @(Get-Keys $tree); lost = $false }
+    if (-not $known.keys.Count) { return $known }
+    $now = Get-Entry $tree ''
+    $chosen = $null -ne $now -and $known.keys -contains $now[1]
+    $known.scheme = if ($chosen) { @('String', '.Default') } else { $now }
+    $known.lost = $chosen
+    foreach ($one in $plan.events) {
+        $event = "$($one.event)"
+        if (-not $tree.ContainsKey("Apps\$event")) { continue }
+        $entry = Get-Current $tree $event
+        $quiet = $chosen -and -not $one.sound -and (Same-Entry $entry @('String', ''))
+        if (-not $quiet -and -not (Test-Given $tree $event $entry $known.keys)) { continue }
+        if ($quiet) { $known.silent += $event }
+        $was = Get-Entry $tree "Apps\$event\.Default"
+        $known.events[$event] = if ($null -ne $was) { $was } else { @('String', '') }
+    }
+    return $known
+}
+
 function Get-Folders([string]$keep) { return @([IO.Directory]::GetDirectories($place) | Where-Object { $name = Split-Path -Leaf $_; $name -ne $keep -and $name -match '^(\d+\.\d+\.\d+|\.old-\d+)$' }) }
 
 # Refuses before anything is changed when a file could not be taken away later: a program has it open, or the folder may not be written.
@@ -286,6 +312,7 @@ function Install-Sounds([string]$chosen) {
     foreach ($one in $sets) { if ($tree.ContainsKey("Names\$($one.key)") -and $tree["Names\$($one.key)"].Count -and -not $tree["Names\$($one.key)"].ContainsKey($mark)) {     # one without any value is where a run of ours was ended
         Stop-With "There is a sound scheme $($one.key) already that is not from here. Nothing was changed." } }
     $owner = Get-Owner
+    $lost = if ($owner -eq 'none') { Get-Known $tree $plan } else { $null }     # before a new folder of ours stands there
     if ($owner -eq 'other') { Stop-With "$place is there already and is not from here. Nothing was changed." }
 
     Assert-Free $plan.version
@@ -334,8 +361,9 @@ function Install-Sounds([string]$chosen) {
         }
 
         # what was chosen before: a value that is ours already keeps what was written down for it
-        $known = Read-Before
-        if ($null -eq $known) { $known = @{ scheme = $null; events = @{}; left = @{}; silent = @(); keys = @() } ; $first = $true } else { $first = $false }
+        $known = $lost
+        if ($null -eq $known) { $known = Get-Known $tree $plan }
+        $first = -not $known.keys.Count
         $was = Get-Entry $tree ''
         $ours = -not $first -and $null -ne $was -and @($sets | ForEach-Object { $_.key }) -contains $was[1]
         if (-not $ours) { $known.scheme = $was }
@@ -408,15 +436,15 @@ function Install-Sounds([string]$chosen) {
 # ---- out
 
 function Remove-Sounds {
-    [void](Read-Download (Join-Path $here 'SHA256SUMS'))
+    $sums, $plan = Read-Download (Join-Path $here 'SHA256SUMS')
     Clear-Beside
     $tree = Read-Tree
-    $keys = @($tree.Keys | Where-Object { $_ -match '^Names\\[^\\]+$' -and $tree[$_].ContainsKey($mark) } | ForEach-Object { $_.Substring(6) })
-    if (-not $keys.Count -and (Get-Owner) -ne 'ours') { Write-Output 'There is nothing to take out.'; return }     # before anything in the folder is read
-    $known = Read-Before
-    if ($null -eq $known) { $known = @{ scheme = $null; events = @{}; left = @{}; silent = @(); keys = @() } }
+    $keys = @(Get-Keys $tree); $mine = (Get-Owner) -eq 'ours'
+    if (-not $keys.Count -and -not $mine) { Write-Output 'There is nothing to take out.'; return }
+    $known = Get-Known $tree $plan
+    $lost = $known.ContainsKey('lost') -and $known.lost
     $keys = @(@($keys) + @($known.keys) | Sort-Object -Unique)     # a run that was ended early has not given all of them a name
-    Assert-Free ''
+    if ($mine) { Assert-Free '' }
     $back = @{}
     Invoke-Whole {
         $now = Get-Entry $tree ''; $chosen = $null -ne $now -and $keys -contains $now[1]
@@ -440,6 +468,8 @@ function Remove-Sounds {
         if ($chosen -and -not (Same-Entry (Get-Entry $tree '') $known.scheme)) { Stop-With 'the scheme of before is not chosen again' }
         foreach ($event in $back.Keys) { if (-not (Same-Entry (Get-Current $tree $event) $back[$event])) { Stop-With "$event did not take back its sound" } }
     }
+    if ($lost) { Write-Output "What was chosen before is not written down any more, because $place is not the folder of these sounds or a file in it is missing. The sounds of Windows are chosen now." }
+    if (-not $mine) { Write-Output 'The schemes are gone. No file was touched.'; return }
     $stay = Clear-Files ''
     [IO.File]::Delete($before)
     if ($stay.Count) {
