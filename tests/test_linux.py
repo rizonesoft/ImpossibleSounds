@@ -355,20 +355,32 @@ class Install(unittest.TestCase):
         self.run_it("--remove")
         self.assertEqual(self.chosen()[0], "'Yaru'")
 
-    def test_without_dconf_nothing_is_guessed(self):
-        """The store of GNOME says whether anybody ever chose; when it may have been so, the script asks for dconf."""
+    def test_a_choice_that_nobody_can_tell_is_left_alone(self):
+        """Without dconf and without the library of GNOME nobody knows whether the default was chosen, so GNOME keeps it."""
         (self.tools / "dconf").unlink()
-        store = self.home / ".config/dconf/user"
-        store.parent.mkdir(parents=True)
-        for heard, chosen, asks in ((b"GVariant\0clock-show-date\0", None, False), (b"GVariant\0theme-name\0", "'Yaru'", True), (b"GVariant\0theme-name\0", "'Ocean one'", False)):
+        for chosen in (None, "'Yaru'", "'Ocean one'"):
             with self.subTest(chosen):
-                store.write_bytes(heard)
-                (self.home / ".gnome").write_text(chosen + "\n") if chosen else (self.home / ".gnome").unlink(missing_ok=True)
+                if chosen:
+                    (self.home / ".gnome").write_text(chosen + "\n")
                 before = self.tree()
-                self.assertEqual("dconf is needed" in self.run_it("silk", code=int(asks)), asks)
-                if not asks:
-                    self.run_it("--remove")
+                for s in ("silk", "four-notes"):
+                    self.assertIn("The choice of GNOME stays as it is", self.run_it(s))
+                    self.assertEqual((self.chosen()[0], f"Theme=impossible-{s}\n" in self.chosen()[1]), (chosen, True))
+                self.run_it("--remove")
                 self.assertEqual(self.tree(), before)
+
+    def test_the_library_of_gnome_is_asked_first(self):
+        """It knows every store of settings; dconf only its own."""
+        self.tool("python3", 'if [ -f "$HOME/.gnome" ]; then echo yes; else echo no; fi')
+        self.tool("dconf", "exit 1")
+        for chosen in (None, "'Yaru'"):
+            if chosen:
+                (self.home / ".gnome").write_text(chosen + "\n")
+            before = self.tree()
+            self.assertIn("Chosen: silk", self.run_it("silk"))
+            self.whole()
+            self.run_it("--remove")
+            self.assertEqual(self.tree(), before)
 
     def test_a_path_that_is_not_absolute_does_not_count(self):
         for word in ("silk", "--remove"):

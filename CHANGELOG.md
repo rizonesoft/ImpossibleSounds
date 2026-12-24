@@ -2,6 +2,10 @@
 
 A sound that is replaced, added or taken away gets a line here. Each version is [a release](https://github.com/rizonesoft/ImpossibleSounds/releases) with its archives and checksums.
 
+## 1.2.1 (2026-12-24)
+
+The script for Linux asks GNOME itself whether you ever chose a sound theme, and gives back exactly that. Where nothing can tell, it leaves the choice of GNOME alone and says so, instead of ending. The sounds and the themes are the same as in 1.2.0. [How to put them in](https://github.com/rizonesoft/ImpossibleSounds/blob/main/docs/linux.md).
+
 ## 1.2.0 (2026-12-24)
 
 The three sets for Linux desktops. The sounds are the same as in 1.1.0, to the byte.

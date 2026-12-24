@@ -230,6 +230,24 @@ def main():
     with Session():
         do("remove")
         need(settings() == asked, f"the settings of GNOME were {asked}, and are {settings()}")
+        default = run("gsettings", "get", SCHEMA, "theme-name").stdout.strip()
+        with tempfile.TemporaryDirectory() as place:     # the default, chosen by hand, asked of the library of GNOME and of dconf
+            (Path(place) / "python3").write_text("#!/bin/sh\nexit 1\n")
+            (Path(place) / "python3").chmod(0o755)
+            for how, path in (("library", os.environ["PATH"]), ("dconf", f"{place}:{os.environ['PATH']}")):
+                run("gsettings", "set", SCHEMA, "theme-name", default, check=True)
+                time.sleep(1)
+                chosen, usual = settings(), os.environ["PATH"]
+                need("theme-name" in chosen[0], "the default is not in the store of GNOME")
+                os.environ["PATH"] = path
+                need("Chosen: " in do("install"), f"{how}: nothing was chosen")
+                need(settings() != chosen, f"{how}: the install changed no setting")
+                do("remove")
+                os.environ["PATH"] = usual
+                need(settings() == chosen, f"{how}: the settings of GNOME were {chosen}, and are {settings()}")
+                run("gsettings", "reset", SCHEMA, "theme-name", check=True)
+                time.sleep(1)
+            need(settings() == asked, "the test has left a setting")
     after = tree()
     need(after == before, f"files differ after the removal: {sorted(k for k in before.keys() | after.keys() if before.get(k, 0) != after.get(k, 0))[:9]}")
     if not faults:
