@@ -215,3 +215,29 @@ def charging():
     for p in (2, 6, 9):
         m.add(rubbed(np.full(len(t), float(p)), .13 * ramp(t, .25, .60) * np.exp(-np.maximum(t - .60, 0) / .28), rng, root=np.zeros(len(t))), 0)
     return reverb(m.b, SHORT, -11), dict(at=at)
+
+
+def message():
+    """A quick turn, one step up and back: a finger on the glass that says, here."""
+    rng = np.random.default_rng(113); m = Mix(2.2); at = [0, .11, .22]
+    for i, (a, p) in enumerate(zip(at, (6, 9, 6))):
+        m.add(tapped(p, rng, vel=(.78, .86, 1.0)[i], tau=(.15, .15, .45)[i], dark=.3, place=(.3, 0, -.3)[i], sec=1.8), a)
+    return reverb(m.b, SHORT, -11), dict(at=at)
+
+
+def reminder():
+    """The same step twice, unhurried, and the glass sings a little after the second."""
+    rng = np.random.default_rng(114); m = Mix(3.2); t = tline(2.8); at = [0, .50]
+    for i, a in enumerate(at):
+        m.add(tapped(9, rng, vel=.86 + .10 * i, tau=.40 + .25 * i, dark=.5, place=-.2 + .4 * i, sec=2.4), a)
+    for p in (2, 9):
+        m.add(rubbed(np.full(len(t), float(p)), .11 * ramp(t, .48, .83) * np.exp(-np.maximum(t - .85, 0) / .32), rng, root=np.zeros(len(t))), 0)
+    return reverb(m.b, SHORT, -11), dict(at=at)
+
+
+def alarm():
+    """Eight steps up the staircase, two octaves of D, and the ninth is the first again: it climbs until somebody comes, and is never any higher."""
+    rng = np.random.default_rng(115); m = Mix(7.2); beat = .3; at = [beat * k for k in (0, 1, 2, 3, 6, 7, 8, 9)]
+    for i, (a, p) in enumerate(zip(at, (2, 6, 9, 11, 13, 16, 18, 21))):
+        m.add(tapped(p, rng, vel=.90, tau=.70 if i % 4 == 3 else .30, place=-.3 + .2 * (i % 4), sec=2.8), a)
+    return reverb(m.b, SHORT, -10), dict(at=at)

@@ -15,7 +15,7 @@
 [![Site](https://github.com/rizonesoft/ImpossibleSounds/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/rizonesoft/ImpossibleSounds/actions/workflows/pages.yml)
 [![Drift](https://github.com/rizonesoft/ImpossibleSounds/actions/workflows/drift.yml/badge.svg?branch=main)](https://github.com/rizonesoft/ImpossibleSounds/actions/workflows/drift.yml)
 [![Sets: 3](https://img.shields.io/badge/Sets-3-0078D4)](https://sounds.impossibleos.co/)
-[![Sounds: 36](https://img.shields.io/badge/Sounds-36-0078D4)](https://sounds.impossibleos.co/)
+[![Sounds: 45](https://img.shields.io/badge/Sounds-45-0078D4)](https://sounds.impossibleos.co/)
 [![Masters: 48 kHz 24-bit](https://img.shields.io/badge/Masters-48%20kHz%2024--bit-0078D4)](docs/quality.md)
 [![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-blue)](LICENSE)
 <!-- /made:badges -->
@@ -37,7 +37,7 @@
 </picture></a>
 
 <!-- made:counts -->
-**3 sets, 36 sounds, 72 files.** Each sound comes as a master (48 kHz, 24-bit, stereo) and in the OS format (22,050 Hz, 16-bit, mono). The default set is Four notes.
+**3 sets, 45 sounds, 90 files.** Each sound comes as a master (48 kHz, 24-bit, stereo) and in the OS format (22,050 Hz, 16-bit, mono). The default set is Four notes.
 <!-- /made:counts -->
 
 <!-- made:release -->

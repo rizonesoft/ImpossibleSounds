@@ -383,6 +383,55 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       for (const [k, what] of ['events with a sound', 'silent events'].entries()) if (shown[k].join('\n') !== want[k].join('\n')) say(`the ${what} on the page are not those of events.json`);
       if (shown[2].map(l => l.split(':')[0]).join() !== map.events.map(e => e.event).join()) say('the names of other systems do not have a line for each event');
     })),
+    part('the alarm of the guide', {}, false, async page => {
+      await page.goto(`${address}/docs/use/`, {waitUntil: 'load'});
+      const code = await page.evaluate(() => [...document.querySelectorAll('pre')].map(p => p.textContent).filter(t => t.includes('fetch("alarm.wav")')));
+      if (code.length !== 1) return say(`the guide has ${code.length} examples for the alarm`);
+      const wav = {contentType: 'audio/wav', body: read(place('four-notes', 'alarm', 'os'))};
+      let answer = r => r.fulfill(wav);
+      await page.route('**/example/', r => r.fulfill({contentType: 'text/html', body: `<!doctype html><title>Alarm</title>${code[0]}`}));
+      await page.route('**/example/alarm.wav', r => answer(r));
+      // Every context is kept, with an ear at its end; "deaf" lets the browser refuse, and "whole" computes 8 seconds at once.
+      await page.addInitScript(() => {
+        window.made = [];
+        const Real = AudioContext, {connect} = AudioNode.prototype;
+        AudioNode.prototype.connect = function (to, ...more) { if (this.context.ear && to === this.context.destination) connect.call(this, this.context.ear); return connect.call(this, to, ...more); };
+        window.AudioContext = class extends Real { constructor() { super(); this.ear = this.createAnalyser(); made.push(this); } resume() { return window.deaf ? new Promise(() => {}) : super.resume(); } };
+        window.loud = c => { const x = new Float32Array(c.ear.fftSize); c.ear.getFloatTimeDomainData(x); return Math.max(...x.map(Math.abs)); };
+      });
+      await page.goto(`${address}/example/`);
+      const press = name => page.getByRole('button', {name}).click(), state = () => page.evaluate(() => made.map(c => c.state).join()), text = () => page.textContent('#alarm');
+      const says = want => page.waitForFunction(want => document.getElementById('alarm').textContent === want, want), ON = 'The alarm goes on until you press Stop.', NOT = 'The alarm cannot be played.';
+      const sounds = after => page.waitForFunction(after => { const c = made.at(-1); return c.state === 'running' && c.currentTime > after && loud(c) > .01; }, after);
+      await press('Set off'); await says(ON); await press('Set off');
+      if (await state() !== 'running') say(`a second start makes another alarm: ${await state()}`);
+      await sounds(4.2);     // the second turn
+      await press('Stop');
+      if (await state() !== 'closed' || await text()) say(`after Stop the alarm is ${await state()} and the page says "${await text()}"`);
+      let go; answer = async r => { await new Promise(done => { go = done; }); await r.fulfill(wav); };
+      const asked = page.waitForRequest('**/example/alarm.wav');
+      await press('Set off'); await asked; await press('Stop'); go(); await page.waitForTimeout(500);
+      if (await state() !== 'closed,closed' || await text()) say(`stopped while loading, the alarm is ${await state()} and the page says "${await text()}"`);
+      for (const [what, how] of [['is not there', r => r.fulfill({status: 404, body: ''})], ['is no sound', r => r.fulfill({contentType: 'audio/wav', body: 'no'})], ['does not come', r => r.abort()]]) {
+        answer = how; await press('Set off'); await says(NOT).catch(() => say(`an alarm that ${what} says nothing`));
+      }
+      answer = r => r.fulfill(wav);
+      await page.evaluate(() => { window.deaf = true; });
+      await press('Set off'); await says(NOT).catch(() => say('a browser that refuses to play says nothing'));
+      await page.evaluate(() => { window.deaf = false; });
+      if (!/^(closed,?)+$/.test(await state())) say(`an alarm that failed is still there: ${await state()}`);
+      await press('Set off'); await says(ON); await sounds(.1); await press('Stop');
+      const apart = await page.evaluate(async () => {
+        window.AudioContext = class extends OfflineAudioContext { constructor() { super(1, 8 * 22050, 22050); window.whole = this; } resume() { return Promise.resolve(); } close() {} };
+        await begin();
+        const x = (await whole.startRendering()).getChannelData(0), turn = 79380;
+        let most = 0, peak = 0;
+        for (let i = 0; i < turn; i++) { most = Math.max(most, Math.abs(x[i] - x[i + turn])); peak = Math.max(peak, Math.abs(x[i])); }
+        end();
+        return peak > .1 ? most : 1;
+      });
+      if (apart > 1e-4) say(`the second turn of the alarm is not the first one again: ${apart}`);
+    }),
     ...(engine !== 'chromium' ? [] : [part('the downloads', {}, true, async page => {
       const links = await page.evaluate(() => [...document.querySelectorAll('#take a[download]')].map(a => [a.getAttribute('href'), a.textContent + (a.closest('p')?.textContent ?? '')]));
       const offered = [...listed.sets.flatMap(s => ['full', 'os'].map(q => `/download/${s.id}-${q}.zip`)), '/download/impossible-sounds.zip'];

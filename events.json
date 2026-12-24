@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "planned": ["message", "reminder", "alarm", "question", "permission", "screenshot", "volume"],
+  "planned": ["question", "permission", "screenshot", "volume"],
   "uses": {
     "startup": "The desktop opens",
     "shutdown": "The desktop closes",
-    "notify": "A message arrives",
+    "notify": "A program or the system has something to say",
     "error": "Something went wrong",
     "recycle": "A file is thrown away",
     "click": "A control is pressed; best left off by default",
@@ -13,7 +13,10 @@
     "device-failed": "A device is plugged in and does not work",
     "battery-low": "The battery will soon be empty",
     "battery-critical": "The computer will switch off within minutes",
-    "charging": "The power cable is plugged in"
+    "charging": "The power cable is plugged in",
+    "message": "A person has written to you",
+    "reminder": "Something in the calendar is due",
+    "alarm": "An alarm or a timer goes on until it is stopped"
   },
   "events": [
     {"event": "desktop-open", "means": "The desktop opens after signing in", "windows": [".Default/WindowsLogon"], "linux": ["desktop-login"], "sound": "startup"},

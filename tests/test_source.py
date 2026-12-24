@@ -19,7 +19,7 @@ from PIL import Image
 import impossible_sounds
 import verify
 import whole
-from check import STROKES, TUNES, header, loudness, note, sound, strokes, table, told
+from check import STROKES, TUNES, header, loudness, note, pops, sound, strokes, table, told
 from dsp import master as finish, true_peak
 from impossible_sounds import to_os, write_master, write_os
 from look import read
@@ -565,6 +565,104 @@ class Heard(Copy):
             self.put("silk", event, np.pad(one, ((0, 0), (0, 48000))))
             self.assertIn(what, self.power("silk", "masters"))
             self.back("silk")
+
+
+    def people(self, name, quality):
+        """What is wrong with the message, the reminder and the alarm in one set."""
+        (said, turn, _), (rang, same, _), (beats, _, _) = (self.heard(name, quality, e) for e in ("message", "reminder", "alarm"))
+        return [what for what, wrong in (
+            ("the message is no turn up and back", len(said) != 3 or not (turn[0] > 1 and abs(sum(turn)) < .3)),
+            ("the reminder is not one note twice", len(rang) != 2 or abs(same[0]) > .3),
+            ("the reminder has not half a second", abs(rang[-1] - rang[0] - .5) > .02),
+            ("the alarm is not on its beat", len(beats) != 8 or max(abs(a - b - .3 * k) for a, b, k in zip(beats, beats[:1] * 8, (0, 1, 2, 3, 6, 7, 8, 9))) > .02)) if wrong]
+
+    def test_message_reminder_and_alarm_say_what_they_are(self):
+        for name in self.RANGE:
+            for quality in ("masters", "os-format"):
+                self.assertEqual(self.people(name, quality), [], (name, quality))
+
+    def test_a_sound_for_people_that_says_something_else_is_named(self):
+        def cut(sound, *parts):
+            return np.concatenate([sound[:, int(a * 48000):int(b * 48000)] for a, b in parts], axis=1)
+        message, reminder, alarm = (read(str(ROOT / f"sounds/silk/masters/{e}.wav"))[0] for e in ("message", "reminder", "alarm"))
+        for event, sound, what in (("message", cut(message, (.10, .21), (0, .10), (.10, 1.6)), "the message is no turn"), ("message", reminder, "the message is no turn"),
+                                   ("reminder", cut(reminder, (0, .28), (.48, 2.4)), "the reminder has not half a second"), ("reminder", cut(message, (0, .10), (.10, .20)), "the reminder is not one note"),
+                                   ("alarm", cut(alarm, (0, 1.5), (1.6, 3.6)), "the alarm is not on its beat")):
+            self.put("silk", event, sound)
+            for quality in ("masters", "os-format"):
+                self.assertTrue([line for line in self.people("silk", quality) if line.startswith(what)], (event, what, quality))
+            self.back("silk")
+
+    def climbs(self, quality):
+        """The eight steps of one turn of the staircase; the last leads from its end to its beginning."""
+        x, rate = read(str(self.root / f"sounds/endless-rise/{quality}/alarm.wav"))
+        notes = [note(x, rate, a, 240, 480, .09) for a in strokes(x, rate)]
+        return [(b - a + 6) % 12 - 6 for a, b in zip(notes, notes[1:] + notes[:1])]
+
+    def test_the_staircase_of_the_alarm_never_ends(self):
+        right = lambda steps: len(steps) == 8 and min(steps) > .5 and max(steps) < 5.5 and abs(sum(steps) - 24) < .5
+        for quality in ("masters", "os-format"):
+            self.assertTrue(right(self.climbs(quality)), quality)
+        x, _ = read(str(ROOT / "sounds/endless-rise/masters/alarm.wav"))
+        at = [int(.3 * 48000 * k) for k in range(13)]
+        for order in ([0, 2, 1, *range(3, 12)], [*range(9), 7, 10, 11]):     # two steps change places; the last does not lead back
+            self.put("endless-rise", "alarm", np.concatenate([x[:, at[k]:at[k + 1]] for k in order], axis=1))
+            for quality in ("masters", "os-format"):
+                self.assertFalse(right(self.climbs(quality)), (order, quality))
+        self.back("endless-rise")
+
+    def test_everybody_joins_the_second_time(self):
+        def more(quality):
+            """How much stronger the second name is where people hum, in dB."""
+            x, rate = read(str(self.root / f"sounds/four-notes/{quality}/alarm.wav"))
+            power = lambda a: (np.abs(np.fft.rfft(x[:, int(a * rate):int((a + 1.5) * rate)] * np.hanning(int(a * rate + 1.5 * rate) - int(a * rate))))[:, 300:750] ** 2).sum()     # 200 to 500 Hz
+            return 10 * np.log10(power(1.8) / power(0))
+        for quality in ("masters", "os-format"):
+            self.assertGreater(more(quality), 2, quality)
+        alone = 'import four, numpy; four.hum = lambda notes, rng, length, *a, **k: numpy.zeros((2, int(length * 48000)));'
+        done = subprocess.run([sys.executable, "-c", f"import sys; sys.path.insert(0, 'source'); {alone} import impossible_sounds; impossible_sounds.build(('sounds', 'four-notes', 'alarm', *impossible_sounds.plan()['alarm']))"], cwd=self.root, capture_output=True, text=True)
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
+        for quality in ("masters", "os-format"):
+            self.assertLess(more(quality), 2, quality)
+        self.back("four-notes")
+
+    def test_the_alarm_goes_round_without_a_seam(self):
+        for name in self.RANGE:
+            for quality, frames in (("masters", 172800), ("os-format", 79380)):
+                x, rate = read(str(ROOT / f"sounds/{name}/{quality}/alarm.wav"))
+                self.assertEqual(x.shape[1], frames)
+                twice = strokes(np.concatenate([x, x], axis=1), rate)
+                want = [a + turn for turn in (0, 3.6) for a in STROKES[name, "alarm"]]
+                self.assertEqual(len(twice), 16)
+                self.assertLess(max(abs(a - b) for a, b in zip(twice, want)), .02)
+                self.assertFalse(pops(np.concatenate([x[:, -frames // 4:], x[:, :2]], axis=1), rate, 0))     # the end and the first two frames of the next turn
+
+    def planted(self, quality, change):
+        """What told() and the measures say of the alarm of Four notes with one file changed."""
+        path = self.root / f"sounds/four-notes/{quality}/alarm.wav"
+        head, data = path.read_bytes()[:44], np.frombuffer(path.read_bytes()[44:], np.uint8)
+        wide = 6 if quality == "masters" else 2
+        data = change(data[:len(data) // wide * wide].reshape(-1, wide).copy(), 48000 if quality == "masters" else 22050).tobytes()
+        path.write_bytes(head[:4] + struct.pack("<I", 36 + len(data)) + head[8:40] + struct.pack("<I", len(data)) + data)
+        bad, _ = sound(self.root / "sounds/four-notes", "alarm", *table()["alarm"])
+        self.back("four-notes")
+        return " ".join(line for line in bad if quality in line)
+
+    def test_one_frame_too_many_and_one_too_few_are_named(self):
+        for quality in ("masters", "os-format"):
+            self.assertEqual(self.planted(quality, lambda f, r: f), "")
+            for change in (lambda f, r: f[:-1], lambda f, r: np.concatenate([f, f[-1:]])):
+                self.assertIn("frames, has to go round in exactly", self.planted(quality, change))
+
+    def test_a_pop_is_named_also_beside_a_late_stroke(self):
+        def pop(at):
+            def change(frames, rate):
+                frames[int(at * rate), (2, 5) if frames.shape[1] == 6 else (1,)] ^= 0x08     # one sample jumps by a sixteenth of full scale
+                return frames
+            return change
+        for quality in ("masters", "os-format"):
+            for at in (2.704, 2.734, 3.55):
+                self.assertIn("a pop near its end", self.planted(quality, pop(at)), (quality, at))
 
 
 class New(Copy):

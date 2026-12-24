@@ -20,6 +20,9 @@ The default. Felt piano, wood and a few people humming. The tune says the name, 
 | Battery low | si, POS, im: the tune runs out of breath |
 | Battery almost empty | The same three notes twice, in a hurry |
 | Charging | im, si, and the next im above: the breath comes back |
+| Message | A quick turn, up and back: somebody clears the throat and speaks |
+| Reminder | One key twice, unhurried, like a small clock |
+| Alarm | The whole name, alone and then with everybody, until somebody comes |
 
 ## The endless rise
 
@@ -39,6 +42,9 @@ Glass, and one impossible staircase. The startup sound climbs twelve steps throu
 | Battery low | Three slow steps down, each darker |
 | Battery almost empty | The same steps down, twice in a hurry |
 | Charging | Four steps up, back to the note where it began, and the glass starts to sing |
+| Message | A quick turn, one step up and back |
+| Reminder | The same step twice, unhurried |
+| Alarm | Eight steps up, and the ninth is the first again: it climbs and is never any higher |
 
 ## Silk
 
@@ -58,6 +64,9 @@ Cloth and silk strings. The Silk wallpaper of Impossible OS is read from left to
 | Battery low | The cloth hangs lower with each of three strings |
 | Battery almost empty | The three strings twice, pulled short |
 | Charging | Three strings climb, and the fold fills with light |
+| Message | A quick turn on one string |
+| Reminder | One string twice, and a little of the fold behind the second |
+| Alarm | Two strings take turns, as cloth is shaken out at a window |
 
 ## How do I change the default set?
 

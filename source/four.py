@@ -232,3 +232,33 @@ def charging():
         m.add(felt(p + 12, rng, (.55, .66, .74)[i], place=-.15 + .15 * i, sec=2.0, ring=.60, hold=None if i == 2 else .20, mellow=1.1 - .1 * i), a)
     m.add(hum([(at[2], IM + 12, .8)], rng, .75, 4, .42, 0, 1.1, .28, vib=0, scoop=.4), .01)
     return reverb(m.b, CLOSE, -11), dict(at=at)
+
+
+def message():
+    """A quick turn, si-im-si: somebody clears the throat and speaks."""
+    rng = np.random.default_rng(313); m = Mix(2.2); at = [0, .11, .22]
+    for i, (a, p) in enumerate(zip(at, (SI, IM + 12, SI))):
+        m.add(felt(p + 12, rng, (.58, .66, .74)[i], place=.12 * (1 - i), sec=2.0, ring=.55, hold=None if i == 2 else .13, mellow=.95), a)
+    m.add(hum([(at[2], SI, .9)], rng, .42, 4, .55, 0, 1.12, .25, vib=.3, scoop=.5), .01)
+    return reverb(m.b, CLOSE, -11), dict(at=at)
+
+
+def reminder():
+    """One key twice, unhurried, like a small clock; the second time the home note is under it."""
+    rng = np.random.default_rng(314); m = Mix(3.2); at = [0, .50]
+    for i, a in enumerate(at):
+        m.add(felt(POS + 12, rng, .70 + .06 * i, place=-.12 + .24 * i, sec=2.6, ring=.75, hold=.48 if i == 0 else None, mellow=1.0), a)
+        m.add(block(POS + 24, rng, .10, .2, .10), a)
+    m.add(felt(IM, rng, .42, place=-.2, sec=2.4, ring=.7, knock=.3, mellow=1.2), at[1] + .004)
+    return reverb(m.b, CLOSE, -10), dict(at=at)
+
+
+def alarm():
+    """The name, im-POS-si-ble, once alone and once with everybody, and so on until somebody comes."""
+    rng = np.random.default_rng(315); m = Mix(7.2); beat = .3; at = [beat * k for k in (0, 1, 2, 3, 6, 7, 8, 9)]
+    for i, a in enumerate(at):
+        p, full = (IM, POS, SI, BLE)[i % 4], i > 3
+        m.add(felt(p + 12, rng, .66 + .08 * full, place=-.18 + .12 * (i % 4), sec=2.6, ring=.6, hold=None if i % 4 == 3 else beat + .04, mellow=.95), a)
+        if full: m.add(felt(p + 24, rng, .34, place=.18 - .12 * (i % 4), sec=2.0, ring=.45, hold=None if i % 4 == 3 else beat, knock=.3), a + .003)
+    m.add(hum([(at[4], IM, .8), (at[5], POS, .9), (at[6], SI, .85), (at[7], BLE, 1.0)], rng, at[7] + .55, 5, .42, 0, 1.0, .30, vib=.4), 0)
+    return reverb(m.b, CLOSE, -11), dict(at=at)

@@ -57,9 +57,9 @@ A desktop has many more events than sounds. This page says which sound each even
 | `battery-low` | The battery will soon be empty | `battery-low` |
 | `battery-critical` | The computer will switch off within minutes | `battery-critical` |
 | `power-connected` | The power cable is plugged in | `charging` |
-| `message` | Somebody wrote to the person | `message`, not made yet |
-| `reminder` | Something in the calendar begins soon | `reminder`, not made yet |
-| `alarm` | An alarm or a timer is due; it goes on until it is stopped | `alarm`, not made yet |
+| `message` | Somebody wrote to the person | `message` |
+| `reminder` | Something in the calendar begins soon | `reminder` |
+| `alarm` | An alarm or a timer is due; it goes on until it is stopped | `alarm` |
 | `question` | A program cannot go on without an answer | `question`, not made yet |
 | `warning` | Something may be lost if the person goes on, and a window asks first | `question`, not made yet |
 | `permission` | A program asks for the rights of an administrator | `permission`, not made yet |

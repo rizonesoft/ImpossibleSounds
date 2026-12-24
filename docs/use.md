@@ -38,7 +38,7 @@ Get-ChildItem *.zip | ForEach-Object { "$($_.Name) $((Get-Content SHA256SUMS) -c
 | --- | --- | --- |
 | `startup.wav` | `SOUND_STARTUP` | The desktop opens |
 | `shutdown.wav` | `SOUND_SHUTDOWN` | The desktop closes |
-| `notify.wav` | `SOUND_NOTIFY` | A message arrives |
+| `notify.wav` | `SOUND_NOTIFY` | A program or the system has something to say |
 | `error.wav` | `SOUND_ERROR` | Something went wrong |
 | `recycle.wav` | `SOUND_RECYCLE` | A file is thrown away |
 | `click.wav` | `SOUND_CLICK` | A control is pressed; best left off by default |
@@ -48,6 +48,9 @@ Get-ChildItem *.zip | ForEach-Object { "$($_.Name) $((Get-Content SHA256SUMS) -c
 | `battery-low.wav` | `SOUND_BATTERY_LOW` | The battery will soon be empty |
 | `battery-critical.wav` | `SOUND_BATTERY_CRITICAL` | The computer will switch off within minutes |
 | `charging.wav` | `SOUND_CHARGING` | The power cable is plugged in |
+| `message.wav` | `SOUND_MESSAGE` | A person has written to you |
+| `reminder.wav` | `SOUND_REMINDER` | Something in the calendar is due |
+| `alarm.wav` | `SOUND_ALARM` | An alarm or a timer goes on until it is stopped |
 <!-- /made:files -->
 
 A desktop has many more events than these. [The map of all events](events.md) says which of them gets which sound, and which stay silent.
@@ -75,6 +78,44 @@ A desktop has many more events than these. [The map of all events](events.md) sa
 ```
 
 A browser plays a sound only after the visitor has pressed something. [Which sound belongs to which event](events.md) says when a sound helps and when silence is better.
+
+## How do I let the alarm go on until it is stopped?
+
+`alarm.wav` is made to be repeated: one turn is exactly 3.6 seconds, and the next one begins on the beat. On a website let the browser repeat it to the sample, as here:
+
+```html
+<button onclick="begin()">Set off the alarm</button> <button onclick="end()">Stop</button>
+<p id="alarm" role="status"></p>
+<script>
+  let on = null;     // one alarm at a time
+  const say = text => { document.getElementById("alarm").textContent = text; };
+  async function begin() {
+    if (on) return;
+    const mine = on = new AudioContext();
+    say("");
+    try {
+      const answer = await fetch("alarm.wav");
+      if (!answer.ok) throw Error(answer.status);
+      const buffer = await mine.decodeAudioData(await answer.arrayBuffer());
+      await Promise.race([mine.resume(), new Promise((_, no) => setTimeout(no, 2000))]);     // a browser that refuses says nothing
+      if (on !== mine) return;     // stopped while it was loading
+      const source = new AudioBufferSourceNode(mine, {buffer, loop: true});
+      source.connect(mine.destination);
+      source.start();
+      say("The alarm goes on until you press Stop.");
+    } catch {
+      if (on === mine) { end(); say("The alarm cannot be played."); }
+    }
+  }
+  function end() {
+    if (on) on.close();
+    on = null;
+    say("");
+  }
+</script>
+```
+
+In a C program for Windows, `PlaySoundW(L"alarm.wav", NULL, SND_FILENAME | SND_ASYNC | SND_LOOP | SND_NODEFAULT)` begins and `PlaySoundW(NULL, NULL, 0)` stops it. Always show a window with a button to stop it as well.
 
 ## How do I play one in a C program?
 

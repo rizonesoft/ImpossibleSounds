@@ -16,6 +16,9 @@
 | `battery-low` | -22 LUFS | 1.9 s |
 | `battery-critical` | -20 LUFS | 1.7 s |
 | `charging` | -23 LUFS | 1.8 s |
+| `message` | -22 LUFS | 1.6 s |
+| `reminder` | -22 LUFS | 2.4 s |
+| `alarm` | -21 LUFS | 3.6 s |
 
 The check reads this table, and a master may be half a LUFS away from it. The rest is the same for every sound:
 
@@ -23,6 +26,8 @@ The check reads this table, and a master may be half a LUFS away from it. The re
 | --- | --- |
 | Peak | At least 9 dB under full scale |
 | First and last sample | Zero, so nothing pops |
+| A pop | None in the last quarter; it is told from a late stroke because it stands alone |
+| The alarm | Exactly 172,800 or 79,380 frames: it goes round, and its length is part of its rhythm |
 | Steady offset | Less than a ten-thousandth of the peak |
 | Header | A plain 44-byte WAV header with the true size; only whole chunks may follow the sound |
 | Strokes | As many as written down, each within 20 ms, for a sound that is told by its steps |

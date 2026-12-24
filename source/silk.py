@@ -239,3 +239,30 @@ def charging():
     for i, (a, p) in enumerate(zip(at, (65, 72, 77))):
         m.add(string(p, rng, vel=.72 + .12 * i, place=-.3 + .3 * i, ring=.45 if i < 2 else .85, soft=1.0, sec=1.9), a)
     return reverb(m.b, SMALL, -11), dict(at=at)
+
+
+def message():
+    """A quick turn on one string: the fingertip goes up and comes back."""
+    rng = np.random.default_rng(213); m = Mix(2.0); at = [0, .11, .22]
+    for i, (a, p) in enumerate(zip(at, (72, 74, 72))):
+        m.add(string(p, rng, vel=(.72, .80, .92)[i], place=.2 - .2 * i, ring=.35 if i < 2 else .8, soft=.95, sec=1.7, touch=1.2), a)
+    return reverb(m.b, SMALL, -11), dict(at=at)
+
+
+def reminder():
+    """One string twice, unhurried, and a little of the fold behind the second."""
+    rng = np.random.default_rng(214); L = 3.0; m = Mix(L); t = tline(L); at = [0, .50]
+    x = np.interp(t, [0, 1.4], [.60, .72])
+    m.add(cloth(x, rng, chord_a=AFTER, chord_b=AFTER, bow=.08, bright=.9, indigo=.5, low=57) * ramp(t, .43, .88) * np.exp(-np.maximum(t - .90, 0) / .30) * .7)
+    for i, a in enumerate(at):
+        m.add(string(69, rng, vel=.80 + .08 * i, place=-.15 + .3 * i, ring=.8 + .2 * i, soft=1.0, sec=2.4), a)
+    m.add(string(53, rng, vel=.45, place=0, ring=.9, soft=1.3, sec=2.2, touch=.3), at[1] + .004)
+    return reverb(m.b, SMALL, -11), dict(at=at)
+
+
+def alarm():
+    """Two strings take turns, four times and four times, as cloth is shaken out at a window: it goes round without a seam."""
+    rng = np.random.default_rng(215); m = Mix(7.2); beat = .3; at = [beat * k for k in (0, 1, 2, 3, 6, 7, 8, 9)]
+    for i, (a, p) in enumerate(zip(at, (65, 72, 69, 72, 65, 72, 74, 72))):
+        m.add(string(p, rng, vel=.84 + .06 * (i > 3), place=-.3 if p == 65 else .1 + .1 * (i % 3), ring=1.1 if i % 4 == 3 else .6, soft=.9, sec=2.8), a)
+    return reverb(m.b, SMALL, -10), dict(at=at)

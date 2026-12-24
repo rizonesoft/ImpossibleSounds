@@ -14,7 +14,10 @@
     "device-failed": "SOUND_DEVICE_FAILED",
     "battery-low": "SOUND_BATTERY_LOW",
     "battery-critical": "SOUND_BATTERY_CRITICAL",
-    "charging": "SOUND_CHARGING"
+    "charging": "SOUND_CHARGING",
+    "message": "SOUND_MESSAGE",
+    "reminder": "SOUND_REMINDER",
+    "alarm": "SOUND_ALARM"
   },
   "sets": [
     {
@@ -259,6 +262,66 @@
             "channels": 1,
             "bytes": 70604,
             "sha256": "f58f7b3143868ca31edcf660af2ba59bc6f21e36d54facaf195e989b7ca74eb7"
+          }
+        },
+        "message": {
+          "master": {
+            "path": "sounds/four-notes/masters/message.wav",
+            "seconds": 1.6,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 460844,
+            "sha256": "1674a06b314a0f69830e2452743718f6405701eebf10f9c1148b09d82d1a4892"
+          },
+          "os": {
+            "path": "sounds/four-notes/os-format/message.wav",
+            "seconds": 1.6,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 70604,
+            "sha256": "56b57c05dc16ad908116a1e5152052e5d54b89a7b0b502978ecdc027d3554f08"
+          }
+        },
+        "reminder": {
+          "master": {
+            "path": "sounds/four-notes/masters/reminder.wav",
+            "seconds": 2.4,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 691244,
+            "sha256": "b18ca810b0787cf44984eeef9ccd0da8ac86e5b9714e8dad2bd997c142faa69d"
+          },
+          "os": {
+            "path": "sounds/four-notes/os-format/reminder.wav",
+            "seconds": 2.4,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 105884,
+            "sha256": "d5ecab61af59fbad014b444ccd631ebbbde2b58b649d2ef8bc27ca688c6c6caa"
+          }
+        },
+        "alarm": {
+          "master": {
+            "path": "sounds/four-notes/masters/alarm.wav",
+            "seconds": 3.6,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 1036844,
+            "sha256": "4461548a14bdb0ad8173bb9012404cd48a0b0bb1fba836dbe7472754f7d89efb"
+          },
+          "os": {
+            "path": "sounds/four-notes/os-format/alarm.wav",
+            "seconds": 3.6,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 158804,
+            "sha256": "cd21345996a5f44d8e6a3f26ff6a8ea54b84943bc5bab33ae6753616a0a05de2"
           }
         }
       }
@@ -506,6 +569,66 @@
             "bytes": 79424,
             "sha256": "ec3025503d149db2f591985b581ac315b13fc304d13b199256b873447c3c7129"
           }
+        },
+        "message": {
+          "master": {
+            "path": "sounds/endless-rise/masters/message.wav",
+            "seconds": 1.6,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 460844,
+            "sha256": "e5b94638eb666110b1e25b276f5ae0d9b42d2e35b70587cec89cbcaadeb1361b"
+          },
+          "os": {
+            "path": "sounds/endless-rise/os-format/message.wav",
+            "seconds": 1.6,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 70604,
+            "sha256": "f668ab140f55a552503060a366af7ea5c69a9e66061535f8471c16f70c3b534f"
+          }
+        },
+        "reminder": {
+          "master": {
+            "path": "sounds/endless-rise/masters/reminder.wav",
+            "seconds": 2.4,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 691244,
+            "sha256": "ca2387fa7247e2953ca4ea767ac2f0950d8acec58b692bb0c93c42cf03626e07"
+          },
+          "os": {
+            "path": "sounds/endless-rise/os-format/reminder.wav",
+            "seconds": 2.4,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 105884,
+            "sha256": "84a6f22795b267f6c8739f895e6090d2227132ff965bbe06442224f56f3b06c9"
+          }
+        },
+        "alarm": {
+          "master": {
+            "path": "sounds/endless-rise/masters/alarm.wav",
+            "seconds": 3.6,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 1036844,
+            "sha256": "9b48b50c4832521cb3de4f79d641176d26c62a9f6e551c7d0a2e35a95169e22a"
+          },
+          "os": {
+            "path": "sounds/endless-rise/os-format/alarm.wav",
+            "seconds": 3.6,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 158804,
+            "sha256": "7ab08af9c50a45ecee1b1bc92bf6cf57e726cac510a4e75062da879775d9b2ea"
+          }
         }
       }
     },
@@ -751,6 +874,66 @@
             "channels": 1,
             "bytes": 79424,
             "sha256": "3d435a9bbfcc406b57227f08502a1d6fe19d9564ad09d496c7b0f933188d05f2"
+          }
+        },
+        "message": {
+          "master": {
+            "path": "sounds/silk/masters/message.wav",
+            "seconds": 1.6,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 460844,
+            "sha256": "de37e6d546642e32873b3fe8d0eabbd3f9f6bc71b9d95c87d74dcdd7166d7686"
+          },
+          "os": {
+            "path": "sounds/silk/os-format/message.wav",
+            "seconds": 1.6,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 70604,
+            "sha256": "5f464cf61be994a412fe6f007e4ab08e8cabea16c347946ac922e015a9881941"
+          }
+        },
+        "reminder": {
+          "master": {
+            "path": "sounds/silk/masters/reminder.wav",
+            "seconds": 2.4,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 691244,
+            "sha256": "cf94bc0f7d501cdd5a63c09790c1b97bfb7559964f545c02c16772049417f66e"
+          },
+          "os": {
+            "path": "sounds/silk/os-format/reminder.wav",
+            "seconds": 2.4,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 105884,
+            "sha256": "76ab30776e47dcea950d9dc6ba36ba5cd7e78bb4c869c29b4dd7c695beaecf7e"
+          }
+        },
+        "alarm": {
+          "master": {
+            "path": "sounds/silk/masters/alarm.wav",
+            "seconds": 3.6,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 1036844,
+            "sha256": "35346389fcd4ff08271ead9beb294712cede63d80d25af3a19429c08788b82af"
+          },
+          "os": {
+            "path": "sounds/silk/os-format/alarm.wav",
+            "seconds": 3.6,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 158804,
+            "sha256": "b18504212aa1a45f41559330b21481da8e11e6a10abd79390bd0005724c72e0b"
           }
         }
       }
