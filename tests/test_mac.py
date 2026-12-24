@@ -1,10 +1,13 @@
-"""The alert sounds for the Mac. What a Mac does with them is proven on one: tests/mac/prove.sh."""
+"""The alert sounds for the Mac. What a Mac does with them is proven on one: tests/mac/prove.py."""
 import io
 import itertools
 import json
 import runpy
+import shutil
 import struct
+import subprocess
 import sys
+import tempfile
 import unittest
 import zipfile
 from pathlib import Path
@@ -12,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "source"), str(ROOT)]
 import mac_sounds     # noqa: E402
+from linux_theme import sixteen     # noqa: E402
 from common.shell import Refused     # noqa: E402
 from look import read     # noqa: E402
 from tests.test_linux import close     # noqa: E402
@@ -46,6 +50,9 @@ def wrong(content):
     home, out = f"impossible-sounds-mac-{VERSION}/", []
     with zipfile.ZipFile(io.BytesIO(content)) as opened:
         listed = opened.namelist()
+        big = [f"{i.filename} is too big" for i in opened.infolist() if i.file_size > 2_000_000]     # nothing is unpacked before its size is known
+        if big:
+            return big
         files = {n: opened.read(n) for n in set(listed)}
     out += [f"{n} is there twice" for n in sorted(files) if listed.count(n) > 1]
     want = {home + n for n in (*NAMES, "LICENSE.txt")}
@@ -55,7 +62,8 @@ def wrong(content):
     for name, (a_set, sound) in NAMES.items():
         if home + name in files:
             try:
-                same = close(wav(files[home + name]), read(str(ROOT / f"sounds/{a_set}/masters/{sound}.wav"))[0])
+                master, have = ROOT / f"sounds/{a_set}/masters/{sound}.wav", wav(files[home + name])
+                same = have[44:] == sixteen(master.read_bytes())[44:] and close(have, read(str(master))[0])     # the 16-bit file, sample for sample, and that one is the master
             except (ValueError, KeyError, struct.error) as error:
                 out.append(f"{name}: {error}")
                 continue
@@ -68,6 +76,13 @@ class Mac(unittest.TestCase):
     def test_the_zip_has_the_nine_sounds(self):
         self.assertEqual((NAME, wrong(ZIP), len(NAMES)), (f"impossible-sounds-mac-{VERSION}.zip", [], 9))
         self.assertEqual(mac_sounds.packed(), (NAME, ZIP))
+
+    @unittest.skipUnless(shutil.which("file"), "the program file is not here")
+    def test_the_program_file_knows_each_of_them(self):
+        with zipfile.ZipFile(io.BytesIO(ZIP)) as opened, tempfile.TemporaryDirectory() as place:
+            for name in NAMES:
+                (Path(place) / "one").write_bytes(opened.read(f"impossible-sounds-mac-{VERSION}/{name}"))
+                self.assertIn("AIFF audio", subprocess.run(["file", "--brief", Path(place) / "one"], capture_output=True, text=True, check=True, timeout=20).stdout, name)
 
     def test_a_wrong_zip_is_named(self):
         home, one, two = f"impossible-sounds-mac-{VERSION}/", "Impossible Silk Message.aiff", "Impossible Silk Error.aiff"
@@ -85,6 +100,9 @@ class Mac(unittest.TestCase):
         right = by[home + one]
         body = right.index(b"SSND") + 16
         bit = right[:body + 40000] + bytes([right[body + 40000] ^ 0x20]) + right[body + 40001:]     # one sample, a quarter of full scale
+        least = right[:body + 41] + bytes([right[body + 41] ^ 1]) + right[body + 42:]     # one sample, by the smallest step: a master halfway between two would allow both
+        self.assertEqual(told(*put(one, least)), [f"{one} is not message of silk"])
+        self.assertEqual(told(*files, (home + "big.aiff", bytes(3_000_000))), [f"{home}big.aiff is too big"])
         sides = right[:body] + b"".join(right[i + 2:i + 4] + right[i:i + 2] for i in range(body, len(right), 4))
         rate = right.replace(mac_sounds.RATE, struct.pack(">HQ", 16383 + 15, 44100 << 48))
         self.assertEqual(told(*put(one, bit)), [f"{one} is not message of silk"])

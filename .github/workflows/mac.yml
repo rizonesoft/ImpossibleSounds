@@ -36,7 +36,12 @@ jobs:
           RELEASE: ${{ inputs.release }}
         run: |
           if [ -n "$RELEASE" ]; then
-            curl --fail --silent --show-error --location --retry 5 --retry-all-errors --remote-name "https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE/impossible-sounds-mac-${RELEASE#v}.zip"
-            set -- --archive "impossible-sounds-mac-${RELEASE#v}.zip"
+            called="impossible-sounds-mac-${RELEASE#v}.zip"
+            mkdir "$RUNNER_TEMP/taken"
+            for file in "$called" SHA256SUMS; do
+              curl --fail --silent --show-error --location --retry 5 --retry-all-errors --output "$RUNNER_TEMP/taken/$file" "https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE/$file"
+            done
+            (cd "$RUNNER_TEMP/taken" && grep "  $called\$" SHA256SUMS | shasum -a 256 --check --strict -)
+            set -- --archive "$RUNNER_TEMP/taken/$called"
           fi
           python3 tests/mac/prove.py "$@"

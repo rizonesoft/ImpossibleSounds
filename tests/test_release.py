@@ -483,6 +483,8 @@ class Workflow(unittest.TestCase):
             self.assertNotIn("continue-on-error", called)
         for name in ("linux", "windows", "mac"):
             self.assertIn(f"    uses: ./.github/workflows/{name}.yml\n    with:\n      commit: ${{{{ github.sha }}}}\n      release: ${{{{ github.ref_name }}}}\n", jobs["public" + name])
+            taken = (ROOT / f".github/workflows/{name}.yml").read_text()
+            self.assertRegex(taken, r'grep "  \$called\\\$" SHA256SUMS \| (sha256sum|shasum -a 256) --check --strict -\)\n +set -- --archive "\$RUNNER_TEMP/taken/\$called"\n')     # held against the checksums of the release before it is used
         self.assertIn("merge-base --is-ancestor HEAD origin/main", jobs["check"])
         self.assertIn('--check "$TAG"', jobs["check"])
         self.assertLess(jobs["publish"].index("--out build/release"), jobs["publish"].index('--publish "$TAG" --from build/release'))

@@ -38,7 +38,12 @@ jobs:
           RELEASE: ${{ inputs.release }}
         run: |
           if [ -n "$RELEASE" ]; then
-            curl --fail --silent --show-error --location --retry 5 --retry-all-errors --remote-name --output-dir "$RUNNER_TEMP" "https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE/impossible-sounds-linux-${RELEASE#v}.tar.gz"
-            set -- --archive "$RUNNER_TEMP/impossible-sounds-linux-${RELEASE#v}.tar.gz"
+            called="impossible-sounds-linux-${RELEASE#v}.tar.gz"
+            mkdir "$RUNNER_TEMP/taken"
+            for file in "$called" SHA256SUMS; do
+              curl --fail --silent --show-error --location --retry 5 --retry-all-errors --output "$RUNNER_TEMP/taken/$file" "https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE/$file"
+            done
+            (cd "$RUNNER_TEMP/taken" && grep "  $called\$" SHA256SUMS | sha256sum --check --strict -)
+            set -- --archive "$RUNNER_TEMP/taken/$called"
           fi
           python3 tests/linux/prove.py --only ${{ matrix.system }} "$@"

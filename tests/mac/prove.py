@@ -41,13 +41,24 @@ def sure(right, said):
         raise Wrong(said)
 
 
+def end(run):
+    """Ends a program and all that it started, also what runs as root, and gives what it still said."""
+    subprocess.run(["sudo", "-n", "kill", "-KILL", f"-{run.pid}"], capture_output=True, timeout=20)
+    out, told = run.communicate(timeout=20)
+    return out, told or ""
+
+
 def tell(*words, code=0, seconds=120, **more):
+    run = subprocess.Popen([str(w) for w in words], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", start_new_session=True, **more)
     try:
-        done = subprocess.run([str(w) for w in words], capture_output=True, text=True, timeout=seconds, **more)
-    except subprocess.TimeoutExpired as late:
-        raise Wrong(f"{words[0]} is still at work after {seconds} s: {((late.stdout or b'') + (late.stderr or b'')).decode(errors='replace')[-2500:]}") from None
-    sure(code is None or done.returncode == code, f"{words[0]} ends with {done.returncode}: {(done.stdout + done.stderr)[-2500:]}")
-    return done.stdout.strip()
+        out, told = run.communicate(timeout=seconds)
+    except BaseException as late:     # with everything that it started
+        out, told = end(run)
+        if isinstance(late, subprocess.TimeoutExpired):
+            raise Wrong(f"{words[0]} is still at work after {seconds} s: {(out + told)[-2500:]}") from None
+        raise
+    sure(code is None or run.returncode == code, f"{words[0]} ends with {run.returncode}: {(out + told)[-2500:]}")
+    return out.strip()
 
 
 def steps():
@@ -105,8 +116,10 @@ def folder(files):
 def readers(files):
     """afinfo knows each file, afconvert gives back its samples, and a wrong file is named."""
     from look import read
+    from linux_theme import sixteen
     from tests.test_linux import close
     from tests.test_mac import NAMES
+    small = {name: sixteen((ROOT / f"sounds/{a_set}/masters/{sound}.wav").read_bytes()) for name, (a_set, sound) in NAMES.items()}
     masters = {name: read(str(ROOT / f"sounds/{a_set}/masters/{sound}.wav"))[0] for name, (a_set, sound) in NAMES.items()}
 
     def wrong(name, content):
@@ -121,21 +134,23 @@ def readers(files):
             wav = made.read_bytes()
             at = wav.index(b"data")
             plain = b"RIFF" + (36 + len(wav) - at - 8).to_bytes(4, "little") + b"WAVE" + wav[wav.index(b"fmt "):][:4] + (16).to_bytes(4, "little") + wav[wav.index(b"fmt ") + 8:][:16] + wav[at:]
-            return "" if close(plain, masters[name]) else "other samples"
+            return "" if plain[44:] == small[name][44:] and close(plain, masters[name]) else "other samples"
     for name, content in files.items():
-        sure(not wrong(name, content), f"{name}: {wrong(name, content)}")
+        said = wrong(name, content)
+        sure(not said, f"{name}: {said}")
     one, two = "Impossible Silk Message.aiff", "Impossible Silk Error.aiff"
     right = files[one]
-    for what, content in (("a changed sample", right[:40000] + bytes([right[40000] ^ 0x20]) + right[40001:]), ("another sound", files[two]), ("no AIFF", b"RIFF" + right[4:])):
+    sure(wrong(one, files[two]) and wrong(two, right), "two sounds that changed places are not named")
+    for what, content in (("a changed sample", right[:40001] + bytes([right[40001] ^ 1]) + right[40002:]), ("no AIFF", b"RIFF" + right[4:])):
         sure(wrong(one, content), f"{what} is not named")
     return "afinfo and afconvert: nine files, each with the samples of its master; three wrong ones are named"
 
 
 def player(names):
     lines = [line.split("|") for line in tell("osascript", "-l", "JavaScript", HERE / "play.js", *names).splitlines()]
-    sure([n for n, _, _ in lines] == names, f"{len(lines)} of {len(names)} were played")
-    for name, long, took in lines:
-        sure(float(long) > .1 and float(took) > float(long) * .8, f"{name} is {long} s long and was over after {took} s")
+    sure([line[0] for line in lines] == names, f"{len(lines)} of {len(names)} were played")
+    for name, long, took, ended in lines:
+        sure(float(long) > .1 and ended == "true" and float(long) * .8 < float(took) < float(long) + 3, f"{name} is {long} s long, was over after {took} s, and the system says of its end: {ended}")
     return f"NSSound finds {len(names)} by name and plays each to its end"
 
 
@@ -147,9 +162,11 @@ def opened_by_alert():
         for _ in range(3):
             tell("osascript", "-e", "beep")
             time.sleep(1.5)
+        subprocess.run(["sudo", "pkill", "-INT", "-x", "fs_usage"], check=False, timeout=20)
+        said = watch.communicate(timeout=30)[0]
     finally:
-        subprocess.run(["sudo", "pkill", "-INT", "-x", "fs_usage"], check=False)
-    said = watch.communicate(timeout=30)[0]
+        if watch.poll() is None:
+            end(watch)
     # only the program that gives the alert counts: the search of macOS reads the same files at the same time
     own = [line for line in said.splitlines() if re.search(r"(osascript|systemsoundserverd|coreaudiod)\.\d+\s*$", line) and re.search(r"\sopen(_nocancel|at)?\s", line) and "/Sounds/" in line]
     return {Path(found[1]).name for line in own if (found := re.search(r"\sF=\d+\s.*?(/.*?\.aiff)\s", line))}, "\n".join(own)
@@ -182,23 +199,27 @@ def chosen(names):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, allow_abbrev=False)
     parser.add_argument("--archive", type=Path)
-    said = parser.parse_args()
+    asked = parser.parse_args()
     if not nobodys(os.environ):
         print("prove: this changes the sounds of the account, so it runs on GitHub's Mac and nowhere else", file=sys.stderr)
         return 1
     from tests.test_mac import NAME, ZIP, wrong
-    called, content = (said.archive.name, said.archive.read_bytes()) if said.archive else (NAME, ZIP)
+    called, content = (asked.archive.name, asked.archive.read_bytes()) if asked.archive else (NAME, ZIP)
     print(f"macOS {platform.mac_ver()[0]} {platform.machine()}, {called}")
     try:
-        sure(not wrong(content), "; ".join(wrong(content)))
+        said = wrong(content)
+        sure(not said, "; ".join(said))
         DOWN.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory() as place:
             (Path(place) / called).write_bytes(content)
             with zipfile.ZipFile(Path(place) / called) as opened:
                 files = {Path(n).name: opened.read(n) for n in opened.namelist() if n.endswith(".aiff")}
             tell("ditto", "-x", "-k", Path(place) / called, DOWN)
+        old = DOWN / "impossible-sounds-mac-1.2.9"     # an older download beside it: the guide takes the newer one
+        old.mkdir()
+        (old / "Impossible Old.aiff").write_bytes(b"old")
         names = [n.removesuffix(".aiff") for n in sorted(files)]
-        for part in (lambda: folder(files), lambda: readers(files), lambda: player(names), lambda: chosen(["Impossible Four Notes Error", "Impossible Silk Message"])):
+        for part in (lambda: folder(files), lambda: readers(files), lambda: player(names), lambda: chosen(names)):
             began = time.monotonic()
             print(part(), f"({time.monotonic() - began:.0f} s)", flush=True)
     except (Wrong, OSError, ValueError, subprocess.SubprocessError) as error:

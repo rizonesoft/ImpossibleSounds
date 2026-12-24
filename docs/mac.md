@@ -12,11 +12,12 @@ The same in Terminal, which also makes the folder when there is none and keeps e
 
 <!-- run:put -->
 ```
+newest=$(ls -d ~/Downloads/impossible-sounds-mac-*/ | sort -V | tail -1)
 mkdir -p ~/Library/Sounds
-rsync -t --ignore-existing ~/Downloads/impossible-sounds-mac-*/Impossible*.aiff ~/Library/Sounds/
+rsync -t --ignore-existing "$newest"/Impossible*.aiff ~/Library/Sounds/
 ```
 
-If it was interrupted, run it again: it brings what is missing.
+With more than one download it takes the newest. If it was interrupted, run it again: it brings what is missing.
 
 ## How do I choose one?
 
@@ -32,10 +33,10 @@ Choose another alert sound in System Settings first: a Mac whose chosen file is 
 
 <!-- run:out -->
 ```
-cd ~/Downloads/impossible-sounds-mac-*/
-for file in Impossible*.aiff; do cmp -s "$file" ~/Library/Sounds/"$file" && rm ~/Library/Sounds/"$file"; done
+newest=$(ls -d ~/Downloads/impossible-sounds-mac-*/ | sort -V | tail -1)
+for file in "$newest"/Impossible*.aiff; do there=~/Library/Sounds/${file##*/}; cmp -s "$file" "$there" && rm "$there"; done
 sound=$(defaults read -g com.apple.sound.beep.sound 2>/dev/null)
 case $sound in */Library/Sounds/Impossible\ *) [ -e "$sound" ] || defaults delete -g com.apple.sound.beep.sound ;; esac
 ```
 
-It takes out only files that are the same as these. A file of your own stays, also one with the same name. If the alert that you had chosen went with them, the last two lines give the Mac its own alert back.
+It takes out only files that are the same as these, to the byte. A file of your own with the same name is another sound, and stays. If the alert that you had chosen went with them, the last two lines give the Mac its own alert back.
