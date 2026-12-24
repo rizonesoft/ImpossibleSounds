@@ -37,7 +37,7 @@ title: "TODO-01 -- Impossible Sounds"
 | 2 | §2 | Every sound remade from its generator and compared | §1 | [x] |
 | 3 | §3 | Releases with a version and checksums | §1 | [x] |
 | 4 | §4 | Map of all events a desktop has | §1 | [x] |
-| 5 | §5 | Sounds for devices: connected, removed and failed | §2, §3, §4 | [ ] |
+| 5 | §5 | Sounds for devices: connected, removed and failed | §2, §3, §4 | [x] |
 | 6 | §6 | Sounds for power: low, critical and charging | §5 | [ ] |
 | 7 | §7 | Sounds for people and time: message, reminder and alarm | §6 | [ ] |
 | 8 | §8 | Sounds for answers: question, permission, screenshot and volume | §7 | [ ] |
@@ -220,9 +220,12 @@ A drive or a phone that is plugged in, taken out or not recognised. The six firs
 - [x] Hold the six first sounds: `tests/older.sha256`, which `tests/test_sounds.py` reads, has the digests of the 36 files as release 1.0.0 has them. Done when: they are read from the `SHA256SUMS` and the archives of the public release, and one changed bit fails the test, also after `source/verify.py --write`. Cheaper substitute: trust in the manifest, which a rebuild renews.
 - [x] Bring the three events in by the order above. Done when: `source/verify.py` counts 54 files, `tests/test_events.py` finds them playable, `tools/browser/product.mjs` takes what an archive of the website holds from the manifest (9 sounds in that of a set and a quality, 54 files in that of all) and still finds the page with its six in their order, and every count of sounds and files in `README.md`, the guides and the website is right. Cheaper substitute: files that the manifest does not name.
 - [x] Publish them, once they are committed and pushed, on the operator's page "Impossible Sounds progress", which stays the one page and private. Done when: the page is read back with the new sounds first and large, in all three sets, with their commit, the older sounds below, and its nine new files are those of the commit; and it is looked at in light and dark. Cheaper substitute: a list of names.
-- [ ] Commit: `sounds: devices`
+- [x] Commit: `sounds: devices`
 
 **Test checkpoint:** `python3 source/check.py sounds`, `bosun run -- python3 source/verify.py --remake`, `python3 -m unittest tests.test_sounds tests.test_events tests.test_source`, `python3 tools/drift.py` and `tools/browser/product.mjs` over a build (every file decoded, the six of the page played in their order, the archives) exit 0; `python -m unittest tests.test_sounds` does so on Windows too; and `device-in` in the place of `device-out` makes the first fail.
+
+> **Verified:** 2026-12-24 | §5 | cd5d6aa343b39d036cd40adeb81ae61b6e0b12ea
+> **Review:** `docs/reviews/d01-t01-s5.json`
 
 ## 6. Sounds for power: low, critical and charging
 
