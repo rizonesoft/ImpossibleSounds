@@ -94,14 +94,15 @@ A browser plays a sound only after the visitor has pressed something. [Which sou
     say("The alarm is loading.");
     let mine = null;
     try {
-      mine = on = new AudioContext();
-      const answer = await fetch("alarm.wav", {signal: AbortSignal.timeout(10000)});     // a connection that hangs says nothing either
+      mine = on = {sound: new AudioContext(), load: new AbortController()};
+      setTimeout(() => mine.load.abort(), 10000);     // a connection that hangs says nothing
+      const answer = await fetch("alarm.wav", {signal: mine.load.signal});
       if (!answer.ok) throw Error(answer.status);
-      const buffer = await mine.decodeAudioData(await answer.arrayBuffer());
-      await Promise.race([mine.resume(), new Promise((_, no) => setTimeout(no, 2000))]);     // a browser that refuses says nothing
+      const buffer = await mine.sound.decodeAudioData(await answer.arrayBuffer());
+      await Promise.race([mine.sound.resume(), new Promise((_, no) => setTimeout(no, 2000))]);     // a browser that refuses says nothing either
       if (on !== mine) return;     // stopped while it was loading
-      const source = new AudioBufferSourceNode(mine, {buffer, loop: true});
-      source.connect(mine.destination);
+      const source = new AudioBufferSourceNode(mine.sound, {buffer, loop: true});
+      source.connect(mine.sound.destination);
       source.start();
       say("The alarm goes on until you press Stop.");
     } catch {
@@ -109,8 +110,9 @@ A browser plays a sound only after the visitor has pressed something. [Which sou
     }
   }
   function end() {
-    if (on) on.close();
+    const was = on;
     on = null;
+    if (was) { was.load.abort(); was.sound.close(); }
     say("");
   }
 </script>
