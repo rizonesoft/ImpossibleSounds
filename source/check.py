@@ -180,7 +180,7 @@ def sound(folder, event, lufs, longest):
             say("has a steady offset")
         if pops(x, rate):
             say("a pop near its end")
-        if (folder.name, event) not in STROKES and max(strokes(x, rate), default=0) >= .75 * x.shape[1] / rate - .1:
+        elif (folder.name, event) not in STROKES and max(strokes(x, rate), default=0) >= .75 * x.shape[1] / rate - .1:
             say("a stroke near its end, and its strokes are not written down")
         if event in ROUND and x.shape[1] != round(longest * rate):
             say(f"{x.shape[1]} frames, has to go round in exactly {round(longest * rate)}")

@@ -704,7 +704,7 @@ class Heard(Copy):
                             check.STROKES[key] = strokes_of
                         said = self.planted(quality, change)
                     self.assertEqual("a pop near its end" in said, pop, (quality, strokes_of, said))
-                    self.assertEqual("strokes are not written down" in said, strokes_of is None, (quality, strokes_of, said))
+                    self.assertEqual("strokes are not written down" in said, strokes_of is None and not pop, (quality, strokes_of, said))
 
 
 class New(Copy):
