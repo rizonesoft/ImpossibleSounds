@@ -15,12 +15,13 @@ The operator chose this page after hearing the three sets on it (2026-12-23) and
 | Downloads | Each set and all of them, with size, and the way to the page of each set |
 | Family footer | Every other website of the family |
 
-- The page opens with the six first sounds, as the operator approved it, down to "Startup, side by side". Everything newer stands below that line, closed.
+- The page opens with the six first sounds, as the operator approved it, down to "Startup, side by side". Everything newer stands below that line, closed. `node tools/browser/approved.mjs build/site` compares it with the approved commit, pixel by pixel.
 - Nothing plays before a press. Escape stops. A second press ends a sound that plays or is still on its way. "Compare all three", "Play all six in a row" and the staircase are one press each: a second one, Escape, Stop or closing the group ends the whole row, also in the pause between two sounds.
 - The alarm goes on until it is stopped, and the page says so. In "Compare all three" it plays once in each set.
 - Every picture of a newer sound shows its set and its length at every width, the length on a dark ground. The keys are explained only where there is a keyboard or a mouse.
-- After the first press the row of controls offers "Take this WAV": the sound that was asked for last, in the quality that is chosen.
-- On a sound, the keys 1, 2 and 3 play it in the first, second and third set. Nowhere else, so that nobody sets them off by accident.
+- After the first press the row of controls offers "Take this WAV": the sound that was asked for last, in the quality that is chosen. The row names that sound beside it, also when it has ended, was stopped or did not load.
+- A sound that is slow says so after a second, and is given up after a minute.
+- On a sound, the keys 1, 2 and 3 play it in the first, second and third set. The same key again ends it. Nowhere else, so that nobody sets them off by accident.
 - `/#<set>/<event>` shows a sound, opens its group and waits for a press. Any other address closes what an address had opened and leaves what the person opened.
 - The page does its work without its pictures. One that did not load within 20 seconds says so in its place, and the next opening asks again.
 - Widths: 390 and 1280 pixels are drawn on purpose; everything between flows.

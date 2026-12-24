@@ -16,6 +16,7 @@ QUALITY = {"master": ("masters", "full", "High quality", "48 kHz, 24-bit, stereo
 
 WORDS, PICTURES = "site/words.json", "site/pictures.js"
 PLAY = '<svg class="on" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1l10 6-10 6z"/></svg>'
+ROUND = ("alarm",)     # goes on until it is stopped; the same as in source/check.py
 STOP = '<svg class="off" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2h10v10H2z"/></svg>'
 
 
@@ -33,13 +34,13 @@ def words(root, listed):
     except ValueError as error:
         raise Refused(f"{WORDS}: {error}") from None
 
-    def shape(value, place, may=(), **kinds):
+    def shape(value, place, **kinds):
         for name, kind in kinds.items():
             if not isinstance(value, dict) or name not in value:
                 raise Refused(f"{WORDS}: {place} has no {name}")
             if not isinstance(value[name], kind) or not value[name] or kind is str and not value[name].strip():
                 raise Refused(f"{WORDS}: {name} of {place} is empty or of the wrong kind")
-        if more := set(value) - set(kinds) - set(may):
+        if more := set(value) - set(kinds):
             raise Refused(f"{WORDS}: {place} has {sorted(more)[0]}, which nothing reads")
 
     shape(told, "the file", sets=list, groups=list, all=list)
@@ -58,10 +59,8 @@ def words(root, listed):
                 raise Refused(f"{WORDS}: {event} stands in two groups")
             if event not in listed["events"]:
                 raise Refused(f"{WORDS}: {event} is not a sound of manifest.json")
-            shape(own, event, may=("round",), name=str, use=str, says=dict)
+            shape(own, event, name=str, use=str, says=dict)
             shape(own["says"], f"says of {event}", **dict.fromkeys(ids, str))
-            if own.get("round", True) is not True:
-                raise Refused(f"{WORDS}: round of {event} is of the wrong kind")
             events[event] = own
     if missing := [e for e in listed["events"] if e not in events]:
         raise Refused(f"{WORDS}: {missing[0]} has no group and no words")
@@ -152,7 +151,7 @@ class Page:
 
     def player(self, site, one=None):
         """The list that site/sounds.js reads, and the script."""
-        names = {event: {"name": own["name"], "in": g["id"]} | ({"round": True} if "round" in own else {}) for g in self.groups for event, own in g["events"].items()}
+        names = {event: {"name": own["name"], "in": g["id"]} | ({"round": True} if event in ROUND else {}) for g in self.groups for event, own in g["events"].items()}
         files = {s["id"]: {g["id"]: site.stamp(f"pictures/{s['id']}-{g['id']}.json") for g in self.groups} for s in self.sets if one in (None, s["id"])}
         told = {"sets": {s["id"]: self.title[s["id"]] for s in self.sets if one in (None, s["id"])}, "events": names, "all": self.all, "pictures": files, "one": one}
         return f'<script type="application/json" id="words">{embed(told)}</script>\n<script src="{site.stamp("sounds.js")}"></script>\n'

@@ -70,6 +70,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.which.outputs.commit }}
+          fetch-depth: 0     # the approved page is built again from its own commit
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
@@ -83,6 +84,8 @@ jobs:
         run: tools/common/browser/install.sh chromium firefox webkit
       - name: A sound device, or the sounds of Firefox never begin
         run: sudo apt-get install --yes --quiet pulseaudio >/dev/null && pulseaudio --start --exit-idle-time=-1 && pactl info | grep Sink
+      - name: The approved page opens the same as ever
+        run: node tools/browser/approved.mjs build/site
       - name: Test what will be published
         run: node tools/common/browser/check.mjs build/site --all --every
       - uses: actions/upload-pages-artifact@v5

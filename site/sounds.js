@@ -25,7 +25,8 @@ const STILL=matchMedia("(prefers-reduced-motion:reduce)"),quality=()=>$("q-os").
 // a sound is let go in a twentieth of a second: cut in the middle of a wave it would pop. On a busy computer the page sees the clock of the sound late, so the glide begins a tenth of a second ahead and the end comes well after it
 voice=vol=>{const g=ctx.createGain();g.gain.value=vol;g.connect(gain);return{g,on:[],stop(){glide(g,0);this.on.forEach(n=>n.stop(ctx.currentTime+.4))}}},wait=ms=>new Promise(r=>setTimeout(r,ms)),
 awake=async()=>{if(ctx.state!="running")await Promise.race([ctx.resume(),wait(4000)]).catch(()=>{});return ctx.state=="running"},
-fail=(me,why)=>{if(me==run){stop();$("now").textContent=why}},LOST="That sound didn't load. Press it again.",HELD="The browser holds the sound back. Press again.",MUTE="This browser can't play the sound. You can still take the WAV.";
+// what ended or failed is said with the name of the sound, because the link beside it takes that sound
+tell=what=>{$("now").textContent=(last?`${SN[last[0]]}, ${NAME[last[1]].toLowerCase()}. `:"")+what},fail=(me,why)=>{if(me==run){stop();tell(why)}},LOST="That sound didn't load. Press it again.",HELD="The browser holds the sound back. Press again.",MUTE="This browser can't play the sound. You can still take the WAV.";
 // the sound that was asked for last can be taken as the file it is, in the quality that is chosen
 function take(s,e){last=[s,e];const a=$("wav"),os=$("q-os").checked;a.href=url(s,e,quality());a.download=`${s}-${e}${os?"-os":""}.wav`;a.setAttribute("aria-label",`Take this WAV: ${SN[s]}, ${NAME[e]}`);a.hidden=false}
 function drop(){going.forEach((c,u)=>{c.abort();kept.delete(u)});going.clear()}
@@ -34,8 +35,8 @@ function stop(){run++;cur=job=null;drop();try{node&&node.stop()}catch{}node=null
 function begin(){stop();try{if(!ctx){const made=new(window.AudioContext||window.webkitAudioContext)({latencyHint:"playback"});gain=made.createGain();gain.gain.value=level();gain.connect(made.destination);ctx=made;ctx.onstatechange=()=>{if(node&&ctx.state!="running")fail(run,HELD)}}}catch{fail(run,MUTE);return 0}
  awake();glide(gain,level());$("stop").disabled=false;return run}
 // the sound in the quality that is chosen when it arrives, and a page that may play; nothing when the press is over
-async function fetched(me,s,e){for(;;){const q=quality();let buf;try{buf=await load(s,e,q)}catch{if(me==run&&q!=quality())continue;return fail(me,LOST)}
- if(me!=run)return;if(!await awake())return fail(me,HELD);if(me!=run)return;if(q==quality())return buf}}
+async function fetched(me,s,e){const now=$("now"),said=now.textContent,slow=setTimeout(()=>{if(me==run)now.textContent=said.replace(/\.?$/,". Loading.")},1000);try{for(;;){const q=quality();let buf;try{buf=await load(s,e,q)}catch{if(me==run&&q!=quality())continue;return fail(me,LOST)}
+ if(me!=run)return;if(!await awake())return fail(me,HELD);if(me!=run)return;if(q==quality())return buf}}finally{clearTimeout(slow);if(me==run&&now.textContent!=said)now.textContent=said}}
 async function play(list,of="",gap=0){take(...list[0]);const me=begin();if(!me)return;job={of,in:EV[list[0][1]].in};
  for(const [i,[s,e]] of list.entries()){cur=[s,e];take(s,e);pictures(s,EV[e].in);const round=list.length==1&&EV[e].round;
   $("now").textContent=(list.length>1?`${i+1} of ${list.length}: `:"")+`${SN[s]}, ${NAME[e].toLowerCase()}`+(round?". It goes on until you stop it.":"");
@@ -43,25 +44,25 @@ async function play(list,of="",gap=0){take(...list[0]);const me=begin();if(!me)r
   const bs=all(s,e,".pic"),press=on=>all(s,e).forEach(x=>x.setAttribute("aria-pressed",on)),show=f=>bs.forEach(b=>paint(b,f)),n=ctx.createBufferSource(),v=node=voice(1);n.buffer=buf;n.loop=!!round;n.connect(v.g);v.on.push(n);const t0=ctx.currentTime+.02;n.start(t0);press(true);
   const tick=()=>{if(me!=run||node!=v)return;if(STILL.matches)return show();const f=Math.max(0,(ctx.currentTime-(ctx.outputLatency||0)-t0)/buf.duration);show(round?f%1:f);requestAnimationFrame(tick)};tick();
   await new Promise(r=>n.onended=r);if(me!=run)return;press(false);node=null;cur=null;show();if(i<list.length-1)await wait(gap);if(me!=run)return}
- job=null;$("stop").disabled=true;if(list.length>1)$("now").textContent="Finished."}
+ job=null;$("stop").disabled=true;if(list.length>1)tell("Finished.")}
 // five copies of one file, each started as the last step of the one before rings on
 async function climb(){take("endless-rise","notify");const me=begin();if(!me)return;job={of:"again"};$("now").textContent="The endless rise, one alert five times";
  const buf=await fetched(me,"endless-rise","notify");if(!buf)return;const v=node=voice(.8),t0=ctx.currentTime+.03;let last;
  for(let i=0;i<5;i++){last=ctx.createBufferSource();last.buffer=buf;last.connect(v.g);v.on.push(last);last.start(t0+i*.36)}
- last.onended=()=>{if(me==run){node=job=null;$("stop").disabled=true;$("now").textContent="Finished."}}}
+ last.onended=()=>{if(me==run){node=job=null;$("stop").disabled=true;tell("Finished.")}}}
 // one sound: a press on the one that plays, or that is still on its way, ends it. The address becomes that of the sound
-const ended=()=>{stop();$("now").textContent="Stopped."},place=(s,e)=>TOLD.one?e:`${s}/${e}`,
-one=(s,e)=>{play([[s,e]]);try{history.replaceState(history.state,"","#"+place(s,e))}catch{}};
+const ended=()=>{stop();tell("Stopped.")},place=(s,e)=>TOLD.one?e:`${s}/${e}`,
+one=(s,e)=>{play([[s,e]]);try{history.replaceState(history.state,"","#"+place(s,e))}catch{}},press=(s,e)=>{if(cur&&cur[0]==s&&cur[1]==e)ended();else one(s,e)};
 document.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;const d=b.dataset,of=b.id=="again"?"again":d.all?"all "+d.all:d.row?"row "+d.row:"";
  if(b.id=="stop"||of&&job&&job.of==of)ended();
  else if(b.id=="again")climb();
  else if(d.all)play(TOLD.all.map(e=>[d.all,e]),of,500);
  else if(d.row)play(SETS.map(s=>[s[0],d.row]),of,600);
- else if(d.e){if(cur&&cur[0]==d.s&&cur[1]==d.e)ended();else one(d.s,d.e)}});
+ else if(d.e)press(d.s,d.e)});
 // 1, 2 and 3 play the same sound of the first, second and third set, only while a sound has the focus: a key of the whole page would go off when somebody dictates
 document.addEventListener("keydown",ev=>{if(ev.key=="Escape"&&!$("stop").disabled)return ended();
  const b=document.activeElement?.closest?.("[data-e]"),to=SETS[ev.key-1]?.[0];if(!b||!to||SETS.length<2||ev.repeat||ev.ctrlKey||ev.altKey||ev.metaKey)return;
- const kin=b.closest(".ev,#sets").querySelector(`.${b.classList.contains("row")?"row":"pic"}[data-s="${to}"][data-e="${b.dataset.e}"]`);kin.focus();one(to,b.dataset.e);ev.preventDefault()});
+ const kin=b.closest(".ev,#sets").querySelector(`.${b.classList.contains("row")?"row":"pic"}[data-s="${to}"][data-e="${b.dataset.e}"]`);kin.focus();press(to,b.dataset.e);ev.preventDefault()});
 // a group that opens gets its pictures, and what is at work in one that is closed ends
 document.querySelectorAll("details.group").forEach(d=>{d.addEventListener("toggle",()=>{if(d.open)group(d.id);else{leave(d.id);if(job&&job.in==d.id)ended()}})});
 if(TOLD.one)Object.keys(TOLD.pictures[TOLD.one]).forEach(group);else group(EV[TOLD.all[0]].in);

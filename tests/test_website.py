@@ -55,7 +55,7 @@ class Words(unittest.TestCase):
             ("name of alarm is empty or of the wrong kind", lambda t: people(t)["alarm"].update(name=" ")),
             ("use of alarm is empty or of the wrong kind", lambda t: people(t)["alarm"].update(use=["x"])),
             ("silk of says of alarm is empty or of the wrong kind", lambda t: people(t)["alarm"]["says"].update(silk=7)),
-            ("round of alarm is of the wrong kind", lambda t: people(t)["alarm"].update(round="yes")),
+            ("reminder has round, which nothing reads", lambda t: people(t)["reminder"].update(round=True)),
             ("sets are not", lambda t: t["sets"].pop()),
             ("sets are not", lambda t: t["sets"].append(t["sets"][0])),
             ("a set has no idea", lambda t: t["sets"][0].pop("idea")),
@@ -113,6 +113,11 @@ class Pages(unittest.TestCase):
             text = self.files[path].decode()
             self.assertEqual(text.count('<i style="font-style:normal">Startup, '), alone, path)
             self.assertNotRegex(text, r'<i style="font-style:normal">(?!Startup, )[A-Z]', path)
+
+    def test_the_sounds_that_go_round_are_those_of_the_source(self):
+        with mock.patch.object(sys, "path", [str(ROOT / "source"), *sys.path]):
+            import check
+        self.assertEqual(website.ROUND, check.ROUND)
 
     def test_a_tag_in_a_text_is_shown_and_not_taken_as_one(self):
         sly, real = "<b>x</b></script><script>alert(1)</script>", website.words

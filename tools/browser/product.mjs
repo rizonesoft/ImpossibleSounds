@@ -107,7 +107,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
         await page.click(`#${inside}`);
         await page.waitForFunction(at => document.querySelector('#' + at).getAttribute('aria-pressed') === 'true', inside);
         await line.focus(); await press();
-        const ended = await page.waitForFunction(() => document.getElementById('now').textContent === 'Stopped.', null, {timeout: 5000}).then(() => true, () => false);
+        const ended = await page.waitForFunction(() => document.getElementById('now').textContent.endsWith('. Stopped.'), null, {timeout: 5000}).then(() => true, () => false);
         if (!ended || !await quiet(page) || !await shut(page)) say(`what plays in ${g} goes on when it is closed`);
         if (await page.evaluate(g => document.getElementById(g).open || document.activeElement !== document.querySelector(`#${g} > summary`), g)) say(`${how} does not close ${g}, or takes the focus away`);
       }
@@ -125,7 +125,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
         else await page.evaluate(end => new Promise(done => {     // the pause is short, so the page itself presses the moment it begins
           const look = () => { if (heard.played.length !== 1 || heard.on || document.querySelector('[aria-pressed=true]')) return setTimeout(look, 5); if (end) document.querySelector(end).click(); else document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); done(); }; look(); }), end);
         await page.waitForTimeout(1400); await quiet(page);     // on a busy computer the clock of the sound runs late
-        const got = await page.evaluate(() => `${heard.played.length} ${heard.on} ${document.getElementById('now').textContent}`);
+        const got = await page.evaluate(() => `${heard.played.length} ${heard.on} ${document.getElementById('now').textContent.split('. ').at(-1)}`);
         if (got !== '1 0 Stopped.') say(`${what} ${when} does not end it: ${got}`);
       }
     })),
@@ -193,6 +193,9 @@ export default async function ({browser, engine, address, say: tell, folder}) {
           const got = await page.evaluate(() => heard.played.at(-1));
           if (got !== want) say(`${s} ${e} plays ${got}`);
           await stopped(page);
+          const after = await page.evaluate(() => { const a = document.getElementById('wav'); return `${new URL(a.href).pathname} ${a.download} ${a.getAttribute('aria-label')}; ${document.getElementById('now').textContent}; ${[...document.querySelectorAll('.pic .off, .row .off')].filter(x => x.getClientRects().length).length}`; });
+          const told = `${TITLE[s]}, ${WORDS[e].name.toLowerCase()}`;
+          if (after !== `${want} ${s}-${e}${q === 'os' ? '-os' : ''}.wav Take this WAV: ${TITLE[s]}, ${WORDS[e].name}; ${told}${e === 'alarm' ? '. It goes on until you stop it.' : ''}; 0`) say(`after ${s} ${e} ${q} the page offers and says ${after}`);
         }
       }
     })),
@@ -203,6 +206,8 @@ export default async function ({browser, engine, address, say: tell, folder}) {
         await page.click(`[data-row=${e}]`); await says(page, 'Finished.').catch(() => {});
         const got = await page.evaluate(() => heard.played.join('; '));
         if (got !== SETS.map(s => '/' + place(s, e)).join('; ')) say(`"Compare all three" of ${e} plays ${got}`);
+        const after = await page.evaluate(() => `${new URL(document.getElementById('wav').href).pathname} ${document.getElementById('now').textContent}`), s = SETS.at(-1);
+        if (after !== `/${place(s, e)} ${TITLE[s]}, ${WORDS[e].name.toLowerCase()}. Finished.`) say(`after "Compare all three" of ${e} the page offers and says ${after}`);
       }
     }),
     ...['', ...SETS].flatMap(own => {
@@ -229,7 +234,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
           await page.evaluate(() => { const Real = window.AudioContext; window.AudioContext = function (how) { if (!window.able) throw Error('no audio'); return new Real(how); }; });
           await page.click(pic(mine, 'message'));
           await says(page, "can't play the sound").catch(() => say('a browser that cannot play says nothing'));
-          if (!await shut(page) || !await page.isVisible('#wav')) say('a browser that cannot play leaves the page playing, or gives no WAV');
+          if (!await shut(page) || !await page.isVisible('#wav') || !(await page.getAttribute('#wav', 'href')).endsWith(place(mine, 'message')) || !(await now(page)).startsWith(`${TITLE[mine]}, message. `)) say('a browser that cannot play leaves the page playing, or gives no WAV of the sound that it names');
           await page.evaluate(() => { window.able = true; }); await page.click(pic(mine, 'message'));
           await page.waitForFunction(() => heard.starts).catch(() => say('after a browser could not play, the next press does not either'));
         }),
@@ -239,6 +244,26 @@ export default async function ({browser, engine, address, say: tell, folder}) {
           await page.click(pic(mine, 'message')); await says(page, "didn't load").catch(() => say('says nothing'));
           fail = false; await page.click(pic(mine, 'message')); await page.waitForFunction(() => heard.starts).catch(() => say('is not asked for again'));
         }),
+        ...['nothing', 'half of it'].map(comes => part(`${comes} comes of a sound on ${where}`, {at}, true, async (page, asked, say) => {
+          await ready(page);
+          // The minute that the page waits is a second and a half once "hurry" is said.
+          await page.evaluate(([path, half]) => {
+            const later = window.setTimeout, real = window.fetch; let stalled = true; window.done = () => { stalled = false; };
+            window.setTimeout = (f, ms, ...more) => later(f, ms === 60000 && window.hurry ? 1500 : ms, ...more);
+            window.fetch = async (u, how) => {
+              if (!stalled || !String(u).endsWith(path)) return real(u, how);
+              const whole = await (await real(u)).arrayBuffer(), gone = new Promise((_, no) => how.signal.addEventListener('abort', () => no(new DOMException('given up', 'AbortError'))));
+              if (!half) return gone;
+              return new Response(new ReadableStream({start(c) { c.enqueue(new Uint8Array(whole.slice(0, whole.byteLength / 2))); gone.catch(e => c.error(e)); }}), {status: 200});
+            };
+          }, [place(mine, 'message'), comes !== 'nothing']);
+          const at = pic(mine, 'message'), rest = async what => { if (!await shut(page) || await page.evaluate(() => heard.starts || document.querySelector('[aria-pressed=true]'))) say(`${what}, and the page is not at rest`); };
+          await page.click(at); await says(page, 'message. Loading.').catch(() => say('a sound that is slow does not say so'));
+          await page.click(at); await says(page, 'Stopped.').catch(() => say('a press does not end the loading')); await rest('the loading was ended');
+          await page.evaluate(() => { window.hurry = true; }); await page.click(at); await says(page, "message. That sound didn't load").catch(() => say('the page waits for ever')); await rest('the sound did not load');
+          await page.waitForTimeout(300); await rest('some time has passed');
+          await page.evaluate(() => { window.hurry = false; done(); }); await page.click(at); await page.waitForFunction(() => heard.starts === 1).catch(() => say('the next press does not play it'));
+        })),
         part(`the WAV on ${where}`, {at}, true, async (page, asked, say) => {
           await ready(page);
           if (await page.isVisible('#wav')) say('a WAV is offered before the first press');
@@ -283,6 +308,13 @@ export default async function ({browser, engine, address, say: tell, folder}) {
         back = at.filter((v, i) => i && last(i) < 1 && v < last(i) - .5).length, stands = new Set(at).size === 1;
       if (reducedMotion === 'reduce' ? !stands : !back) say(`the line stands at ${at.filter((_, i) => i % 5 === 0).map(v => v.toFixed(2)).join(' ')}`);
     })),
+    part('the same key again', {}, 'endless', async page => {
+      for (const e of ['startup', 'alarm']) {
+        if (e === 'alarm') await open(page, 'people');
+        await page.focus(pic('silk', e)); await page.keyboard.press('2'); await playing(page, pic('silk', e)); await page.keyboard.press('2');
+        if (!(await now(page)).endsWith(' Stopped.') || !await quiet(page) || !await shut(page)) say(`the same key again does not end ${e}`);
+      }
+    }),
     part('the keys 1, 2 and 3', {}, true, async page => {
       await open(page, 'people');
       if (!/keys 1, 2 and 3/.test(await page.textContent('#people .keys'))) say('an open group does not say that there are keys');
@@ -295,7 +327,13 @@ export default async function ({browser, engine, address, say: tell, folder}) {
           if (await last() !== `/${place(s, e)} ${kind} ${s}`) say(`the key ${i + 1} on ${e} gives ${await last()}`);
         }
       }
-      await stopped(page); const n = await page.evaluate(() => heard.starts);
+      await stopped(page);
+      // a second press of the same key ends a sound that is still on its way, as a second press on the picture does
+      let go; const held = new Promise(done => { go = done; }), late = r => held.then(() => r.continue()).catch(() => {});
+      await page.route('**/' + place('four-notes', 'reminder'), late); await page.focus(pic('silk', 'reminder'));
+      const before = await page.evaluate(() => heard.starts); await page.keyboard.press('3'); await page.keyboard.press('3'); go(); await page.waitForTimeout(500);
+      if (await page.evaluate(() => heard.starts) !== before || !await shut(page)) say('the same key again does not end a sound that loads');
+      const n = await page.evaluate(() => heard.starts);
       for (const key of ['Control+1', 'Alt+1', 'Meta+1', '4', '0']) { await page.focus(pic('silk', 'alarm')); await page.keyboard.press(key).catch(() => {}); }
       for (const at of ['[data-row=error]', '#vol', '#people > summary']) { await page.focus(at); await page.keyboard.press('1'); }
       await page.waitForTimeout(300);
@@ -361,20 +399,24 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       for (const other of SETS.filter(o => o !== s)) if (!await page.locator(`.others a[href="/sets/${other}/"]`).count()) say(`it does not lead to ${other}`);
     })),
     ...[390, 1280].flatMap(width => ['/', ...SETS.map(s => `/sets/${s}/`)].map(at => part(`what a picture says on ${at}, ${width}`, {at, viewport: {width, height: 844}}, 'endless', async (page, asked, say) => {
+      const lasts = (s, e) => `${(Math.floor((Math.round(drawn[s][e].d * 100) + 5) / 10) / 10).toFixed(1)} s`;     // from the first tone on, as the picture shows it
       const own = at === '/' ? null : at.split('/')[2], one = pic(own || 'silk', 'reminder');
       if (!own) await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
-      for (const what of await page.evaluate(own => {
+      for (const what of await page.evaluate(([own, long, names]) => {
         const seen = x => !!x && x.getClientRects().length > 0 && x.getBoundingClientRect().width > 8, bad = [];
         for (const c of document.querySelectorAll(own ? '.ones .cell' : '#groups .cell')) {
-          if (!seen(c.querySelector('.pic i')) || !/^\d+\.\d s$/.test(c.querySelector('.pic i').textContent)) bad.push(`${c.id} does not show its length`);
-          if (!seen(c.querySelector(own ? 'h3' : 'b'))) bad.push(`${c.id} does not show ${own ? 'its name' : 'its set'}`);
+          const i = c.querySelector('.pic i'), {s, e} = c.querySelector('.pic').dataset, name = c.querySelector(own ? 'h3' : 'b'), alpha = Number(getComputedStyle(i).backgroundColor.match(/[\d.]+/g)[3] ?? 1);
+          if (!seen(i) || i.textContent !== long[s][e]) bad.push(`${c.id} does not show that it lasts ${long[s][e]}`);
+          if (alpha < .8 || !/^rgba?\(6, 16, 46/.test(getComputedStyle(i).backgroundColor)) bad.push(`the length of ${c.id} has no dark ground`);
+          if (!seen(name) || name.textContent !== (own ? names.events[e] : names.sets[s])) bad.push(`${c.id} does not show ${own ? 'its name' : 'its set'}`);
         }
+        if (!own && (!seen(document.querySelector('#groups h2')) || document.querySelector('#groups h2').textContent !== `${document.querySelectorAll('#groups .ev').length} more sounds in every set`)) bad.push('the line above the groups does not say how many more sounds there are');
         if (own && !seen(document.querySelector('.vol span'))) bad.push('the loudness has no word');
         const head = document.querySelector('.sound-head').getBoundingClientRect(), beside = document.querySelector('.front>div:last-child')?.getBoundingClientRect();
         if (own && beside.top < head.bottom) bad.push('the words beside the picture stand on the wallpaper');
         return bad;
-      }, own)) say(what);
-      const icons = () => page.$eval(one, b => ['on', 'off'].filter(c => b.querySelector('.' + c).getClientRects().length).join());
+      }, [own, Object.fromEntries(SETS.map(s => [s, Object.fromEntries(ALL.map(e => [e, lasts(s, e)]))])), {events: Object.fromEntries(ALL.map(e => [e, WORDS[e].name])), sets: TITLE}])) say(what);
+      const icons = () => page.$eval(one, b => [...b.querySelectorAll('svg')].filter(x => x.getClientRects().length).map(x => ({'M3 1l10 6-10 6z': 'on', 'M2 2h10v10H2z': 'off'})[x.querySelector('path').getAttribute('d')]).join());
       if (await icons() !== 'on') say('a sound that waits does not show the triangle');
       await page.click(one); await playing(page, one);
       if (await icons() !== 'off') say('a sound that plays does not show that a press stops it');
@@ -511,7 +553,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
     part('in a row', {}, true, async page => {
       const told = () => page.evaluate(() => heard.said.splice(0).filter(t => / of /.test(t)));
       await page.click('[data-all=silk]');
-      await page.waitForFunction(() => document.getElementById('now').textContent === 'Finished.');
+      await page.waitForFunction(() => document.getElementById('now').textContent.endsWith('. Finished.'));
       const six = await told(), all = ROW.map((e, i) => `${i + 1} of 6: Silk, ${NAME[e]}`);
       if (six.join() !== all.join()) say(`"Play all six" says ${six.join('; ')}`);
       const heard = async (what, wanted) => { const got = await page.evaluate(() => heard.played.splice(0)); if (got.join() !== wanted.map(p => '/' + p).join()) say(`${what} plays ${got.join('; ')}`); };
@@ -520,14 +562,14 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       for (const e of ['error', 'startup']) {
         await page.evaluate(() => { document.getElementById('now').textContent = ''; });
         await page.click(`[data-row=${e}]`);
-        await page.waitForFunction(() => document.getElementById('now').textContent === 'Finished.');
+        await page.waitForFunction(() => document.getElementById('now').textContent.endsWith('. Finished.'));
         const three = await told();
         if (three.join() !== order.map((s, i) => `${i + 1} of ${many}: ${TITLE[s]}, ${NAME[e]}`).join()) say(`"Compare all three" says ${three.join('; ')}`);
         await heard('"Compare all three"', order.map(s => place(s, e)));
       }
       await page.evaluate(() => { document.getElementById('now').textContent = ''; });
       await page.click('#again');
-      await page.waitForFunction(() => document.getElementById('now').textContent === 'Finished.');
+      await page.waitForFunction(() => document.getElementById('now').textContent.endsWith('. Finished.'));
       await heard('the alert five times', Array(5).fill(place('endless-rise', 'notify')));
     }),
     part('loudness', {}, false, async page => {
@@ -576,7 +618,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       await page.waitForFunction(() => heard.starts === 1);
       if (new Set(asked).size > 2) say(`${new Set(asked).size} sounds are loaded for the first one`);
       await page.click('label:has(#q-os)');
-      await page.waitForFunction(() => document.getElementById('now').textContent === 'Finished.');
+      await page.waitForFunction(() => document.getElementById('now').textContent.endsWith('. Finished.'));
       const got = await page.evaluate(() => heard.played.join('; '));
       if (got !== ROW.map((e, i) => '/' + place('silk', e, i ? 'os' : 'master')).join('; ')) say(`another quality does not count for the sounds that follow: ${got}`);
       if (!dropped) say('the next sound is still loaded in the quality that was left');
