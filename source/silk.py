@@ -288,9 +288,9 @@ def permission():
 def screenshot():
     """A fold pulled tight and let go: two touches of the thread."""
     rng = np.random.default_rng(218); m = Mix(.8); at = [0, .10]
-    m.add(string(77, rng, vel=.75, place=-.2, ring=.040, soft=.8, sec=.5, touch=4.0), at[0])
-    m.add(string(72, rng, vel=.85, place=.2, ring=.045, soft=.9, sec=.5, touch=4.0), at[1])
-    return reverb(m.b, SMALL, -20), dict(at=at)
+    m.add(string(77, rng, vel=.75, place=-.2, ring=.055, soft=.8, sec=.5, touch=3.0), at[0])
+    m.add(string(72, rng, vel=.85, place=.2, ring=.055, soft=.9, sec=.5, touch=3.0), at[1])
+    return reverb(m.b, SMALL, -25), dict(at=at)                           # a small room: a click may not ring
 
 
 def volume():

@@ -723,7 +723,7 @@ class Heard(Copy):
         home = {"four-notes": 70, "endless-rise": 62, "silk": 65}[name]
         x, rate = read(str(self.root / f"sounds/{name}/{quality}/question.wav"))
         last = (note(x, rate, asks[-1], *self.RANGE[name], .09) - home) % 12
-        level = lambda x, at, wide=.03: 10 * np.log10((x[:, int(at * rate):int((at + wide) * rate)] ** 2).mean() + 1e-15)
+        level = lambda x, at, wide=.03: 10 * np.log10((x[:, int(at * rate):int((at + wide) * rate)] ** 2).sum() / (int((at + wide) * rate) - int(at * rate)) / len(x) + 1e-15)     # silence after the end counts as silence
         shot, _ = read(str(self.root / f"sounds/{name}/{quality}/screenshot.wav"))
         others = sorted(self.heard(name, quality, e)[2] for e in json.loads((ROOT / "manifest.json").read_bytes())["events"] if e != "volume")
         middle = (others[len(others) // 2 - 1] + others[len(others) // 2]) / 2
@@ -732,7 +732,7 @@ class Heard(Copy):
             ("the question does not wait", level(x, asks[-1] + .3) < level(x, asks[-1]) - 20),
             ("permission is not two equal knocks and a higher note", len(knocks) != 3 or abs(steps[0]) > .3 or steps[1] < 1),
             ("the screenshot is not two quick clicks", not .2 <= shot.shape[1] / rate <= .4 or len(shuts) != 2 or shuts[1] - shuts[0] > .12),
-            ("the screenshot holds a note", any(level(shot, a + .09, .01) > level(shot, a, .02) - 20 for a in shuts[-1:])),
+            ("the screenshot holds a note", any(level(shot, a + .085, .008) > level(shot, a, .02) - 20 for a in shuts)),
             ("the volume is not one stroke", len(one) != 1), ("the volume is far from the other sounds", abs(loud - middle) > 6)) if wrong]
 
     def test_the_answers_say_what_they_are(self):
@@ -745,9 +745,9 @@ class Heard(Copy):
         question, permission, shot, volume = map(get, ("question", "permission", "screenshot", "volume"))
         fade = lambda x, at: x * np.where(np.arange(x.shape[1]) < at * 48000, 1, np.exp(-np.maximum(np.arange(x.shape[1]) / 48000 - at, 0) / .03))
         cases = [("question", np.concatenate([question[:, 9600:19200], question[:, :9600], question[:, 19200:]], axis=1), "the question does not go up"), ("question", fade(question, .30), "the question does not wait"),
-                 ("question", get("device-in"), "the question does not go up"), ("permission", np.concatenate([permission[:, 16300:26000], permission[:, :16300]], axis=1), "permission is not"),
+                 ("question", question[:, :int(.30 * 48000)] * np.minimum(1, np.linspace(30, 0, int(.30 * 48000))), "the question does not wait"), ("question", get("device-in"), "the question does not go up"), ("permission", np.concatenate([permission[:, 16300:26000], permission[:, :16300]], axis=1), "permission is not"),
                  ("permission", get("device-failed"), "permission is not"), ("screenshot", shot[:, :4600], "the screenshot is not two"), ("screenshot", np.pad(shot, ((0, 0), (0, 9600))), "the screenshot is not two"),
-                 ("screenshot", fade(np.concatenate([volume[:, :4800], get("reminder")[:, :14400]], axis=1), .36), "the screenshot holds a note"), ("volume", get("reminder"), "the volume is not one stroke"),
+                 ("screenshot", np.concatenate([volume[:, :4800] * .4, shot[:, 4800:]], axis=1), "the screenshot holds a note"), ("screenshot", fade(np.concatenate([volume[:, :4800], get("reminder")[:, :14400]], axis=1), .36), "the screenshot holds a note"), ("volume", get("reminder"), "the volume is not one stroke"),
                  ("volume", volume * 10 ** (10.2 / 20), "the volume is far"), ("volume", volume * 10 ** (-4.2 / 20), "the volume is far")]
         for event, sound, what in cases:
             self.put("silk", event, sound)
@@ -778,7 +778,8 @@ class Heard(Copy):
         def colour(name, event):
             """The strength of each third of an octave from 100 Hz to 10 kHz, in dB of the whole."""
             x, rate = read(str(self.root / f"sounds/{name}/masters/{event}.wav"))
-            power, f = (np.abs(np.fft.rfft(x, rate * 2)) ** 2).sum(0), np.fft.rfftfreq(rate * 2, 1 / rate)
+            size = max(x.shape[1], rate * 2)     # the whole sound, also behind its second second
+            power, f = (np.abs(np.fft.rfft(x, size)) ** 2).sum(0), np.fft.rfftfreq(size, 1 / rate)
             edges = 100 * 2 ** (np.arange(21) / 3)
             return np.maximum(10 * np.log10(np.array([power[(f >= a) & (f < b)].sum() for a, b in zip(edges, edges[1:])]) / power.sum()), -60)
         def near():
@@ -786,6 +787,11 @@ class Heard(Copy):
         self.assertEqual(near(), [])
         self.put("silk", "screenshot", read(str(ROOT / "sounds/endless-rise/masters/screenshot.wav"))[0])
         self.assertEqual(near(), [("screenshot", "endless-rise", "silk")])
+        self.back("silk")
+        x = read(str(ROOT / "sounds/silk/masters/startup.wav"))[0]
+        before, hiss = colour("silk", "startup"), np.where(np.arange(x.shape[1]) < 2 * 48000, 0, np.random.default_rng(1).normal(0, .05, x.shape[1]))
+        self.put("silk", "startup", x + hiss * (np.arange(x.shape[1]) < x.shape[1] - 9600))
+        self.assertGreater(np.abs(colour("silk", "startup") - before).mean(), 2)     # what differs only after two seconds counts
 
 
 class New(Copy):

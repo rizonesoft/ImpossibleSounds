@@ -1148,7 +1148,7 @@
             "bits": 24,
             "channels": 2,
             "bytes": 115244,
-            "sha256": "07f6f4a1a2a8d6698206bdb8fa5955fd71269c4a05ac4dc4cfc20ebc0930eaad"
+            "sha256": "d3960dff65db85a38f07566e22fc67021fc290061003b73dcc1e794f36090d1c"
           },
           "os": {
             "path": "sounds/silk/os-format/screenshot.wav",
@@ -1157,7 +1157,7 @@
             "bits": 16,
             "channels": 1,
             "bytes": 17684,
-            "sha256": "b2ac939d64c1d37ea29ab80c46e40e04a3d97e8ed06e1ec6365aa3e244ab91db"
+            "sha256": "2aa1ef9d9fd01af3af8ec787aeafd2d0e6534a1cc4cb41b562fe5c2ddd333ad8"
           }
         },
         "volume": {
