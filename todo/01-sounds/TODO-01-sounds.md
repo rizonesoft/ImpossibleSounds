@@ -41,7 +41,7 @@ title: "TODO-01 -- Impossible Sounds"
 | 6 | §6 | Sounds for power: low, critical and charging | §5 | [x] |
 | 7 | §7 | Sounds for people and time: message, reminder and alarm | §6 | [x] |
 | 8 | §8 | Sounds for answers: question, permission, screenshot and volume | §7 | [x] |
-| 9 | §9 | Page for every event | §5, §6, §7, §8 | [ ] |
+| 9 | §9 | Page for every event | §5, §6, §7, §8 | [x] |
 | 10 | §10 | Sound scheme for Windows 11 | §3, §4, §11 | [ ] |
 | 11 | §11 | Sound theme for Linux desktops | §3, §4 | [ ] |
 | 12 | §12 | Alert sounds for the Mac | §3, §4, §11 | [ ] |
@@ -375,9 +375,12 @@ The approved page was made for six sounds. It has to hold all 19 without becomin
 - [x] Let every newer picture say what it is without its colour, as the design check of 2026-12-24 asks. Done when: in the groups and on the pages of the sets each picture shows its own set or sound and its own length on a dark ground, compared with the lists they come from, at 390 and 1280; the triangle is a square for as long as the sound plays; the loudness has its word on the pages of the sets at 390; the words beside the large picture stand below the wallpaper and lead to the downloads; a line above the groups says how many more sounds there are, counted; and `node tools/browser/approved.mjs build/site`, which builds the approved commit beside this one, finds the page above that line the same, pixel by pixel, at both widths in light and dark. Cheaper substitute: colours that one has to remember.
 - [x] Prove it with `tools/browser/product.mjs` and `tools/common/browser/check.mjs --every`. Done when: all of the above is tested in Chromium, Firefox and WebKit on the first page and on all three pages of the sets; axe finds no fault in light and dark, at 390 and 1280, with the groups closed and open; and each new part names its fault when what it tests is taken away. Cheaper substitute: Chromium alone.
 - [x] Show the page to the operator on "Impossible Sounds progress", once it is committed and pushed. Done when: the page is read back as private to its owner, with this work first and large, a group closed and open and the page of a set, in light and dark, the commit, and the older work below. Cheaper substitute: a link.
-- [ ] Commit: `site: every event of a desktop can be heard`
+- [x] Commit: `site: every event of a desktop can be heard`
 
 **Test checkpoint:** after a new build of the commit, `bosun run -- node tools/common/browser/check.mjs build/site --all --every` with two workers at most exits 0, with WebKit on GitHub, `node tools/browser/approved.mjs build/site` exits 0, `python3 -m unittest tests.test_website tests.test_site` exits 0, and the first fails when one sound file or one picture file is missing.
+
+> **Verified:** 2026-12-24 | §9 | f2a717df778c0818ad22b63c1e3064546cb5da81
+> **Review:** `docs/reviews/d01-t01-s9.json`
 
 ## 10. Sound scheme for Windows 11
 
