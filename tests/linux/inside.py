@@ -58,11 +58,7 @@ def play(name, theme=None):
     """(what canberra-gtk-play said, what it played); without a theme it is the one of the settings."""
     with tempfile.TemporaryDirectory() as place:
         heard = Path(place) / "heard"
-        for _ in range(10):     # the screen of the test may refuse a program when many start at once; every other answer counts at once
-            done = run("canberra-gtk-play", "-i", name, *([f"--property=canberra.xdg-theme.name={theme}"] if theme else []), heard=heard)
-            if "Cannot open display" not in done.stderr:
-                break
-            time.sleep(1)
+        done = run("canberra-gtk-play", "-i", name, *([f"--property=canberra.xdg-theme.name={theme}"] if theme else []), heard=heard)
         return (done.stdout + done.stderr).strip(), heard.read_bytes() if heard.exists() else b""
 
 
@@ -176,8 +172,8 @@ def main():
     steps = dict(guide())
     need(list(steps) == ["unpack", "install", "events-on", "click-on", "remove"], f"the guide has the commands {list(steps)}")
     (HOME / ".asoundrc").write_text(ALSA)
-    screen = subprocess.Popen(["Xvfb", ":9"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(1)
+    screen = subprocess.Popen(["Xvfb", ":9", "-noreset"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(1)     # without -noreset the screen starts anew when its last program ends, and refuses one that comes at that moment
     downloads = HOME / "Downloads"
     downloads.mkdir()
     (downloads / ARCHIVE.name).write_bytes(ARCHIVE.read_bytes())
