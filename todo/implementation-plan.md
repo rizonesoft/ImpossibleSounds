@@ -46,7 +46,7 @@ Sections: 3 | Checklist items: 22
 | ------ | ----------- | ------------------------------ | ------------ | ----- |
 | [x]    | D01 T01 §11 | Sound theme for Linux desktops | none         | 8     |
 | [x]    | D01 T01 §10 | Sound scheme for Windows 11    | windows-host | 9     |
-| [ ]    | D01 T01 §12 | Alert sounds for the Mac       | none         | 5     |
+| [x]    | D01 T01 §12 | Alert sounds for the Mac       | none         | 5     |
 
 ### Phase 99: Manual, operator only
 
@@ -56,6 +56,6 @@ Sections: 1 | Checklist items: 2
 | ------ | ----------- | ---------------------------------- | -------- | ----- |
 | [ ]    | D01 T01 §14 | Picture for shared links on GitHub | operator | 2     |
 
-Progress: 11/15 verified sections, 1 ready to run now.
+Progress: 12/15 verified sections, 0 ready to run now.
 
 Checklist: 108/120 items completed (includes Commit items).

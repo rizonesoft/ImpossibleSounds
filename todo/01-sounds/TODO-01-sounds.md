@@ -44,7 +44,7 @@ title: "TODO-01 -- Impossible Sounds"
 | 9 | §9 | Page for every event | §5, §6, §7, §8 | [x] |
 | 10 | §10 | Sound scheme for Windows 11 | §3, §4, §11 | [x] |
 | 11 | §11 | Sound theme for Linux desktops | §3, §4 | [x] |
-| 12 | §12 | Alert sounds for the Mac | §3, §4, §11 | [ ] |
+| 12 | §12 | Alert sounds for the Mac | §3, §4, §11 | [x] |
 | 13 | §13 | Rows of the family list and proof of every importer | §1 | [ ] |
 | 14 | §14 | Picture for shared links on GitHub | -- | [ ] |
 | 15 | §15 | Site kit that writes whole files and survives bad answers | §1 | [ ] |
@@ -473,6 +473,9 @@ macOS lets a person choose one alert sound from `~/Library/Sounds`. The short so
 - [x] Commit: `install: alert sounds for the Mac`
 
 **Test checkpoint:** `python3 -m unittest tests.test_mac` exits 0 on Linux and Windows and fails when one sample differs, and the proof on the Mac exits 0.
+
+> **Verified:** 2026-12-25 | §12 | d0cfe54fef15534778c8b9583703718d6e8232b8
+> **Review:** `docs/reviews/d01-t01-s12.json`
 
 ## 13. Rows of the family list and proof of every importer
 
