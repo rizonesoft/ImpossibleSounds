@@ -61,6 +61,14 @@ export default async function ({browser, engine, address, say: tell, folder}) {
     await file.delete();
   };
   const row = (s, e) => `.row[data-s=${s}][data-e=${e}]`, pic = (s, e) => `.pic[data-s=${s}][data-e=${e}]`;
+  // The list of qualities stands still in the window while the page moves under it: the press comes when the page is at rest, and one that goes somewhere else is named here.
+  const choose = async (page, q) => {
+    const at = `label:has(#q-${q})`; await page.locator(at).scrollIntoViewIfNeeded();
+    await page.evaluate(() => new Promise(done => { let y = -1, still = 0; const look = () => { still = scrollY === y ? still + 1 : 0; y = scrollY; still > 5 ? done() : requestAnimationFrame(look); }; look(); addEventListener('mousedown', e => { window.pressed = e.target.outerHTML.slice(0, 90); }, {capture: true, once: true}); }));
+    await page.click(at);
+    const [on, hit] = await page.evaluate(q => [document.getElementById(`q-${q}`).checked, window.pressed], q);
+    if (!on) say(`the press on the quality ${q} went to ${hit}`);
+  };
   const now = page => page.textContent('#now'), stopped = page => page.waitForFunction(() => document.getElementById('stop').disabled);
   const playing = (page, at) => page.waitForFunction(at => document.querySelector(at).getAttribute('aria-pressed') === 'true', at);
 
@@ -191,7 +199,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
     ...SETS.map(s => part(`every sound of ${s}`, {}, true, async page => {
       await open(page, ...GROUPS.map(([g]) => g));
       for (const q of ['full', 'os']) {
-        await page.click(`label:has(#q-${q})`);
+        await choose(page, q);
         for (const e of ALL) {
           const want = '/' + place(s, e, q === 'os' ? 'os' : 'master'), n = await page.evaluate(() => heard.starts);
           await page.click(pic(s, e));
@@ -277,15 +285,15 @@ export default async function ({browser, engine, address, say: tell, folder}) {
           await ready(page);
           if (await page.isVisible('#wav')) say('a WAV is offered before the first press');
           for (const s of own ? [own] : SETS) {
-            await page.click('label:has(#q-full)'); await page.click(pic(s, 'reminder')); await given(page, say, s, 'reminder', 'master');
-            await page.click('label:has(#q-os)'); await given(page, say, s, 'reminder', 'os');
+            await choose(page, 'full'); await page.click(pic(s, 'reminder')); await given(page, say, s, 'reminder', 'master');
+            await choose(page, 'os'); await given(page, say, s, 'reminder', 'os');
             await page.click(pic(s, 'startup')); await given(page, say, s, 'startup', 'os');
           }
         }),
         part(`the alarm goes round on ${where}`, {at}, false, async page => {
           await ready(page);
           for (const s of own ? [own] : SETS) for (const q of ['full', 'os']) {
-            await page.click(`label:has(#q-${q})`);
+            await choose(page, q);
             // The page plays into a context that computes three turns at once.
             const far = await page.evaluate(async ([s, path]) => {
               const Real = window.AudioContext, rate = 48000, whole = 3.6 * rate, from = Math.round(.02 * rate); let made;
@@ -367,7 +375,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       // the sound that the page names and the one that it gives are the same: with an address the WAV of the one before goes
       await page.click('#stop'); await page.evaluate(() => { location.hash = '#silk/alarm'; }); await there('silk', 'alarm', 'an address after a sound');
       if (await page.isVisible('#wav')) say('beside the sound of an address stands the WAV of another one');
-      await page.click('label:has(#q-os)'); if (await page.isVisible('#wav')) say('another quality brings back the WAV of a sound that the page does not name');
+      await choose(page, 'os'); if (await page.isVisible('#wav')) say('another quality brings back the WAV of a sound that the page does not name');
       await page.click(pic('silk', 'alarm')); await playing(page, pic('silk', 'alarm')); await page.evaluate(() => { location.hash = '#four-notes/charging'; }); await there('four-notes', 'charging', 'an address while a sound plays');
       if (!await quiet(page) || !await shut(page) || await opened() !== 'power') say('an address that closes the group of a sound that plays does not end it');
       for (const no of ['silk', 'silk/nothing', 'nobody/alarm', '%', '%3Cimg%20src=x%20onerror=alert(1)%3E', 'constructor/alarm', 'groups', 'people', '']) {
@@ -390,7 +398,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       const other = await page.evaluate(() => performance.getEntriesByType('resource').map(r => new URL(r.name).pathname).filter(p => p.startsWith('/pictures/')));
       if (other.length !== GROUPS.length + 1 || other.some(p => !p.startsWith(`/pictures/${s}-`))) say(`it loads ${other.join(', ')}`);
       for (const q of ['os', 'full']) {
-        await page.click(`label:has(#q-${q})`);
+        await choose(page, q);
         for (const e of ALL) {
           const n = await page.evaluate(() => heard.starts); await page.click(`.cell ${pic(s, e)}`); await page.waitForFunction(n => heard.starts > n, n);
           const got = await page.evaluate(() => `${heard.played.at(-1)} ${location.pathname}${location.hash}`);
@@ -480,7 +488,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       await playing(page, pic('silk', 'startup'));
       await page.click(pic('silk', 'startup'));
       if (await page.getAttribute(pic('silk', 'startup'), 'aria-pressed') !== 'false') say('a second press does not stop the sound');
-      await page.click('label:has(#q-os)');
+      await choose(page, 'os');
       await page.click(row('silk', 'error'));
       await playing(page, row('silk', 'error'));
       if (!asked.includes('/' + place('silk', 'error', 'os'))) say('OS format is not played');
@@ -633,7 +641,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       await page.click('[data-all=silk]');
       await page.waitForFunction(() => heard.starts === 1);
       if (new Set(asked).size > 2) say(`${new Set(asked).size} sounds are loaded for the first one`);
-      await page.click('label:has(#q-os)');
+      await choose(page, 'os');
       await page.waitForFunction(() => document.getElementById('now').textContent.endsWith('. Finished.'));
       const got = await page.evaluate(() => heard.played.join('; '));
       if (got !== ROW.map((e, i) => '/' + place('silk', e, i ? 'os' : 'master')).join('; ')) say(`another quality does not count for the sounds that follow: ${got}`);
@@ -643,7 +651,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       await page.route('**/' + place('silk', 'startup'), () => {});
       await page.click(pic('silk', 'startup'));
       await page.waitForTimeout(300);
-      await page.click('label:has(#q-os)');
+      await choose(page, 'os');
       await page.waitForFunction(() => heard.starts).catch(() => {});
       const got = await page.evaluate(() => heard.played.join());
       if (got !== '/' + place('silk', 'startup', 'os')) say(`another quality before the sound arrived plays ${got || 'nothing'}`);
@@ -663,7 +671,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       await page.click(row('silk', 'error'));
       await (await come).finished();
       await page.waitForFunction(() => heard.wake.length > 1);     // the press asked once, and the sound that arrived asked again
-      await page.click('label:has(#q-os)');
+      await choose(page, 'os');
       await page.evaluate(() => heard.wake.forEach(up => up()));
       await page.waitForFunction(() => heard.starts).catch(() => {});
       const got = await page.evaluate(() => heard.played.join());
