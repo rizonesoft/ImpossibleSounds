@@ -11,12 +11,12 @@ const NAME = {startup: 'startup', notify: 'notification', click: 'click', recycl
 
 // In the page before its own scripts: what is started is written down, "short" lets each sound end after 60 ms, and "endless" lets none end by itself.
 const listen = short => {
-  window.heard = {starts: 0, on: 0, gains: [], said: [], out: [], played: []};
+  window.heard = {starts: 0, on: 0, gains: [], said: [], out: [], played: [], round: 0};
   const {start} = AudioBufferSourceNode.prototype, {createGain, decodeAudioData} = BaseAudioContext.prototype, {arrayBuffer} = Response.prototype, from = new WeakMap;
   // Each sound keeps the address it came from, so that what is played is known and not only what the page says.
   Response.prototype.arrayBuffer = async function () { const bytes = await arrayBuffer.call(this); from.set(bytes, new URL(this.url).pathname); return bytes; };
   BaseAudioContext.prototype.decodeAudioData = async function (bytes) { const path = from.get(bytes), sound = await decodeAudioData.call(this, bytes); from.set(sound, path); return sound; };
-  AudioBufferSourceNode.prototype.start = function (at) { heard.starts++; heard.on++; this.addEventListener('ended', () => heard.on--); heard.played.push(from.get(this.buffer)); if (short === 'endless') this.loop = true; start.call(this, at); if (short === true) this.stop(at + .06); };
+  AudioBufferSourceNode.prototype.start = function (at) { heard.starts++; heard.on++; this.addEventListener('ended', () => heard.on--); heard.played.push(from.get(this.buffer)); if (this.loop) heard.round++; if (short === 'endless') this.loop = true; start.call(this, at); if (short === true) this.stop(at + .06); };
   BaseAudioContext.prototype.createGain = function () { const made = createGain.call(this); heard.gains.push(made); return made; };
   addEventListener('DOMContentLoaded', () => { const now = document.getElementById('now'); if (now) new MutationObserver(() => heard.said.push(now.textContent)).observe(now, {childList: true}); });     // the guides have no player
 };
@@ -199,13 +199,14 @@ export default async function ({browser, engine, address, say: tell, folder}) {
         }
       }
     })),
-    part('compare the new ones', {}, true, async page => {
+    part('compare every sound', {}, true, async page => {
       await open(page, ...GROUPS.map(([g]) => g));
-      for (const e of GROUPS.flatMap(([, es]) => es)) {
+      for (const e of ALL) {
         await page.evaluate(() => { heard.played.length = 0; document.getElementById('now').textContent = ''; });
         await page.click(`[data-row=${e}]`); await says(page, 'Finished.').catch(() => {});
         const got = await page.evaluate(() => heard.played.join('; '));
         if (got !== SETS.map(s => '/' + place(s, e)).join('; ')) say(`"Compare all three" of ${e} plays ${got}`);
+        if (await page.evaluate(() => heard.round)) say(`"Compare all three" of ${e} goes round`);
         const after = await page.evaluate(() => `${new URL(document.getElementById('wav').href).pathname} ${document.getElementById('now').textContent}`), s = SETS.at(-1);
         if (after !== `/${place(s, e)} ${TITLE[s]}, ${WORDS[e].name.toLowerCase()}. Finished.`) say(`after "Compare all three" of ${e} the page offers and says ${after}`);
       }
@@ -353,10 +354,18 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       await go('/sets/silk/#alarm'); await there('silk', 'alarm', '/sets/silk/#alarm');
       await go('/#silk/alarm'); await there('silk', 'alarm', 'an address');
       await page.evaluate(() => { location.hash = '#four-notes/charging'; }); await there('four-notes', 'charging', 'a changed address');
+      const opened = () => page.evaluate(() => [...document.querySelectorAll('details[open]')].map(d => d.id).join());
+      if (await opened() !== 'power') say(`a changed address leaves ${await opened()} open`);
       await page.goBack(); await there('silk', 'alarm', 'Back'); await page.goForward(); await there('four-notes', 'charging', 'Forward');
       if (asked.length || await page.evaluate(() => heard.starts)) say('an address plays or loads a sound');
       const long = await page.evaluate(() => history.length); await page.click(pic('silk', 'charging')); await playing(page, pic('silk', 'charging'));
       if (await page.evaluate(() => location.hash) !== '#silk/charging' || await page.evaluate(() => history.length) !== long) say(`after a press the address is ${page.url()}, with ${await page.evaluate(() => history.length) - long} new entries`);
+      // the sound that the page names and the one that it gives are the same: with an address the WAV of the one before goes
+      await page.click('#stop'); await page.evaluate(() => { location.hash = '#silk/alarm'; }); await there('silk', 'alarm', 'an address after a sound');
+      if (await page.isVisible('#wav')) say('beside the sound of an address stands the WAV of another one');
+      await page.click('label:has(#q-os)'); if (await page.isVisible('#wav')) say('another quality brings back the WAV of a sound that the page does not name');
+      await page.click(pic('silk', 'alarm')); await playing(page, pic('silk', 'alarm')); await page.evaluate(() => { location.hash = '#four-notes/charging'; }); await there('four-notes', 'charging', 'an address while a sound plays');
+      if (!await quiet(page) || !await shut(page) || await opened() !== 'power') say('an address that closes the group of a sound that plays does not end it');
       for (const no of ['silk', 'silk/nothing', 'nobody/alarm', '%', '%3Cimg%20src=x%20onerror=alert(1)%3E', 'constructor/alarm', 'groups', 'people', '']) {
         await go(`/#${no}`); await page.waitForTimeout(150);
         if (await page.evaluate(() => document.querySelector('details[open]') || document.activeElement.dataset?.e || !/^Tap any picture/.test(document.getElementById('now').textContent))) say(`the address /#${no} changes the page`);
@@ -404,11 +413,11 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       if (!own) await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
       for (const what of await page.evaluate(([own, long, names]) => {
         const seen = x => !!x && x.getClientRects().length > 0 && x.getBoundingClientRect().width > 8, bad = [];
-        for (const c of document.querySelectorAll(own ? '.ones .cell' : '#groups .cell')) {
-          const i = c.querySelector('.pic i'), {s, e} = c.querySelector('.pic').dataset, name = c.querySelector(own ? 'h3' : 'b'), alpha = Number(getComputedStyle(i).backgroundColor.match(/[\d.]+/g)[3] ?? 1);
-          if (!seen(i) || i.textContent !== long[s][e]) bad.push(`${c.id} does not show that it lasts ${long[s][e]}`);
+        for (const c of document.querySelectorAll(own ? '.ones .cell, .front .set' : '#groups .cell')) {
+          const i = c.querySelector('.pic i'), {s, e} = c.querySelector('.pic').dataset, front = c.matches('.front .set'), name = c.querySelector(own ? 'h3' : 'b'), alpha = Number(getComputedStyle(i).backgroundColor.match(/[\d.]+/g)[3] ?? 1);
+          if (!seen(i) || i.textContent !== (front ? `${names.events[e]}, ` : '') + long[s][e]) bad.push(`${c.id} does not show that it lasts ${long[s][e]}`);
           if (alpha < .8 || !/^rgba?\(6, 16, 46/.test(getComputedStyle(i).backgroundColor)) bad.push(`the length of ${c.id} has no dark ground`);
-          if (!seen(name) || name.textContent !== (own ? names.events[e] : names.sets[s])) bad.push(`${c.id} does not show ${own ? 'its name' : 'its set'}`);
+          if (!front && (!seen(name) || name.textContent !== (own ? names.events[e] : names.sets[s]))) bad.push(`${c.id} does not show ${own ? 'its name' : 'its set'}`);
         }
         if (!own && (!seen(document.querySelector('#groups h2')) || document.querySelector('#groups h2').textContent !== `${document.querySelectorAll('#groups .ev').length} more sounds in every set`)) bad.push('the line above the groups does not say how many more sounds there are');
         if (own && !seen(document.querySelector('.vol span'))) bad.push('the loudness has no word');

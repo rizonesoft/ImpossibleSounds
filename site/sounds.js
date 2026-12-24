@@ -67,11 +67,11 @@ document.addEventListener("keydown",ev=>{if(ev.key=="Escape"&&!$("stop").disable
 document.querySelectorAll("details.group").forEach(d=>{d.addEventListener("toggle",()=>{if(d.open)group(d.id);else{leave(d.id);if(job&&job.in==d.id)ended()}})});
 if(TOLD.one)Object.keys(TOLD.pictures[TOLD.one]).forEach(group);else group(EV[TOLD.all[0]].in);
 // an address with a sound shows that sound and waits for a press: what stands after the # is only looked up among the places of this page
-// Any other address closes what an address opened before, and leaves the groups that the person opened. A browser may open the group of an address before it says that the address has changed
+// It closes what the address before it opened, and leaves the groups that the person opened. While nothing plays, the WAV of the sound before goes too, because the page names another one now. A browser may open the group of an address before it says that the address has changed
 const FIRST=$("now").textContent,GROUPS=[...document.querySelectorAll("details.group")],own=new Set;let told="";
 GROUPS.forEach(d=>d.firstChild.addEventListener("click",()=>d.open?own.delete(d):own.add(d)));
 function arrive(){let at;try{at=$(decodeURIComponent(location.hash.slice(1)))}catch{}const b=at?.matches(".cell,.set")&&at.querySelector(".pic");if(!b){if(told){GROUPS.forEach(d=>{if(!own.has(d))d.open=false});if($("now").textContent==told)$("now").textContent=FIRST;if(document.activeElement?.dataset.e)document.activeElement.blur();at?.scrollIntoView();told=""}return}
- const d=at.closest("details");if(d)d.open=true;b.scrollIntoView({block:"center"});b.focus({preventScroll:true});told=`${SN[b.dataset.s]}, ${NAME[b.dataset.e].toLowerCase()}. Press it to hear it.`;if(!job)$("now").textContent=told}
+ const d=at.closest("details");GROUPS.forEach(g=>{if(g!=d&&!own.has(g)&&g.open){if(job&&job.in==g.id)stop();g.open=false}});if(d)d.open=true;b.scrollIntoView({block:"center"});b.focus({preventScroll:true});told=`${SN[b.dataset.s]}, ${NAME[b.dataset.e].toLowerCase()}. Press it to hear it.`;if(!job){$("now").textContent=told;last=null;$("wav").hidden=true}}
 addEventListener("hashchange",arrive);
 // the browser goes to the place by itself until the page is loaded, and takes the focus with it
 if(document.readyState=="complete")arrive();else addEventListener("load",()=>setTimeout(()=>{if(!last)arrive()}))

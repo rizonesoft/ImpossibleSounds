@@ -22,7 +22,7 @@ The operator chose this page after hearing the three sets on it (2026-12-23) and
 - After the first press the row of controls offers "Take this WAV": the sound that was asked for last, in the quality that is chosen. The row names that sound beside it, also when it has ended, was stopped or did not load.
 - A sound that is slow says so after a second, and is given up after a minute.
 - On a sound, the keys 1, 2 and 3 play it in the first, second and third set. The same key again ends it. Nowhere else, so that nobody sets them off by accident.
-- `/#<set>/<event>` shows a sound, opens its group and waits for a press. Any other address closes what an address had opened and leaves what the person opened.
+- `/#<set>/<event>` shows a sound, opens its group and waits for a press. The next address closes what an address had opened, with the sound that plays in it, and leaves what the person opened. "Take this WAV" goes when an address names another sound.
 - The page does its work without its pictures. One that did not load within 20 seconds says so in its place, and the next opening asks again.
 - Widths: 390 and 1280 pixels are drawn on purpose; everything between flows.
 - Light and dark both, from the system first, then from the switch.

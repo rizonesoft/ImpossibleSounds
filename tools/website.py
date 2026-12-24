@@ -205,7 +205,11 @@ def build(site):
         text = (own / source).read_text()
         if set(re.findall(r"\{\{(\w+)\}\}", text)) != set(parts):
             raise Refused(f"site/{source}: its places are not {', '.join(sorted(parts))}")
-        return re.sub(r"\{\{(\w+)\}\}", lambda m: parts[m[1]], text)
+        text = re.sub(r"\{\{(\w+)\}\}", lambda m: parts[m[1]], text)
+        ids = [*re.findall(r'(?<=\sid=")[^"]+', text), "words"]     # and that of the list for the player, which follows
+        if twice := next((i for i in ids if ids.count(i) > 1), None):
+            raise Refused(f"{WORDS}: the id {twice} is there twice on the page of site/{source}")
+        return text
 
     hear = "Tap any picture to hear it."
     site.page("", "Impossible Sounds: the system sounds of Impossible OS", "Hear and compare three complete sets of system sounds: startup, shutdown, notification, error, Recycle Bin and click. Free to download and to use.",

@@ -60,6 +60,8 @@ class Words(unittest.TestCase):
             ("sets are not", lambda t: t["sets"].append(t["sets"][0])),
             ("a set has no idea", lambda t: t["sets"][0].pop("idea")),
             ("the group devices is there twice", lambda t: t["groups"][2].update(id="devices")),
+            ("the id words is there twice", lambda t: t["groups"][2].update(id="words")),
+            ("the id stop is there twice", lambda t: t["groups"][2].update(id="stop")),
             ("the file has no groups", lambda t: t.pop("groups")),
             ("says of alarm has round, which nothing reads", lambda t: people(t)["alarm"]["says"].update(round=True)),
             ("a group has round, which nothing reads", lambda t: next(g for g in t["groups"] if g["id"] == "people").update(round=True)),

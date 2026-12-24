@@ -70,11 +70,11 @@ button:focus-visible,input:focus-visible,label:has(:focus-visible){outline:3px s
 .pic.bare::before{content:"The picture didn’t load";position:absolute;right:10px;top:8px;color:#fff;font-size:14px}
 #groups h2{margin-bottom:14px}#groups .group:first-of-type{border-top:1px solid var(--line)}
 /* The newer sounds say the set and the length at every width, on a ground that holds on any picture. */
-.group .cell b{display:block}:is(.group,.ones) .pic span i{display:inline;padding:1px 8px;border-radius:99px;background:#06102ed9;text-shadow:none}.group .cell{align-items:start}.front .pic span i{display:inline}.front~.reach .vol span{display:inline}
+.group .cell b{display:block}:is(.group,.ones,.front) .pic span i{display:inline;padding:1px 8px;border-radius:99px;background:#06102ed9;text-shadow:none}.group .cell{align-items:start}.front .pic span i{display:inline}.front~.reach .vol span{display:inline}
 @media(hover:none){.sound .keys{display:none}}
 /* The page of one set. */
 .front{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(14px,2.4vw,32px);align-items:center;margin-top:calc(-1*clamp(110px,13vw,185px));padding-top:0}.front .set{display:block;grid-row:auto}.front>div:last-child{align-self:end}.front p{margin-top:14px}
-.sound h1 i{display:inline-block;margin-left:12px;padding:4px 10px;border-radius:99px;background:rgb(255,205,140);color:#06102e;font-style:normal;font-size:14px;letter-spacing:0;vertical-align:.5em}
+.sound h1 i{display:inline-block;margin-left:12px;padding:4px 10px;border-radius:99px;background:rgb(var(--p));color:#06102e;font-style:normal;font-size:14px;letter-spacing:0;vertical-align:.5em}
 .ones+.ones{margin-top:clamp(28px,4vw,48px)}.sound .ones h2{font-size:22px;margin-bottom:16px}.cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px clamp(14px,2vw,28px)}
 .sound .one h3{margin-top:10px}.sound .cell.one p{margin-top:2px}.sound .cell.one .says{color:var(--ink);margin-top:6px}.cell.one a{display:inline-flex;align-items:center;min-height:32px;font-size:15px}
 .take.one{grid-template-columns:minmax(0,1fr)}.others ul{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px clamp(14px,2vw,28px)}.others li a{display:inline-flex;align-items:center;min-height:32px;font-weight:600}.others li span{display:block;color:var(--soft)}
