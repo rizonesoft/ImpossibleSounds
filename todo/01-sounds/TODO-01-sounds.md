@@ -83,9 +83,13 @@ The first version (2026-12-23) was built in one go: the website, the guides, the
 
 ## 2. Every sound remade from its generator and compared
 
+> **Started:** 2026-12-24T04:33:46Z
+
 Nothing yet proves that the published WAV files are what `source/` makes. A generator that drifts from its files is found here, on every push.
 
 **Measured 2026-12-24:** a remake of all 36 files took 77 seconds with two sounds at a time and gave every sample of the published files, with numpy 2.3.5 of Ubuntu, with the wheel of `requirements.txt`, and (24 files) with AVX-512 switched off. So the samples are compared for equality, with no tolerance. What follows the sound in a published file (the content credentials) is not made by the generator and is not compared.
+
+The button of `pages.yml` publishes without waiting for the tests on purpose, as the file says, so the comparison holds back every publication but that one.
 
 **Phase:** 1
 **Needs:** none
@@ -94,17 +98,19 @@ Nothing yet proves that the published WAV files are what `source/` makes. A gene
 
 **Build order:**
 
-1. Remake all sounds in a scratch folder with `source/impossible_sounds.py`. Done when: their samples are compared.
+1. Let `source/verify.py --remake` make all sounds in a new folder of its own and compare them. Done when: their samples are compared and the folder is gone.
 2. Run it with the measurements in `.github/workflows/tests.yml`. Done when: a drift makes the run red.
 
-- [ ] Compare the samples (not the tag after them) of every remade sound with the published one in `source/verify.py --remade <folder>`, after the usual look at the manifest. Done when: 36 sounds agree, and a test names each of these with exit 1 and no traceback: a sound made with a changed constant in `source/four.py`, a missing one, one that is no plain WAV file, one of another length or format, one that the manifest does not know, and a folder that is not there. Cheaper substitute: comparing lengths.
-- [ ] Refuse `--remade` together with `--write` and any word that `source/verify.py` does not know. Done when: a test sees exit 2 and `manifest.json` unchanged for both. Cheaper substitute: a misspelt option that passes as a clean look.
-- [ ] Keep numpy and pillow pinned in `requirements.txt`, and name that file in `docs/making.md` in place of the newest version. Done when: a test finds both pinned to one version, and the remade samples are the same on this computer and on GitHub. Cheaper substitute: the newest version of the day.
-- [ ] Remake, compare and run `python3 source/check.py sounds` in a job `sounds` of its own in `.github/workflows/tests.yml`, beside the job `tests`. Done when: the job ends within 10 minutes on GitHub, `pages.yml` and `drift.yml` wait for it too, and each of its commands ends with exit 1 for its planted fault (a changed constant, a pop). Cheaper substitute: measurements run by hand.
+- [ ] Remake with `python3 source/verify.py --remake`, after the usual look at the manifest, in a new temporary folder that is taken away again, so that no older file hides a missing one; `--remake four-notes/click` remakes that sound alone, for a quick look. Done when: 36 sounds agree, and a changed constant in `source/four.py` is named with exit 1 in a test that runs the generator. Cheaper substitute: a folder that somebody has to keep clean.
+- [ ] Compare every sample of both qualities, and leave out only what follows the sound. Done when: a test changes the last bit of one sample at the beginning, in the middle and at the end, left, right and in the OS format, and each is named; another length, another format, a missing and an unmentioned file are named; another tag at the end passes. Cheaper substitute: comparing lengths.
+- [ ] Name every failure of the computer in place of a traceback in `source/verify.py`: a generator that ends early, a full disk, a file or folder that cannot be read. Done when: a test has each end with exit 1 and a sentence, `sounds/` and `manifest.json` unchanged, and the next run in order. Cheaper substitute: a traceback that somebody has to read.
+- [ ] Take only known words in `source/verify.py`, whole and before anything is written, and `--remake` or `--write` but not both. Done when: a test with a manifest that is out of date sees exit 2 and the same bytes for a misspelt, a shortened and an unknown word beside `--write`, for both words in both orders, and for a sound that does not exist. Cheaper substitute: a misspelt option that passes as a clean look.
+- [ ] Keep numpy and pillow pinned in `requirements.txt`, and name that file in `docs/making.md` in place of the newest version. Done when: a test finds both pinned to one version. Cheaper substitute: the newest version of the day.
+- [ ] Remake, compare and run `python3 source/check.py sounds` in a job `sounds` of its own in `.github/workflows/tests.yml`, on Linux and on Windows, at the commit that `drift.yml` asks for. Done when: both end within 10 minutes with 36 equal sounds, a test finds the asked commit in every checkout of the file, and on this computer the remake succeeds and the comparison names a changed constant, a stopped generator ends the comparison, and `source/check.py` names a planted pop. Cheaper substitute: measurements run by hand.
 - [ ] Say in `docs/making.md` how to see that a remake is the published sound. Done when: the commands of the guide are run as they stand there. Cheaper substitute: a claim without a command.
 - [ ] Commit: `source: published sounds are what their generators make`
 
-**Test checkpoint:** `python3 source/impossible_sounds.py build/remade`, `python3 source/verify.py --remade build/remade` and `python3 -m unittest tests.test_source` exit 0, and the comparison fails when one generator constant is changed.
+**Test checkpoint:** `bosun run -- python3 source/verify.py --remake`, `python3 source/check.py sounds` and `bosun run -- python3 -m unittest discover -s tests` exit 0, and the comparison fails when one generator constant is changed.
 
 ## 3. Releases with a version and checksums
 
