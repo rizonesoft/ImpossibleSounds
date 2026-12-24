@@ -23,7 +23,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Set four-notes
 
 Windows plays them from now on. To change to another set, run the third step with its name.
 
-You can also choose it in Windows: Settings, System, Sound, More sound settings, Sounds, Sound Scheme. Windows does not list every event there: signing in, signing out and the alarms then keep the set that you had before. The script changes them all.
+You can also choose it in Windows: Settings, System, Sound, More sound settings, Sounds, Sound Scheme. Windows does not list every event there: signing in, signing out, shutting down and the alarms then keep the set that you had before. The script changes them all.
 
 ## What does `-ExecutionPolicy Bypass` mean?
 

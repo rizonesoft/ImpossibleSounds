@@ -11,6 +11,7 @@ import runpy
 import shutil
 import subprocess
 import sys
+import threading
 import unittest
 import uuid
 import zipfile
@@ -27,7 +28,7 @@ LISTED, ROWS = json.loads((ROOT / "manifest.json").read_bytes()), json.loads((RO
 SETS = {"four-notes": "ImpossibleFourNotes", "endless-rise": "ImpossibleEndlessRise", "silk": "ImpossibleSilk"}
 NAME, ZIP = windows_scheme.packed()
 HOME = NAME.removesuffix(".zip")
-SHELLS = [shell for shell in ("powershell.exe", "pwsh.exe") if shutil.which(shell)]
+SHELLS = sorted((shell for shell in ("powershell.exe", "pwsh.exe") if shutil.which(shell)), key=lambda shell: shell != os.environ.get("SHELL_OF_THE_TEST"))     # the first one runs every test; GitHub does it once with each
 BRANCH = "HKCU\\Software\\Impossible Sounds Test"
 
 
@@ -93,9 +94,9 @@ class Install(unittest.TestCase):
 
     @classmethod
     def temporary(cls):
-        said = subprocess.run([SHELLS[0], "-NoProfile", "-NonInteractive", "-Command", "[IO.Path]::GetTempPath(); Test-Path (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Impossible Sounds')"], capture_output=True, text=True, check=True).stdout.split("\n")
+        said = subprocess.run([SHELLS[0], "-NoProfile", "-NonInteractive", "-Command", "[IO.Path]::GetTempPath(); $p = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Impossible Sounds'; if (Test-Path $p) { Get-ChildItem $p -Recurse -Force | ForEach-Object { '{0}|{1}|{2}' -f $_.FullName, $_.LastWriteTimeUtc.Ticks, $(if ($_.PSIsContainer) { 'folder' } else { $_.Length }) } } else { 'none' }"], capture_output=True, text=True, check=True).stdout.split("\n")
         path = said[0].strip()
-        return Path(path) if os.name == "nt" else Path(subprocess.run(["wslpath", path], capture_output=True, text=True, check=True).stdout.strip()), said[1].strip()
+        return Path(path) if os.name == "nt" else Path(subprocess.run(["wslpath", path], capture_output=True, text=True, check=True).stdout.strip()), said[1:]
 
     @classmethod
     def setUpClass(cls):
@@ -225,7 +226,8 @@ class Install(unittest.TestCase):
             if key.endswith("\\" + SETS[chosen]) and key.startswith("Apps\\") and key.split("\\")[2] not in HIDDEN:
                 lines += [f"[{self.key}\\Schemes\\{key.rpartition(chr(92))[0]}\\.Current]".replace("HKCU", "HKEY_CURRENT_USER"), f"@={value}", ""]
         self.load("\n".join(lines))
-        wrong = [w for w in self.held_apart(values, chosen) if "None" not in w]
+        theirs = lambda w: w.endswith("has to be None") and re.match(r"(.*?) (?:plays|in) ", w)[1] not in wanted()     # an event of somebody else that had no value has an empty one now: that was Windows
+        wrong = [w for w in self.held_apart(values, chosen) if not theirs(w)]
         self.assertEqual([w for w in wrong if w.split()[0].rpartition("\\")[2] not in HIDDEN], [])
         self.assertTrue(any("Looping.Alarm" in w for w in wrong))     # the mix that a person then has
         self.run_it("-Set", "endless-rise")
@@ -253,8 +255,90 @@ class Install(unittest.TestCase):
         self.assertEqual(files, {"mine.txt", "Impossible Sounds.txt", home + "SHA256SUMS", home + "sounds/silk/click.wav", home + "sounds/silk/message.wav"})
         for name in ("click", "message"):
             self.assertEqual((self.place / home / f"sounds/silk/{name}.wav").read_bytes(), held()[f"sounds/silk/{name}.wav"])
-        self.run_it("-Set", "silk")     # and in again on top of what stayed
-        self.assertEqual(now[""], '"Mine"')
+        self.run_it("-Set", "silk")     # and in again on top of what stayed, and out
+        self.assertEqual(self.values()[""], '"ImpossibleSilk"')
+        self.run_it("-Remove")
+        self.assertEqual({k: v for k, v in self.values().items() if v != '""'}, {k: v for k, v in now.items() if v != '""'})
+
+    def give(self, **more):
+        """Values written past the script, as a person or a program does: {event: sound of ours or a path}, and the scheme."""
+        home, lines = f"[{self.key}\\Schemes".replace("HKCU", "HKEY_CURRENT_USER"), ["Windows Registry Editor Version 5.00", ""]
+        for key, value in more["values"].items():
+            lines += [f"{home}\\{key}]" if key else f"{home}]", f"@={value}", ""]
+        self.load("\n".join(lines))
+
+    def ours(self, s, sound):
+        return '"' + f"{self.there}\\{LISTED_VERSION}\\sounds\\{s}\\{sound}.wav".replace("\\", "\\\\") + '"'
+
+    def test_a_copy_of_the_scheme_that_is_chosen_goes_on_playing(self):
+        self.run_it("-Set", "silk")
+        now = self.values()
+        copy = {k.rpartition("\\")[0] + "\\Copy0": v for k, v in now.items() if k.startswith("Apps\\") and k.endswith("\\ImpossibleSilk")}
+        self.give(values={"": '"Copy0"', "Names\\Copy0": '"A copy"', **copy})
+        self.run_it("-Remove")
+        after = self.values()
+        self.assertEqual(after[""], '"Copy0"')
+        for event, sound in wanted().items():
+            if f"Apps\\{event}\\Copy0" in after:
+                self.assertEqual(after[f"Apps\\{event}\\.Current"], self.ours("silk", sound) if sound else '""', event)
+        self.assertEqual({p.stem for p in self.place.rglob("*.wav")}, {s for s in wanted().values() if s})
+
+    def test_a_sound_of_ours_that_the_person_gave_to_another_event(self):
+        """It is their choice like any other: written down before the next set, and back after the way out, with its file."""
+        self.run_it("-Set", "silk")
+        chosen = {"Apps\\.Default\\DeviceConnect\\.Current": self.ours("silk", "message"), "Apps\\.Default\\CCSelect\\.Current": self.ours("silk", "alarm")}
+        self.give(values=chosen)
+        self.run_it("-Set", "four-notes")
+        now = self.values()
+        self.assertEqual([now[k] for k in chosen], [self.ours("four-notes", "device-in"), '""'])
+        self.run_it("-Remove")
+        after = self.values()
+        self.assertEqual({k: after[k] for k in chosen}, chosen)
+        self.assertEqual({p.stem for p in self.place.rglob("*.wav")}, {"message", "alarm"})
+
+    def test_files_of_the_person_in_the_folder_stay_where_they_are(self):
+        """Also when a file of ours beside them is damaged and replaced, and in a folder whose name looks like one of ours."""
+        self.run_it("-Set", "silk")
+        home = self.place / LISTED_VERSION / "sounds/silk"
+        mine = {home / "mine.wav": b"mine", self.place / ".new-recordings/one.wav": b"one", self.place / ".new-12/two.wav": b"two", self.place / "9.9.9/three.wav": b"three", self.place / ".old-7/four.wav": b"four"}
+        for path, content in mine.items():
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(content)
+        (home / "error.wav").unlink()
+        (home / "message.wav").write_bytes(b"changed")
+        self.run_it("-Set", "silk")
+        for path, content in held().items():
+            self.assertEqual((self.place / LISTED_VERSION / path).read_bytes(), content)
+        self.run_it("-Remove")
+        self.assertEqual({p: p.read_bytes() for p in self.place.rglob("*.wav") if p.read_bytes() != b"changed"}, mine)
+        self.assertEqual(len([p for p in self.place.rglob("message.wav")]), 1)
+
+    def test_a_key_that_was_made_and_not_filled(self):
+        """A run that was killed between the two: the scheme is still ours, and an event that had no key gets none back."""
+        before = self.tree()
+        self.load("\n".join(["Windows Registry Editor Version 5.00", "", f"[{self.key}\\Schemes\\Names\\ImpossibleSilk]".replace("HKCU", "HKEY_CURRENT_USER"), ""]))
+        self.run_it("-Set", "silk")
+        without = next(e for e, sound in sorted(wanted().items()) if sound and f"Apps\\{e}" in self.values() and f"[HKEY_CURRENT_USER\\Software\\Impossible Sounds Test\\{self.name}\\Schemes\\Apps\\{e}\\.Current]" not in before[0])
+        for words in (("-Set", "four-notes"), ("-Remove",)):
+            reg("delete", f"{self.key}\\Schemes\\Apps\\{without}\\.Current", "/ve", "/f")
+            self.run_it(*words)
+        self.equal(before)
+
+    def test_what_was_there_is_known_also_when_nothing_can_be_put_back(self):
+        """The change fails, and so does the way back: the next run still knows what the person had."""
+        before = self.tree()
+        for first in (True, False):
+            with self.subTest(first=first):
+                if not first:
+                    self.run_it("-Set", "silk")
+                script = self.broken(150, "full")
+                text = script.read_text()
+                self.assertIn("try { Restore-Tree $was }", text)
+                script.write_text(text.replace("try { Restore-Tree $was }", "try { throw 'no right to it' }"))
+                self.assertIn("run this again", " ".join(self.run_it("-Set", "four-notes", script=script, code=1).split()))
+                self.assertTrue((self.place / "before.json").exists())
+                self.run_it("-Remove")
+                self.equal(before)
 
     def test_a_click_that_the_person_asked_for(self):
         """The person gives the event our click. It follows the set, and it is theirs when the rest goes."""
@@ -281,14 +365,18 @@ class Install(unittest.TestCase):
         for shell in SHELLS:
             with self.subTest(shell):
                 policy = "(Get-ExecutionPolicy -List | Out-String)"
-                text = "\n".join(["$ErrorActionPreference = 'Stop'",
+                text = "\n".join(["$PID", "$ErrorActionPreference = 'Stop'",
                                   "if ($PSVersionTable.PSVersion.Major -eq 5) { $env:PSModulePath = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine') }",     # as in a window of its own, not that of a PowerShell 7 around the test
                                   f"cd '{windows_path(down)}'", f"Set-Content -Path '{NAME}' -Stream Zone.Identifier -Value \"[ZoneTransfer]`r`nZoneId=3\"", f"$was = {policy}",
                                   steps["unpack"].split("\n", 1)[1], *(line + f" -Test {self.name}\nif ($LASTEXITCODE) {{ throw 'the script failed' }}" for line in steps["install"].splitlines()),
                                   steps["folder"].replace("explorer ", "$found = ").replace("$env:LOCALAPPDATA\\Impossible Sounds", self.there), "if (-not (Test-Path (Join-Path $found.FullName 'silk\\click.wav'))) { throw 'no click there' }",
                                   "'values follow'", "$null = [Console]::In.ReadLine()", *(line + f" -Test {self.name}" for line in steps["remove"].splitlines()), f"if ($was -ne {policy}) {{ throw 'the policy changed' }}", "'done'"])
                 (self.given / "guide.ps1").write_text(text, encoding="ascii")
-                run = subprocess.Popen([shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", windows_path(self.given / "guide.ps1")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                run, late = subprocess.Popen([shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", windows_path(self.given / "guide.ps1")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True), threading.Event()
+                number = run.stdout.readline().strip()     # Windows ends the whole tree by it, also from WSL
+                clock = threading.Timer(120, lambda: (late.set(), subprocess.run(["taskkill.exe", "/T", "/F", "/PID", number], capture_output=True)))
+                clock.start()
+                self.addCleanup(clock.cancel)
                 said = []
                 for line in run.stdout:
                     said.append(line)
@@ -296,6 +384,8 @@ class Install(unittest.TestCase):
                         break
                 chosen = self.values()[""] if run.poll() is None else None
                 said += run.communicate("\n", timeout=60)[0].splitlines()
+                clock.cancel()
+                self.assertFalse(late.is_set(), "the guide takes longer than two minutes:\n" + "".join(said))
                 self.assertEqual((run.returncode, said[-1].strip(), chosen), (0, "done", '"ImpossibleFourNotes"'), "".join(said))
                 self.equal(before)
                 shutil.rmtree(down / "sounds-for-windows")
@@ -336,6 +426,13 @@ class Install(unittest.TestCase):
                 self.assertIn("Nothing was changed", self.run_it("-Set", "silk", code=1))
                 self.equal(before)
                 file.write_bytes(right)
+        listed, last = self.script.parent / "SHA256SUMS", self.script.parent / "sounds/silk/warning.wav"
+        lines = listed.read_text().splitlines()     # the end of the list is lost, and the file that stood there
+        last = self.script.parent / lines[-1][66:]
+        listed.write_text("\n".join(lines[:-1]) + "\n", newline="\n")
+        last.unlink()
+        self.assertIn("Nothing was changed", self.run_it("-Set", "silk", code=1))
+        self.equal(before)
 
     def broken(self, at, how):
         """A copy of the script that fails, or is killed, at a step: a copy, a move, a write into a file or the registry."""
@@ -343,9 +440,12 @@ class Install(unittest.TestCase):
         steps = 'function Step { $script:steps = 1 + $script:steps; [IO.File]::WriteAllText("$here\\steps", "$script:steps"); if ($script:steps -eq %d) { %s } }\n$script:steps = 0\n' % (
             at, "throw 'There is not enough space on the disk.'" if how == "full" else "[Diagnostics.Process]::GetCurrentProcess().Kill(); Start-Sleep 5")
         text = text.replace("$here = Split-Path -Parent $MyInvocation.MyCommand.Path\n", "$here = Split-Path -Parent $MyInvocation.MyCommand.Path\n" + steps)
-        for place in ("    [IO.File]::Copy(", "    [IO.Directory]::Move(", "    $key = $user.CreateSubKey(", "    $new = \"$path.new\"", "function Remove-Key([string]$path) { ", "; [IO.Directory]::Move($home_", "    [IO.File]::Delete($before)", "    [IO.File]::Delete($note)", "    $stay = Clear-Files ''"):
+        for place in ("    [IO.File]::Copy(", "    [IO.File]::Move(", "    [IO.Directory]::Move(", "    [IO.Directory]::Delete($new", "    $key = $user.CreateSubKey(", "    $new = \"$path.new\"", "    [IO.File]::Delete($before)", "    [IO.File]::Delete($note)", "    $stay = Clear-Files ''"):
             self.assertIn(place, text)
-            text = text.replace(place, place[:len(place) - len(place.lstrip("; "))] + "Step; " + place.lstrip("; ") if not place.startswith("function") else place + "Step; ")
+            text = text.replace(place, "    Step; " + place.lstrip())
+        for place in ('$user.CreateSubKey("$root\\$path")\n', "function Remove-Key([string]$path) { "):     # between a key and its value as well
+            self.assertIn(place, text)
+            text = text.replace(place, place.rstrip("\n") + ("; Step\n" if place.endswith("\n") else "Step; "))
         script = self.script.with_name("broken.ps1")
         script.write_text(text)
         return script
@@ -371,7 +471,7 @@ class Install(unittest.TestCase):
                 self.equal(before)
         self.run_it("-Set", "silk")
         self.equal(inside)
-        for at in self.some(out - 3):     # after that the settings are right, and only files are left
+        for at in self.some(out - 4):     # after that the settings are right, and only files are left
             with self.subTest("out", at=at):
                 self.assertIn("not enough space", self.run_it("-Remove", script=self.broken(at, "full"), code=1))
                 self.equal(inside)
@@ -403,18 +503,25 @@ class Install(unittest.TestCase):
         return other
 
     def test_a_file_that_a_program_has_open(self):
+        """Both commands refuse it before anything is changed, whether it lets others read or not."""
         before = self.tree()
         self.run_it("-Set", "silk")
-        file = f"{self.there}\\{LISTED_VERSION}\\sounds\\silk\\click.wav"
-        other = self.beside(f"$f = [IO.File]::Open('{file}', 'Open', 'Read', 'None')")
-        try:
-            inside = self.dump(self.key)
-            self.assertIn("The sounds were not put in", self.run_it("-Set", "four-notes", code=1))
-            self.assertEqual(self.dump(self.key), inside)
-            self.assertIn(file, self.run_it("-Remove"))
-            self.assertEqual(self.branch(), before[0])
-        finally:
-            other.communicate("\n", timeout=20)
+        (self.place / LISTED_VERSION).rename(self.place / "0.9.0")     # what an older version left
+        text = self.dump(self.key).replace(f"{LISTED_VERSION}\\\\sounds", "0.9.0\\\\sounds")
+        self.load(text.replace("\r\n", "\n"))
+        inside, file = self.tree(), f"{self.there}\\0.9.0\\sounds\\silk\\click.wav"
+        for share in ("None", "Read"):
+            other = self.beside(f"$f = [IO.File]::Open('{file}', 'Open', 'Read', '{share}')")
+            try:
+                for words in (("-Set", "four-notes"), ("-Remove",)):
+                    said = " ".join(self.run_it(*words, code=1).split())
+                    self.assertIn("a program has it open", said)
+                    self.assertIn("Nothing was changed", said)
+            finally:
+                other.communicate("\n", timeout=20)
+            self.equal(inside)
+        self.run_it("-Set", "four-notes")
+        self.assertFalse((self.place / "0.9.0").exists())
         self.run_it("-Remove")
         self.equal(before)
 

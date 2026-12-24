@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Alert sounds for the Mac: AIFF files with the notification, error and message sound of each set.
 
-    python3 tools/mac_sounds.py --out build/mac    a new folder with what the ZIP of the release holds
+    python3 tools/mac_sounds.py --out build/mac    a new folder with the ZIP of the release, and beside it what is in it
 """
 import json
 import struct

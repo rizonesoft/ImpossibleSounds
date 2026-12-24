@@ -93,9 +93,10 @@ def heard(now, before, chosen, home, window=None):
     if window:     # it writes the names of folders out, where a person's value has %SystemRoot%
         plain, text = text, lambda values: os.path.expandvars(plain(values))
     sure(text(now[SCHEMES]) == SETS[chosen][0], f"the scheme is {text(now[SCHEMES])}")
-    for path in sorted(k for k in before if k.startswith(SCHEMES + "\\Apps\\") and k.endswith("\\.Current")):
-        event, there = path.removeprefix(SCHEMES + "\\Apps\\").removesuffix("\\.Current"), text(now.get(path, {}))
-        right = text(before[path]) if event not in want else f"{home}\\sounds\\{window if event.rpartition(chr(92))[2] in kept else chosen}\\{want[event]}.wav" if want[event] else ""
+    for event in sorted({"\\".join(k.removeprefix(SCHEMES + "\\Apps\\").split("\\")[:2]) for k in before if k.startswith(SCHEMES + "\\Apps\\") and k.count("\\") > 3}):     # also one that nobody ever gave a value
+        path = f"{SCHEMES}\\Apps\\{event}\\.Current"
+        there = text(now.get(path, {}))
+        right = text(before.get(path, {})) if event not in want else f"{home}\\sounds\\{window if event.rpartition(chr(92))[2] in kept else chosen}\\{want[event]}.wav" if want[event] else ""
         sure(there == right, f"{event} plays {there!r} and not {right!r}")
         named |= {right} if want.get(event) else set()
     sure(len(named) > 8, f"only {len(named)} sounds are named")
@@ -171,8 +172,14 @@ def proof(shell, called, content):
     def out(window):
         """The way out of the guide. Where the window of Windows was used, it has written names of folders out by itself."""
         normal("the guide, out again", f"cd '{here}'\n" + guide["remove"] + ENDED, shell=shell)
-        plain = (lambda tree: {k: {n: os.path.expandvars(v[1]) if isinstance(v[1], str) else v for n, v in values.items()} for k, values in tree.items()}) if window else dict
-        left = differ(plain(whole()), plain(before))
+        after = whole()
+        if window:     # only this: a value with %SystemRoot% may now be the text that it stands for
+            import winreg
+            for key, values in before.items():
+                for name, (kind, value) in values.items():
+                    if kind == winreg.REG_EXPAND_SZ and after.get(key, {}).get(name) == (winreg.REG_SZ, os.path.expandvars(value)):
+                        after[key][name] = (kind, value)
+        left = differ(after, before)
         sure(not left, "this is not what it was:\n" + "\n".join(left[:12]))
         sure(not Path(home).parent.exists(), "the folder is still there")
     out(window=False)
