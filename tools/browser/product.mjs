@@ -54,6 +54,12 @@ export default async function ({browser, engine, address, say: tell, folder}) {
     } catch (e) { say(`${name}: ${e.message.split('\n')[0]}`); }
     await context.close();
   };
+  // "Take this WAV" is pressed, and what the browser has saved is the file of the manifest under its own name
+  const given = async (page, say, s, e, q) => {
+    const [file] = await Promise.all([page.waitForEvent('download'), page.click('#wav')]), sha = createHash('sha256').update(readFileSync(await file.path())).digest('hex');
+    if (sha !== listed.sets.find(x => x.id === s).sounds[e][q].sha256 || file.suggestedFilename() !== `${s}-${e}${q === 'os' ? '-os' : ''}.wav`) say(`"Take this WAV" of ${s} ${e} ${q} gives ${file.suggestedFilename()} with ${sha.slice(0, 8)}`);
+    await file.delete();
+  };
   const row = (s, e) => `.row[data-s=${s}][data-e=${e}]`, pic = (s, e) => `.pic[data-s=${s}][data-e=${e}]`;
   const now = page => page.textContent('#now'), stopped = page => page.waitForFunction(() => document.getElementById('stop').disabled);
   const playing = (page, at) => page.waitForFunction(at => document.querySelector(at).getAttribute('aria-pressed') === 'true', at);
@@ -196,6 +202,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
           const after = await page.evaluate(() => { const a = document.getElementById('wav'); return `${new URL(a.href).pathname} ${a.download} ${a.getAttribute('aria-label')}; ${document.getElementById('now').textContent}; ${[...document.querySelectorAll('.pic .off, .row .off')].filter(x => x.getClientRects().length).length}`; });
           const told = `${TITLE[s]}, ${WORDS[e].name.toLowerCase()}`;
           if (after !== `${want} ${s}-${e}${q === 'os' ? '-os' : ''}.wav Take this WAV: ${TITLE[s]}, ${WORDS[e].name}; ${told}${e === 'alarm' ? '. It goes on until you stop it.' : ''}; 0`) say(`after ${s} ${e} ${q} the page offers and says ${after}`);
+          await given(page, say, s, e, q === 'os' ? 'os' : 'master');
         }
       }
     })),
@@ -209,6 +216,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
         if (await page.evaluate(() => heard.round)) say(`"Compare all three" of ${e} goes round`);
         const after = await page.evaluate(() => `${new URL(document.getElementById('wav').href).pathname} ${document.getElementById('now').textContent}`), s = SETS.at(-1);
         if (after !== `/${place(s, e)} ${TITLE[s]}, ${WORDS[e].name.toLowerCase()}. Finished.`) say(`after "Compare all three" of ${e} the page offers and says ${after}`);
+        await given(page, say, s, e, 'master');
       }
     }),
     ...['', ...SETS].flatMap(own => {
@@ -268,14 +276,10 @@ export default async function ({browser, engine, address, say: tell, folder}) {
         part(`the WAV on ${where}`, {at}, true, async (page, asked, say) => {
           await ready(page);
           if (await page.isVisible('#wav')) say('a WAV is offered before the first press');
-          const given = async (s, e, q) => {
-            const [file] = await Promise.all([page.waitForEvent('download'), page.click('#wav')]), sha = createHash('sha256').update(readFileSync(await file.path())).digest('hex');
-            if (sha !== listed.sets.find(x => x.id === s).sounds[e][q].sha256 || file.suggestedFilename() !== `${s}-${e}${q === 'os' ? '-os' : ''}.wav`) say(`"Take this WAV" of ${s} ${e} ${q} gives ${file.suggestedFilename()} with ${sha.slice(0, 8)}`);
-          };
           for (const s of own ? [own] : SETS) {
-            await page.click('label:has(#q-full)'); await page.click(pic(s, 'reminder')); await given(s, 'reminder', 'master');
-            await page.click('label:has(#q-os)'); await given(s, 'reminder', 'os');
-            await page.click(pic(s, 'startup')); await given(s, 'startup', 'os');
+            await page.click('label:has(#q-full)'); await page.click(pic(s, 'reminder')); await given(page, say, s, 'reminder', 'master');
+            await page.click('label:has(#q-os)'); await given(page, say, s, 'reminder', 'os');
+            await page.click(pic(s, 'startup')); await given(page, say, s, 'startup', 'os');
           }
         }),
         part(`the alarm goes round on ${where}`, {at}, false, async page => {
@@ -432,17 +436,20 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       await page.click('#stop'); if (await icons() !== 'on') say('a sound that was stopped does not show the triangle again');
       if (own) { await page.click('a[href="#take"]'); if (!await page.evaluate(() => { const r = document.getElementById('take').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; })) say('"Download the set" does not lead to the downloads'); }
     }))),
-    part('touch in every group', {viewport: {width: 390, height: 844}, hasTouch: true}, true, async page => {
-      for (const [g, es] of GROUPS) {
-        await page.tap(`#${g} > summary`); await page.tap(pic('four-notes', es[0]));
-        await page.waitForFunction(p => heard.played.at(-1) === p, '/' + place('four-notes', es[0])).catch(() => say(`a tap in ${g} does not play`));
-      }
-    }),
-    part('the keyboard in every group', {}, true, async page => {
-      for (const [g, es] of GROUPS) {
-        await page.press(`#${g} > summary`, 'Enter'); await page.press(pic('silk', es[1]), 'Enter');
-        await page.waitForFunction(p => heard.played.at(-1) === p, '/' + place('silk', es[1])).catch(() => say(`Enter in ${g} does not play`));
-      }
+    ...['', ...SETS].flatMap(own => {
+      const at = own ? `/sets/${own}/` : '/', where = own ? `the page of ${own}` : 'the first page', groups = words.groups.filter((_, i) => own || i).map(g => [g.id, Object.keys(g.events)]);
+      const every = act => async (page, asked, say) => {
+        for (const [i, [g, es]] of groups.entries()) {
+          const s = own || SETS[i % many], e = es[i % es.length], n = await page.evaluate(() => heard.starts);
+          if (!own) await act(page, `#${g} > summary`);
+          await act(page, pic(s, e));
+          await page.waitForFunction(([n, p]) => heard.starts > n && heard.played.at(-1) === p, [n, '/' + place(s, e)]).catch(() => say(`${s} ${e} in ${g} does not play`));
+        }
+      };
+      return [
+        part(`touch in every group on ${where}`, {at, viewport: {width: 390, height: 844}, hasTouch: true}, true, every((page, what) => page.tap(what))),
+        part(`the keyboard in every group on ${where}`, {at}, true, every((page, what) => page.press(what, 'Enter'))),
+      ];
     }),
     ...['/', ...SETS.map(s => `/sets/${s}/`)].flatMap(at => ['light', 'dark'].flatMap(colorScheme => [390, 1280].map(width => part(`what helps a reader on ${at}, ${colorScheme}, ${width}`, {at, colorScheme, viewport: {width, height: 844}, reducedMotion: 'reduce'}, true, async (page, asked, say) => {
       await page.evaluate(axe);
