@@ -605,8 +605,11 @@ class Heard(Copy):
             tunes = [t[:5] + (notes,) if t[:2] == ("silk", event) else t for t in check.TUNES]
             with mock.patch.object(check, "TUNES", tunes), mock.patch.dict(check.STROKES, {("silk", event): tuple(at for at, _ in notes)}):
                 self.assertEqual(told(self.root / "sounds", "silk", event, (event,)), [], event)
-            for quality in ("masters", "os-format"):
-                self.assertEqual(self.people("silk", quality), [what], (event, quality))
+                for quality in ("masters", "os-format"):     # with the lists as they are changed
+                    self.assertEqual(self.people("silk", quality), [what], (event, quality))
+            with mock.patch.object(check, "TUNES", []), mock.patch.dict(check.STROKES, clear=True):     # and without any list
+                for quality in ("masters", "os-format"):
+                    self.assertEqual(self.people("silk", quality), [what], (event, quality))
             self.back("silk")
 
     def climbs(self, quality):
