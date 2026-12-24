@@ -227,11 +227,12 @@ def main():
         do("remove")
         need(settings() == asked, f"the settings of GNOME were {asked}, and are {settings()}")
         default = run("gsettings", "get", SCHEMA, "theme-name").stdout.strip()
-        with tempfile.TemporaryDirectory() as place:     # the default, chosen by hand, asked of the library of GNOME alone and of dconf alone
-            for how, other in (("library", "dconf"), ("dconf", "python3")):
+        with tempfile.TemporaryDirectory() as place:     # the default, chosen by hand, asked of the library of GNOME alone, of dconf alone, and with neither
+            for how, others in (("library", ["dconf"]), ("dconf", ["python3"]), ("neither", ["dconf", "python3"])):
                 (Path(place) / how).mkdir()
-                (Path(place) / how / other).write_text("#!/bin/sh\nexit 1\n")
-                (Path(place) / how / other).chmod(0o755)
+                for other in others:
+                    (Path(place) / how / other).write_text("#!/bin/sh\nexit 1\n")
+                    (Path(place) / how / other).chmod(0o755)
                 path = f"{place}/{how}:{os.environ['PATH']}"
                 run("gsettings", "set", SCHEMA, "theme-name", default, check=True)
                 time.sleep(1)

@@ -355,28 +355,25 @@ class Install(unittest.TestCase):
         self.run_it("--remove")
         self.assertEqual(self.chosen()[0], "'Yaru'")
 
-    def test_a_choice_that_nobody_can_tell_is_left_alone(self):
-        """Without dconf and without the library of GNOME nobody knows whether the default was chosen, so GNOME keeps it."""
-        (self.tools / "dconf").unlink()
-        for chosen in (None, "'Yaru'", "'Ocean one'"):
-            with self.subTest(chosen):
-                if chosen:
-                    (self.home / ".gnome").write_text(chosen + "\n")
-                before = self.tree()
-                for s in ("silk", "four-notes"):
-                    self.assertIn("The choice of GNOME stays as it is", self.run_it(s))
-                    self.assertEqual((self.chosen()[0], f"Theme=impossible-{s}\n" in self.chosen()[1]), (chosen, True))
-                self.run_it("--remove")
-                self.assertEqual(self.tree(), before)
-
-    def test_an_answer_that_fails_is_no_answer(self):
-        self.tool("dconf", "exit 1")
-        (self.home / ".gnome").write_text("'Yaru'\n")
-        before = self.tree()
-        self.assertIn("The choice of GNOME stays as it is", self.run_it("silk"))
-        self.assertEqual(self.chosen()[0], "'Yaru'")
-        self.run_it("--remove")
-        self.assertEqual(self.tree(), before)
+    def test_the_set_is_chosen_without_any_other_program(self):
+        """With gsettings alone, and where dconf fails: the set is chosen, and what played before plays again. A choice comes back as it was; where nobody had chosen, the theme that played is set, since nothing here can say more."""
+        for fault in ("none is there", "exit 1", 'echo "error: no bus" >&2; exit 2'):
+            for chosen in (None, "'Yaru'", "'Ocean one'"):
+                with self.subTest(fault, chosen=chosen):
+                    (self.tools / "dconf").unlink() if fault == "none is there" else self.tool("dconf", fault)
+                    if chosen:
+                        (self.home / ".gnome").write_text(chosen + "\n")
+                    before = self.tree()
+                    for s in ("silk", "four-notes"):
+                        self.assertIn(f"Chosen: {s}", self.run_it(s))
+                        self.whole(s)
+                    self.run_it("--remove")
+                    after = self.tree()
+                    if not chosen:
+                        self.assertEqual(after.pop(".gnome").strip(), b"'Yaru'")
+                    self.assertEqual(after, before)
+                    (self.home / ".gnome").unlink(missing_ok=True)
+                    self.tool("dconf", "exit 1")
 
     def test_what_was_written_down_comes_back_where_nobody_can_tell_any_more(self):
         """Installed where dconf answers; another set and the way out where it does not."""
@@ -387,7 +384,7 @@ class Install(unittest.TestCase):
                 before = self.tree()
                 self.run_it("silk")
                 (self.tools / "dconf").rename(self.tools / "away")
-                self.assertNotIn("stays as it is", self.run_it("four-notes"))
+                self.run_it("four-notes")
                 self.whole("four-notes")
                 self.assertIn("what was chosen before is chosen again", self.run_it("--remove"))
                 (self.tools / "away").rename(self.tools / "dconf")
