@@ -2,6 +2,10 @@
 
 A sound that is replaced, added or taken away gets a line here. Each version is [a release](https://github.com/rizonesoft/ImpossibleSounds/releases) with its archives and checksums.
 
+## 1.3.1 (2026-12-24)
+
+The script for Windows never reads or deletes a file in a folder that is not its own, also when you moved the folder of the sounds away. What you had before is not known then, so Windows plays its own sounds again. The sounds are the same as in 1.3.0. [How to put them in](https://github.com/rizonesoft/ImpossibleSounds/blob/main/docs/windows.md).
+
 ## 1.3.0 (2026-12-24)
 
 The three sets for Windows 11, and alert sounds for the Mac. The sounds are the same as in 1.2.4, to the byte.

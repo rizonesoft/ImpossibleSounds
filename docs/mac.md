@@ -14,11 +14,12 @@ The same in Terminal, which also makes the folder when there is none and keeps e
 ```
 newest=$(ls -d ~/Downloads/impossible-sounds-mac-*/ | sort -V | tail -1)
 mkdir -p ~/Library/Sounds
-rsync -t --ignore-existing "$newest"/Impossible*.aiff ~/Library/Sounds/
-find ~/Library/Sounds -name '.Impossible *.aiff.*' -delete
+half=~/Library/Caches/co.impossibleos.sounds
+mkdir -p "$half"
+cp "$newest"/Impossible*.aiff "$half"/ && mv -n "$half"/*.aiff ~/Library/Sounds/ && rm -r "$half"
 ```
 
-With more than one download it takes the newest. If it was interrupted, run it again: it brings what is missing, and takes away the hidden half of a file that a copy leaves when it is interrupted.
+With more than one download it takes the newest. If it was interrupted, run it again: it brings what is missing. The files are copied to `~/Library/Caches/co.impossibleos.sounds` first and moved when they are whole, so no half of one ever stands among your sounds.
 
 ## How do I choose one?
 
@@ -36,7 +37,7 @@ Choose another alert sound in System Settings first: a Mac whose chosen file is 
 ```
 newest=$(ls -d ~/Downloads/impossible-sounds-mac-*/ | sort -V | tail -1)
 for file in "$newest"/Impossible*.aiff; do there=~/Library/Sounds/${file##*/}; cmp -s "$file" "$there" && rm "$there"; done
-find ~/Library/Sounds -name '.Impossible *.aiff.*' -delete
+rm -rf ~/Library/Caches/co.impossibleos.sounds
 sound=$(defaults read -g com.apple.sound.beep.sound 2>/dev/null)
 case $sound in */Library/Sounds/Impossible\ *) [ -e "$sound" ] || defaults delete -g com.apple.sound.beep.sound ;; esac
 ```
