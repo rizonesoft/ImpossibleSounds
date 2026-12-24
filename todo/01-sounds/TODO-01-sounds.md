@@ -38,7 +38,7 @@ title: "TODO-01 -- Impossible Sounds"
 | 3 | §3 | Releases with a version and checksums | §1 | [ ] |
 | 4 | §4 | Map of all events a desktop has | §1 | [x] |
 | 5 | §5 | Sounds for devices: connected, removed and failed | §2, §3, §4 | [ ] |
-| 6 | §6 | Sounds for power: low, critical and charging | §2, §3, §4 | [ ] |
+| 6 | §6 | Sounds for power: low, critical and charging | §5 | [ ] |
 | 7 | §7 | Sounds for people and time: message, reminder and alarm | §2, §3, §4 | [ ] |
 | 8 | §8 | Sounds for answers: question, permission, screenshot and volume | §2, §3, §4 | [ ] |
 | 9 | §9 | Page for every event | §5, §6, §7, §8 | [ ] |
@@ -214,28 +214,30 @@ A drive or a phone that is plugged in, taken out or not recognised. The six firs
 
 ## 6. Sounds for power: low, critical and charging
 
-The battery is low, almost empty, or begins to charge. Low and critical have to be told apart without looking. The six first sounds stay as they are, to the byte.
+The battery is low, almost empty, or begins to charge. Low and critical have to be told apart without looking. The older sounds stay as they are, to the byte.
+
+**Decided 2026-12-24:** low sinks three slow steps and rests; critical sinks the same three twice, in a third of the time and louder; charging climbs, and does not sink. So the three are told apart by their strokes and their way, as §5 has it, and critical says the same thing as low, only more urgently. Critical is the loudest of the short sounds, one LUFS above `error`, because the computer switches off within minutes; it is played once and does not repeat, and the window beside it says the same (`docs/events.md`: never a sound as the only sign). In The endless rise each step is smaller than half an octave, or the ear takes it the other way.
 
 **Phase:** 2
 **Needs:** none
 **Surface:** no
-**Threat model:** Linux and Windows; Python 3.13 with numpy. The generators read only files of this repository. One run at a time writes `sounds/`; a run killed at any point is found by `source/verify.py`.
+**Threat model:** as §5: Linux and Windows; Python 3.13 with numpy. The generators read only files of this repository. One run at a time writes. A run can end at any point; each file is then the old one or the new one, `source/verify.py` names what does not agree, and the same commands again put it right. People who may push here are trusted, but slip.
 
 **Build order:**
 
-1. Compose the sounds in `source/four.py`, `source/rise.py` and `source/silk.py`. Done when: each passes `source/check.py`.
-2. Bring them in by the order of a new event (§5). Done when: `source/verify.py` finds every file.
+1. Compose the sounds in `source/four.py`, `source/rise.py` and `source/silk.py`, in a copy of the repository that has the three events. Done when: `source/check.py` has measured all 18 new files and each passes.
+2. Bring them in by the order of a new event (§5). Done when: `source/verify.py` counts 72 files.
 
-- [ ] Add `battery-low`, `battery-critical`, `charging` to the list of events in `manifest.json`, which every tool reads since §5. Done when: `source/verify.py` names each of them until its files are there. Cheaper substitute: a list of its own.
-- [ ] Give the sounds `battery-low`, `battery-critical`, `charging` a loudness, a length and a sentence each in `docs/quality.md`. Done when: `source/check.py` reads the same numbers and refuses a sound outside them. Cheaper substitute: numbers in the code alone.
-- [ ] Make them in Four notes with `source/four.py`, from the same notes and the same room. Done when: they are heard as one family with the startup sound and pass `python3 source/check.py sounds`. Cheaper substitute: one sound at another pitch or speed.
-- [ ] Make them in The endless rise with `source/rise.py`. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
-- [ ] Make them in Silk with `source/silk.py`. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
-- [ ] Write both qualities, `manifest.json` and `site/pictures.js` with `source/verify.py --write` and `tools/pictures.py --write`, take the sounds out of `planned` in `events.json` and renew `docs/events.md` with `tools/events.py --write`. Done when: `tests/test_sounds.py` and `tests/test_events.py` pass with the new events and name a missing one. Cheaper substitute: files that the manifest does not name.
-- [ ] Publish them on the operator's page "Impossible Sounds progress" beside the older sounds, playable. Done when: the page plays each in all three sets. Cheaper substitute: a list of names.
+- [ ] Give `battery-low`, `battery-critical` and `charging` a loudness and a length in `docs/quality.md`, a use in `events.json`, their strokes and notes in `source/check.py` and a row in each table of `docs/sets.md`. Done when: the tests of §5 for a loudness, a missing row, a stroke too many and a sound in the place of another take the new ones too. Cheaper substitute: numbers in the code alone.
+- [ ] Make them in Four notes with `battery_low`, `battery_critical` and `charging` of `source/four.py`: si-POS-im; the same twice; im, si and the im above. Done when: they pass `python3 source/check.py sounds` with their strokes and notes in both qualities. Cheaper substitute: one sound at another pitch or speed.
+- [ ] Make them in The endless rise with the same three functions of `source/rise.py`: A, F sharp, D; the same twice; D, F sharp, A, D. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
+- [ ] Make them in Silk with the same three functions of `source/silk.py`: C, A, F; the same twice; F, C, F. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
+- [ ] Prove that low and critical are not taken for each other, nor charging for either. Done when: a test finds in every set twice as many strokes in critical as in low, the first three of critical in at most half the time of those of low, critical at least 1 LUFS louder than low as measured, each step of low going down and each of charging going up as §5 counts the ways; and it names each of the three in the place of another. Cheaper substitute: the word of the maker.
+- [ ] Bring the three events in by the order in `docs/making.md`. Done when: `source/verify.py` counts 72 files, the files of the older sounds have their old digests, `tests/test_events.py` finds the three playable, and every count in `README.md`, the guides and the website is right. Cheaper substitute: files that the manifest does not name.
+- [ ] Publish them, once they are committed and pushed, on the operator's page "Impossible Sounds progress". Done when: the page is read back with the new sounds first and large, in all three sets, with their commit, the older ones below, and its nine new files are those of the commit; and it is looked at in light and dark. Cheaper substitute: a list of names.
 - [ ] Commit: `sounds: power`
 
-**Test checkpoint:** `python3 source/check.py sounds` and `python3 -m unittest tests.test_sounds` exit 0, and a sound 3 dB too loud makes the first fail.
+**Test checkpoint:** `python3 source/check.py sounds`, `bosun run -- python3 source/verify.py --remake` and `python3 -m unittest tests.test_sounds tests.test_events tests.test_source.Strokes` exit 0, and `battery-low` in the place of `battery-critical` makes the first fail.
 
 ## 7. Sounds for people and time: message, reminder and alarm
 
