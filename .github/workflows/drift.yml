@@ -136,6 +136,7 @@ jobs:
     if: ${{ !failure() && !cancelled() && needs.tests.result == 'success' && needs.land.outputs.landed != 'no' }}
     permissions:
       contents: read
+      actions: read
       pages: write
       id-token: write
     uses: ./.github/workflows/pages.yml

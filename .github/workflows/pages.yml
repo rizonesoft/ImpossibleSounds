@@ -23,7 +23,8 @@ concurrency:
   queue: max
 
 jobs:
-  # One commit for the whole run, and only the newest: a run started again never brings an old site back.
+  # One commit for the whole run. It gives way only to a newer commit whose tests passed as well, which has a run of its own, or that is
+  # online already: so a run started again never brings an old site back, and a main that moves faster than the tests is still published.
   which:
     if: >-
       github.ref == 'refs/heads/main' && (inputs.commit || github.event_name != 'workflow_run' ||
@@ -31,16 +32,31 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
       commit: ${{ steps.which.outputs.commit }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
       - id: which
         env:
+          GH_TOKEN: ${{ github.token }}
           COMMIT: ${{ inputs.commit || github.event.workflow_run.head_sha || github.sha }}
         run: |
-          newest=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)
-          test -n "$newest"
-          if [ "$COMMIT" = "$newest" ]; then echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"; else echo "$COMMIT is no longer the newest: $newest publishes itself"; fi
+          git merge-base --is-ancestor "$COMMIT" HEAD
+          tested=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs?branch=main&event=push&status=success&per_page=50" --jq '.workflow_runs[].head_sha')
+          online=$(curl --fail --silent --max-time 30 https://sounds.impossibleos.co/site.json | python3 -c 'import json, sys; print(json.load(sys.stdin)["commit"])') || online=
+          for other in $tested $online; do
+            if [ "$other" != "$COMMIT" ] && git merge-base --is-ancestor "$COMMIT" "$other" 2>/dev/null; then
+              echo "::notice::nothing is tested in a browser or published here: $COMMIT gives way to $other, which is newer and tested"
+              exit 0
+            fi
+          done
+          echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
 
   build:
     needs: which
