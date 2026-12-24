@@ -403,15 +403,17 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       const press = name => page.getByRole('button', {name}).click(), state = () => page.evaluate(() => made.map(c => c.state).join()), text = () => page.textContent('#alarm');
       const says = want => page.waitForFunction(want => document.getElementById('alarm').textContent === want, want), ON = 'The alarm goes on until you press Stop.', NOT = 'The alarm cannot be played.';
       const sounds = after => page.waitForFunction(after => { const c = made.at(-1); return c.state === 'running' && c.currentTime > after && loud(c) > .01; }, after);
+      // Firefox needs a moment until a context that was closed says so.
+      const over = many => page.waitForFunction(many => made.length === many && made.every(c => c.state === 'closed') && !document.getElementById('alarm').textContent, many, {timeout: 5000}).then(() => true, () => false);
       await press('Set off'); await says(ON); await press('Set off');
       if (await state() !== 'running') say(`a second start makes another alarm: ${await state()}`);
       await sounds(4.2);     // the second turn
       await press('Stop');
-      if (await state() !== 'closed' || await text()) say(`after Stop the alarm is ${await state()} and the page says "${await text()}"`);
+      if (!await over(1)) say(`after Stop the alarm is ${await state()} and the page says "${await text()}"`);
       let go; answer = async r => { await new Promise(done => { go = done; }); await r.fulfill(wav); };
       const asked = page.waitForRequest('**/example/alarm.wav');
       await press('Set off'); await asked; await press('Stop'); go(); await page.waitForTimeout(500);
-      if (await state() !== 'closed,closed' || await text()) say(`stopped while loading, the alarm is ${await state()} and the page says "${await text()}"`);
+      if (!await over(2)) say(`stopped while loading, the alarm is ${await state()} and the page says "${await text()}"`);
       let begun = 2, requests = 0;     // each start below is a new alarm that asks for the file, and after each failure the next start plays
       page.on('request', r => { if (r.url().endsWith('/example/alarm.wav')) requests++; });
       const good = r => r.fulfill(wav), flag = (name, on) => page.evaluate(([name, on]) => { window[name] = on; }, [name, on]);
@@ -420,13 +422,13 @@ export default async function ({browser, engine, address, say: tell, folder}) {
         answer = how; if (name) await flag(name, true);
         await press('Set off'); await says(NOT).catch(() => say(`an alarm that ${what} says nothing`));
         if (asks) begun++;
-        const now = (await state()).split(',');
-        if (now.length !== begun || now.some(s => s !== 'closed') || requests !== before + asks) say(`after an alarm that ${what} there are ${now} and ${requests - before} requests`);
+        const shut = await page.waitForFunction(many => made.length === many && made.every(c => c.state === 'closed'), begun, {timeout: 5000}).then(() => true, () => false);
+        if (!shut || requests !== before + asks) say(`after an alarm that ${what} there are ${await state()} and ${requests - before} requests`);
         answer = good; if (name) await flag(name, false);
         await press('Set off'); begun++;
         await says(ON).then(() => sounds(.1)).catch(() => say(`after an alarm that ${what} no other can be set off`));
         await press('Stop');
-        if (await text() || !/^(closed,?)+$/.test(await state())) say(`after an alarm that ${what} the next one does not stop`);
+        if (!await over(begun)) say(`after an alarm that ${what} the next one does not stop`);
       }
       const apart = await page.evaluate(async () => {
         window.AudioContext = class extends OfflineAudioContext { constructor() { super(1, 8 * 22050, 22050); window.whole = this; } resume() { return Promise.resolve(); } close() {} };
