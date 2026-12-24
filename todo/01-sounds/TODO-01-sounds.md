@@ -182,7 +182,9 @@ Windows, Mac and Linux play sounds for more than six events. This section writes
 
 ## 5. Sounds for devices: connected, removed and failed
 
-> **Started:** 2026-12-24T07:41:17Z
+> **Started:** 2026-12-24T07:43Z
+
+**Corrected 2026-12-24:** re-planned with `todo-graph.py replan`; the build first began at 2026-12-24T07:41:17Z; its review chain is kept as `docs/reviews/01-sounds/D01-T01-s5-chain1.md`.
 
 A drive or a phone that is plugged in, taken out or not recognised. The six first sounds stay as they are, to the byte.
 
@@ -197,6 +199,8 @@ A drive or a phone that is plugged in, taken out or not recognised. The six firs
 **Phase:** 2
 **Needs:** none
 **Surface:** no
+**Corrected 2026-12-24:** the threat model below is wider than the one of the first plan review, whose gap 4 asked for a full disk and for a file that Windows holds; the chain of that review is kept beside this one.
+
 **Threat model:** Linux and Windows; Python 3.13 with numpy. The generators read only files of this repository. One run at a time writes. A run can end at any point: killed, on a full disk, or refused by Windows because a program holds a file; each file is then the old one or the new one, `source/verify.py` names what does not agree, and the same commands again put it right. People who may push here are trusted, but slip.
 
 **Build order:**
