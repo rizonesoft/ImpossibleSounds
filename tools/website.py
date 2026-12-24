@@ -32,16 +32,16 @@ def words(root, listed):
     except ValueError as error:
         raise Refused(f"{WORDS}: {error}") from None
 
-    def shape(value, place, **kinds):
+    def shape(value, place, may=(), **kinds):
         for name, kind in kinds.items():
             if not isinstance(value, dict) or name not in value:
                 raise Refused(f"{WORDS}: {place} has no {name}")
             if not isinstance(value[name], kind) or not value[name] or kind is str and not value[name].strip():
                 raise Refused(f"{WORDS}: {name} of {place} is empty or of the wrong kind")
-        if more := set(value) - set(kinds) - {"round"}:
+        if more := set(value) - set(kinds) - set(may):
             raise Refused(f"{WORDS}: {place} has {sorted(more)[0]}, which nothing reads")
 
-    shape(told, "the file", sets=list, groups=list)
+    shape(told, "the file", sets=list, groups=list, all=list)
     ids, events, groups = [s["id"] for s in listed["sets"]], {}, []
     for a_set in told["sets"]:
         shape(a_set, "a set", id=str, idea=str)
@@ -57,19 +57,26 @@ def words(root, listed):
                 raise Refused(f"{WORDS}: {event} stands in two groups")
             if event not in listed["events"]:
                 raise Refused(f"{WORDS}: {event} is not a sound of manifest.json")
-            shape(own, event, name=str, use=str, says=dict)
+            shape(own, event, may=("round",), name=str, use=str, says=dict)
             shape(own["says"], f"says of {event}", **dict.fromkeys(ids, str))
             if own.get("round", True) is not True:
                 raise Refused(f"{WORDS}: round of {event} is of the wrong kind")
             events[event] = own
     if missing := [e for e in listed["events"] if e not in events]:
         raise Refused(f"{WORDS}: {missing[0]} has no group and no words")
-    return told["sets"], told["groups"], events
+    if len(told["all"]) != 6 or sorted(map(str, told["all"])) != sorted(told["groups"][0]["events"]):
+        raise Refused(f"{WORDS}: all has not the six sounds of the group {told['groups'][0]['id']}, each once, in the order in which they play in a row")
+    return told["sets"], told["groups"], events, told["all"]
 
 
 def pictures(root, listed):
     """{set: {event: its picture}} of site/pictures.js, each drawn from the master of the manifest."""
-    drawn = json.loads(re.search(r"window\.PICTURES=(\{.*\});?\s*$", (root / PICTURES).read_text(), re.S)[1])
+    found = re.search(r"window\.PICTURES=(\{.*\});?\s*$", (root / PICTURES).read_text(encoding="utf-8"), re.S)
+    try:
+        drawn = json.loads(found[1] if found else "")
+        drawn = {a_set: {event: picture | {} for event, picture in own.items()} for a_set, own in drawn.items()}
+    except (ValueError, AttributeError, TypeError):
+        raise Refused(f"{PICTURES} is not a whole list of pictures; run tools/pictures.py --write") from None
     for a_set in listed["sets"]:
         for event, files in a_set["sounds"].items():
             if drawn.get(a_set["id"], {}).get(event, {}).get("of") != files["master"]["sha256"][:16]:
@@ -81,7 +88,7 @@ class Page:
     """The pieces that the first page and the pages of the sets are put together from."""
 
     def __init__(self, listed, told, drawn):
-        self.sets, self.groups, self.events = told
+        self.sets, self.groups, self.events, self.all = told
         self.default, self.drawn = listed["default"], drawn
         self.title = {s["id"]: s["title"] for s in listed["sets"]}
         self.idea = {s["id"]: s["idea"] for s in self.sets}
@@ -145,7 +152,7 @@ class Page:
         """The list that site/sounds.js reads, and the script."""
         names = {event: {"name": own["name"], "in": g["id"]} | ({"round": True} if "round" in own else {}) for g in self.groups for event, own in g["events"].items()}
         files = {s["id"]: {g["id"]: site.stamp(f"pictures/{s['id']}-{g['id']}.json") for g in self.groups} for s in self.sets if one in (None, s["id"])}
-        told = {"sets": {s["id"]: self.title[s["id"]] for s in self.sets if one in (None, s["id"])}, "events": names, "pictures": files, "one": one}
+        told = {"sets": {s["id"]: self.title[s["id"]] for s in self.sets if one in (None, s["id"])}, "events": names, "all": self.all, "pictures": files, "one": one}
         return f'<script type="application/json" id="words">{embed(told)}</script>\n<script src="{site.stamp("sounds.js")}"></script>\n'
 
 
@@ -204,7 +211,7 @@ def build(site):
     for a_set in page.title:
         name, others = page.title[a_set], [s["id"] for s in page.sets if s["id"] != a_set]
         site.page(f"sets/{a_set}/", f"{name}: {count} system sounds, free to use", f"Hear and download the {count} sounds of {name}, a set of Impossible Sounds: startup, messages, devices, battery, alarm and more. Free to use.",
-                  fill("set.html", id=a_set, head=page.head(a_set, "h1"), name=escape(name), idea=escape(page.idea[a_set]), picture=page.picture(a_set, "startup", alone=True), six=page.all_six(a_set), bar=bar, sounds=page.of_one(a_set), count=str(count), take=taking[a_set],
+                  fill("set.html", id=a_set, head=page.head(a_set, "h1"), name=escape(name), idea=escape(page.idea[a_set]), picture=page.picture(a_set, next(iter(page.groups[0]["events"])), alone=True), six=page.all_six(a_set), bar=bar, sounds=page.of_one(a_set), count=str(count), take=taking[a_set],
                        others="".join(f'<li><a href="/sets/{other}/">{escape(page.title[other])}</a><span>{escape(page.idea[other])}</span></li>' for other in others)) + page.player(site, a_set), head=look)
 
 

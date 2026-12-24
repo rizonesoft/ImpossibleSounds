@@ -61,6 +61,11 @@ class Words(unittest.TestCase):
             ("a set has no idea", lambda t: t["sets"][0].pop("idea")),
             ("the group devices is there twice", lambda t: t["groups"][2].update(id="devices")),
             ("the file has no groups", lambda t: t.pop("groups")),
+            ("says of alarm has round, which nothing reads", lambda t: people(t)["alarm"]["says"].update(round=True)),
+            ("a group has round, which nothing reads", lambda t: next(g for g in t["groups"] if g["id"] == "people").update(round=True)),
+            ("all has not the six sounds", lambda t: t["all"].pop()),
+            ("all has not the six sounds", lambda t: t["all"].__setitem__(0, "alarm")),
+            ("all has not the six sounds", lambda t: t["all"].__setitem__(0, t["all"][1])),
         )
         for what, change in cases:
             with self.subTest(what):
@@ -78,6 +83,15 @@ class Words(unittest.TestCase):
         listed["sets"][0]["sounds"]["alarm"]["master"]["sha256"] = "0" * 64
         with self.assertRaisesRegex(shell.Refused, "the picture of four-notes alarm is not that of its sound"):
             website.pictures(ROOT, listed)
+
+    def test_a_list_of_pictures_that_is_not_whole_is_refused(self):
+        with tempfile.TemporaryDirectory() as place:
+            (Path(place) / "site").mkdir()
+            whole = (ROOT / website.PICTURES).read_text(encoding="utf-8")
+            for text in (whole[:len(whole) // 2], "", "window.PICTURES={};", "window.PICTURES={\"silk\":[]};", "window.PICTURES={\"silk\":{\"alarm\":7}};"):
+                (Path(place) / website.PICTURES).write_text(text, encoding="utf-8")
+                with self.assertRaisesRegex(shell.Refused, "site/pictures.js"):
+                    website.pictures(Path(place), LISTED)
 
 
 class Pages(unittest.TestCase):
@@ -104,10 +118,10 @@ class Pages(unittest.TestCase):
         sly, real = "<b>x</b></script><script>alert(1)</script>", website.words
 
         def told(root, listed):
-            sets, groups, events = real(root, listed)
+            sets, groups, events, all_six = real(root, listed)
             for own in events.values():
                 own.update(name=sly, use=sly, says=dict.fromkeys(own["says"], sly))
-            return [s | {"idea": sly} for s in sets], [g | {"name": sly} for g in groups], events
+            return [s | {"idea": sly} for s in sets], [g | {"name": sly} for g in groups], events, all_six
         site = shell.Site(commit="0" * 40)
         with mock.patch.object(website, "words", told):
             website.build(site)
@@ -116,6 +130,27 @@ class Pages(unittest.TestCase):
             self.assertIn(escape(sly), text)
             self.assertNotIn(sly, text)
             self.assertNotIn("<script>alert(1)", text)
+
+    def test_the_order_of_the_first_group_is_that_of_the_page(self):
+        """Another order and another name of the group, and everything that reads them goes along."""
+        told = json.loads(TOLD)
+        first = told["groups"][0]
+        first["id"], first["events"] = "opening", dict(reversed(first["events"].items()))
+        with tempfile.TemporaryDirectory() as place:
+            (Path(place) / "site").mkdir()
+            (Path(place) / website.WORDS).write_text(json.dumps(told), encoding="utf-8")
+            read, site = website.words(Path(place), LISTED), shell.Site(commit="0" * 40)
+        with mock.patch.object(website, "words", lambda *_: read):
+            website.build(site)
+        for path, sets in (("index.html", list(LISTED["sets"])), ("sets/silk/index.html", [{"id": "silk"}])):
+            text = site.files[path].decode()
+            words = json.loads(re.search(r'id="words">(.*?)</script>', text, re.S)[1])
+            self.assertEqual((words["all"], words["events"][words["all"][0]]["in"]), (told["all"], "opening"))
+            for s in sets:
+                self.assertIn(f"pictures/{s['id']}-opening.json", site.files)
+                self.assertIn("opening", words["pictures"][s["id"]])
+            alone = re.findall(r'data-e="([a-z-]+)"[^>]*><canvas></canvas><span>(?:(?!</button>).)*?<i style="font-style:normal">[A-Z]', text, re.S)
+            self.assertEqual(alone, ["shutdown"] * len(sets), path)
 
     def test_the_pictures_of_the_website_are_those_of_the_source(self):
         drawn = website.pictures(ROOT, LISTED)
