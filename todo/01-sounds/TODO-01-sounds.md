@@ -178,6 +178,10 @@ Windows, Mac and Linux play sounds for more than six events. This section writes
 
 A drive or a phone that is plugged in, taken out or not recognised. The six first sounds stay as they are, to the byte.
 
+**Read 2026-12-24:** the events stand in lists of their own in `EVENTS` and `LEVEL` of `source/impossible_sounds.py`, `EVENTS` of `tests/test_sounds.py`, the table of `docs/use.md` that `source/verify.py` compares with `manifest.json`, and `EV` and `ORDER` of `site/sounds.js`. `source/verify.py --write` renews numbers and adds no event. `source/check.py` and `tools/pictures.py` read the manifest already, and `source/check.py` reads loudness and length from `docs/quality.md`.
+
+**Decided 2026-12-24:** `manifest.json` lists the events and `docs/quality.md` their loudness and length, and the generator reads both; `source/check.py` keeps a reader of its own, since it is there to see with other eyes. Connected is one step up, removed the same step down and softer, and failed begins the step three times and does not arrive; so the three are told apart by their shape and not by their loudness, and none has the three rising notes of `notify` or the two of `error`. A set needs no word of its own for that: im-POS in Four notes, a step of the staircase in The endless rise, a thread through the cloth in Silk. On the approved page (`design/SPEC.md`: more sounds are no change of its look) the sets keep their six and "Play all six in a row"; a new sound gets its row in "One event, three sets", until §9 groups them. The build begins after the tag `v1.0.0` of §3, because that release is the first 18 sounds; the 13 new ones come out together as 1.1.0 (§8).
+
 **Phase:** 2
 **Needs:** none
 **Surface:** no
@@ -185,19 +189,24 @@ A drive or a phone that is plugged in, taken out or not recognised. The six firs
 
 **Build order:**
 
-1. Compose the sounds in `source/four.py`, `source/rise.py` and `source/silk.py`. Done when: each passes `source/check.py`.
-2. Put them into `manifest.json` and on the page. Done when: all can be heard there.
+1. Let every tool read the events of `manifest.json`. Done when: the 36 files of today come out the same, sample for sample.
+2. Compose the sounds in `source/four.py`, `source/rise.py` and `source/silk.py`. Done when: each passes `source/check.py`.
+3. Put them into `manifest.json` and on the page. Done when: all can be heard there.
 
-- [ ] Add `device-in`, `device-out`, `device-failed` to the list of events in `manifest.json`, and let `source/impossible_sounds.py`, `source/check.py`, `source/verify.py --write`, `tests/test_sounds.py` and the player in `site/sounds.js` read the events there in place of a list of their own. Done when: an event without its files in a set is a fault, and a new one needs no other list changed. Cheaper substitute: six places to change by hand.
-- [ ] Give the sounds `device-in`, `device-out`, `device-failed` a loudness, a length and a sentence each in `docs/quality.md`. Done when: `source/check.py` reads the same numbers and refuses a sound outside them. Cheaper substitute: numbers in the code alone.
-- [ ] Make them in Four notes with `source/four.py`, from the same notes and the same room. Done when: they are heard as one family with the startup sound and pass `python3 source/check.py sounds`. Cheaper substitute: one sound at another pitch or speed.
-- [ ] Make them in The endless rise with `source/rise.py`. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
-- [ ] Make them in Silk with `source/silk.py`. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
-- [ ] Write both qualities, `manifest.json` and `site/pictures.js` with `source/verify.py --write` and `tools/pictures.py --write`, take the sounds out of `planned` in `events.json` and renew `docs/events.md` with `tools/events.py --write`. Done when: `tests/test_sounds.py` and `tests/test_events.py` pass with the new events and name a missing one. Cheaper substitute: files that the manifest does not name.
-- [ ] Publish them on the operator's page "Impossible Sounds progress" beside the older sounds, playable. Done when: the page plays each in all three sets. Cheaper substitute: a list of names.
+- [ ] Read the events in `manifest.json` and their loudness and length in `docs/quality.md` from `source/impossible_sounds.py` and `tests/test_sounds.py`, and let `source/verify.py --write` add the files of a new event and take out those of a removed one. Done when: `python3 source/verify.py --remake` passes with the old 36 files; a test in a copy adds an event and finds named, one at a time, a set without its generator, its files, its row in `docs/quality.md` and its name on the page; and a removed event leaves no file unnamed. Cheaper substitute: lists changed by hand in five places.
+- [ ] Make the table of files and names in `docs/use.md` with `tools/events.py --write` from the events of `manifest.json`, with `SOUND_` and the name in capitals. Done when: a test in a copy adds an event and the table follows, and a name in the manifest that is not formed that way is refused. Cheaper substitute: a row by hand.
+- [ ] Give `device-in`, `device-out` and `device-failed` a loudness and a length in `docs/quality.md` and a row in each table of `docs/sets.md`. Done when: `source/check.py` measures against those numbers, a test names a set of `docs/sets.md` that lacks a sound of the manifest, and a sound 3 dB too loud is refused. Cheaper substitute: numbers in the code alone.
+- [ ] Make them in Four notes with `device_in`, `device_out` and `device_failed` of `source/four.py`: im-POS, POS-im, and im three times. Done when: they pass `python3 source/check.py sounds`, and `TUNES` of `source/check.py` finds their notes within a tenth of a semitone in both qualities. Cheaper substitute: one sound at another pitch or speed.
+- [ ] Make them in The endless rise with the same three functions of `source/rise.py`: D-A, A-D, and D three times. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
+- [ ] Make them in Silk with the same three functions of `source/silk.py`: F-C, C-F, and F three times. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
+- [ ] Prove that nobody mistakes one for another: a test compares the notes and their number of all sounds of a set as `source/check.py` measures them. Done when: `device-in`, `device-out`, `device-failed`, `notify` and `error` of a set are five different shapes, and a copy of one in the place of another is named. Cheaper substitute: the word of the maker.
+- [ ] Hold the six first sounds: `tests/test_sounds.py` has one digest over the 36 files of release 1.0.0. Done when: one changed bit in one of them fails it. Cheaper substitute: trust in the manifest, which a rebuild renews.
+- [ ] Write both qualities, `manifest.json` and `site/pictures.js` with `source/verify.py --write` and `tools/pictures.py --write`, take the sounds out of `planned` in `events.json` and renew `docs/events.md` with `tools/events.py --write`. Done when: `tests/test_sounds.py` and `tests/test_events.py` pass with the new events and name a missing one, and every count of sounds and files in `README.md` and the guides is right. Cheaper substitute: files that the manifest does not name.
+- [ ] Give each new sound its name, its use and a sentence for each set in `site/sounds.js`, below the six first ones, which keep their place, their order and "Play all six in a row". Done when: `tools/browser/product.mjs` plays each new sound in all three sets by a press and by "Compare all three", the parts of the six first ones pass unchanged, and `tools/common/browser/check.mjs` passes at 390 and 1280 pixels, light and dark. Cheaper substitute: sounds that only the download has.
+- [ ] Publish them on the operator's page "Impossible Sounds progress" beside the older sounds, playable, new ones first. Done when: the page is read back with the nine new files, and each plays. Cheaper substitute: a list of names.
 - [ ] Commit: `sounds: devices`
 
-**Test checkpoint:** `python3 source/check.py sounds` and `python3 -m unittest tests.test_sounds` exit 0, and a sound 3 dB too loud makes the first fail.
+**Test checkpoint:** `python3 source/check.py sounds`, `bosun run -- python3 source/verify.py --remake` and `python3 -m unittest tests.test_sounds tests.test_events` exit 0, and a sound 3 dB too loud makes the first fail.
 
 ## 6. Sounds for power: low, critical and charging
 
@@ -213,7 +222,7 @@ The battery is low, almost empty, or begins to charge. Low and critical have to 
 1. Compose the sounds in `source/four.py`, `source/rise.py` and `source/silk.py`. Done when: each passes `source/check.py`.
 2. Put them into `manifest.json` and on the page. Done when: all can be heard there.
 
-- [ ] Add `battery-low`, `battery-critical`, `charging` to the list of events in `manifest.json`, and let `source/impossible_sounds.py`, `source/check.py`, `source/verify.py --write`, `tests/test_sounds.py` and the player in `site/sounds.js` read the events there in place of a list of their own. Done when: an event without its files in a set is a fault, and a new one needs no other list changed. Cheaper substitute: six places to change by hand.
+- [ ] Add `battery-low`, `battery-critical`, `charging` to the list of events in `manifest.json`, which every tool reads since §5. Done when: `source/verify.py` names each of them until its files are there. Cheaper substitute: a list of its own.
 - [ ] Give the sounds `battery-low`, `battery-critical`, `charging` a loudness, a length and a sentence each in `docs/quality.md`. Done when: `source/check.py` reads the same numbers and refuses a sound outside them. Cheaper substitute: numbers in the code alone.
 - [ ] Make them in Four notes with `source/four.py`, from the same notes and the same room. Done when: they are heard as one family with the startup sound and pass `python3 source/check.py sounds`. Cheaper substitute: one sound at another pitch or speed.
 - [ ] Make them in The endless rise with `source/rise.py`. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
@@ -238,7 +247,7 @@ A message, a reminder of the calendar, and an alarm or timer that goes on until 
 1. Compose the sounds in `source/four.py`, `source/rise.py` and `source/silk.py`. Done when: each passes `source/check.py`.
 2. Put them into `manifest.json` and on the page. Done when: all can be heard there.
 
-- [ ] Add `message`, `reminder`, `alarm` to the list of events in `manifest.json`, and let `source/impossible_sounds.py`, `source/check.py`, `source/verify.py --write`, `tests/test_sounds.py` and the player in `site/sounds.js` read the events there in place of a list of their own. Done when: an event without its files in a set is a fault, and a new one needs no other list changed. Cheaper substitute: six places to change by hand.
+- [ ] Add `message`, `reminder`, `alarm` to the list of events in `manifest.json`, which every tool reads since §5. Done when: `source/verify.py` names each of them until its files are there. Cheaper substitute: a list of its own.
 - [ ] Give the sounds `message`, `reminder`, `alarm` a loudness, a length and a sentence each in `docs/quality.md`. Done when: `source/check.py` reads the same numbers and refuses a sound outside them. Cheaper substitute: numbers in the code alone.
 - [ ] Make them in Four notes with `source/four.py`, from the same notes and the same room. Done when: they are heard as one family with the startup sound and pass `python3 source/check.py sounds`. Cheaper substitute: one sound at another pitch or speed.
 - [ ] Make them in The endless rise with `source/rise.py`. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
@@ -263,13 +272,14 @@ A question that waits, a program that asks for permission, a picture of the scre
 1. Compose the sounds in `source/four.py`, `source/rise.py` and `source/silk.py`. Done when: each passes `source/check.py`.
 2. Put them into `manifest.json` and on the page. Done when: all can be heard there.
 
-- [ ] Add `question`, `permission`, `screenshot`, `volume` to the list of events in `manifest.json`, and let `source/impossible_sounds.py`, `source/check.py`, `source/verify.py --write`, `tests/test_sounds.py` and the player in `site/sounds.js` read the events there in place of a list of their own. Done when: an event without its files in a set is a fault, and a new one needs no other list changed. Cheaper substitute: six places to change by hand.
+- [ ] Add `question`, `permission`, `screenshot`, `volume` to the list of events in `manifest.json`, which every tool reads since §5. Done when: `source/verify.py` names each of them until its files are there. Cheaper substitute: a list of its own.
 - [ ] Give the sounds `question`, `permission`, `screenshot`, `volume` a loudness, a length and a sentence each in `docs/quality.md`. Done when: `source/check.py` reads the same numbers and refuses a sound outside them. Cheaper substitute: numbers in the code alone.
 - [ ] Make them in Four notes with `source/four.py`, from the same notes and the same room. Done when: they are heard as one family with the startup sound and pass `python3 source/check.py sounds`. Cheaper substitute: one sound at another pitch or speed.
 - [ ] Make them in The endless rise with `source/rise.py`. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
 - [ ] Make them in Silk with `source/silk.py`. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
 - [ ] Write both qualities, `manifest.json` and `site/pictures.js` with `source/verify.py --write` and `tools/pictures.py --write`, take the sounds out of `planned` in `events.json` and renew `docs/events.md` with `tools/events.py --write`. Done when: `tests/test_sounds.py` and `tests/test_events.py` pass with the new events and name a missing one. Cheaper substitute: files that the manifest does not name.
 - [ ] Publish them on the operator's page "Impossible Sounds progress" beside the older sounds, playable. Done when: the page plays each in all three sets. Cheaper substitute: a list of names.
+- [ ] Release 1.1.0 with all 13 new sounds, as `docs/making.md` says: `CHANGELOG.md`, `version` in `family.json`, the tag. Done when: the public release has the sounds of the commit, and the website and `README.md` name it. Cheaper substitute: new sounds that only a clone has.
 - [ ] Commit: `sounds: questions, permission, screenshot and volume`
 
 **Test checkpoint:** `python3 source/check.py sounds` and `python3 -m unittest tests.test_sounds` exit 0, and a sound 3 dB too loud makes the first fail.
