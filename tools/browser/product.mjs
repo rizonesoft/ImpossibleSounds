@@ -243,7 +243,8 @@ export default async function ({browser, engine, address, say: tell, folder}) {
     ...['no-preference', 'reduce'].map(reducedMotion => part(`the line of the alarm, ${reducedMotion}`, {reducedMotion}, false, async page => {
       await open(page, 'people'); await painted(page); await page.click(pic('silk', 'alarm')); await playing(page, pic('silk', 'alarm'));
       const at = await page.evaluate(async at => { const c = document.querySelector(at).firstChild, out = []; for (let i = 0; i < 50; i++) { const d = c.getContext('2d').getImageData(0, 1, c.width, 1).data; let k = 0; while (k < c.width && !(d[4 * k] === 255 && d[4 * k + 1] === 255 && d[4 * k + 2] === 255 && d[4 * k + 3] > 250)) k++; out.push(k / c.width); await new Promise(r => setTimeout(r, 100)); } return out; }, pic('silk', 'alarm'));
-      const back = at.filter((v, i) => i && at[i - 1] < 1 && v < at[i - 1] - .5).length, stands = new Set(at).size === 1;
+      const last = i => at[i - 1] < 1 ? at[i - 1] : at[i - 2] ?? 1,     // one sample may fall on the edge, where no line is
+        back = at.filter((v, i) => i && last(i) < 1 && v < last(i) - .5).length, stands = new Set(at).size === 1;
       if (reducedMotion === 'reduce' ? !stands : !back) say(`the line stands at ${at.filter((_, i) => i % 5 === 0).map(v => v.toFixed(2)).join(' ')}`);
     })),
     part('the keys 1, 2 and 3', {}, true, async page => {
