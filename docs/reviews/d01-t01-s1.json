@@ -14,7 +14,7 @@
   "checks": [
     "bosun run -- python3 -m unittest discover -s tests -> \"Ran 45 tests in 90.903s, OK\", exit 0",
     "node tools/common/browser/check.mjs build/site --every -> \"7 pages, chromium: all right\", exit 0",
-    "Corrected 2026-12-24: Site 51514954335 on ff832e7 ended green without building or testing anything; the proof in three browsers is open, see docs/phase-runs/2026-12-24-phase-1.md"
+    "Corrected 2026-12-24: Site 51514954335 on ff832e7 ended green without building or testing anything; the proof is Site 51526225461 on 510c796 -> 8 pages, chromium, firefox, webkit: all right, published and read back"
   ],
   "completion": {
     "report": "docs/reviews/01-sounds/D01-T01-s1.md",
