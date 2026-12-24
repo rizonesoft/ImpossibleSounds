@@ -116,7 +116,8 @@ class Names(unittest.TestCase):
 
     def test_a_broken_answer_writes_nothing(self):
         half = len(self.page) // 2
-        for registry, page in ((self.registry, "<html>Version 0.2</html>"), ("", self.page), (self.registry, self.page[:half]), (self.registry, self.page[half:]), (self.registry[:2000], self.page),
+        few = "<p>Version 0.2</p>" + "".join(f"<tr><td>{n}</td><td>x</td></tr>" for n in ("network-connectivity-lost", "desktop-login", "window-close", "game-computer-move"))
+        for registry, page in ((self.registry, few), (self.registry, self.page.replace("<tr><td>window-close</td><td>x</td></tr>", "")), (self.registry, "<html>Version 0.2</html>"), ("", self.page), (self.registry, self.page[:half]), (self.registry, self.page[half:]), (self.registry[:2000], self.page),
                                (self.registry, self.page.replace("Version 0.2", "")), (self.registry, self.page.replace("window-close", "&lt;b&gt;"))):
             self.assertEqual(self.go(registry, page), (1, [[], []]))
 
