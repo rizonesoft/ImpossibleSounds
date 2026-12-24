@@ -300,6 +300,8 @@ A message, a reminder of the calendar, and an alarm or timer that goes on until 
 
 ## 8. Sounds for answers: question, permission, screenshot and volume
 
+> **Started:** 2026-12-24T10:33:22Z
+
 A question that waits, a program that asks for permission, a picture of the screen, and the short sound that says how loud it now is. The older sounds stay as they are, to the byte.
 
 **Decided 2026-12-24:** the question climbs to the note just below home and stays there, open; permission is two low knocks and a higher note that stands, so nobody takes one for the other; the screenshot is two short clicks and no tune, at most 0.4 s; the volume is one short note in the middle of the loudness of the other sounds, because a very soft or very loud one would say something wrong about the rest. A question also stands for a warning (`docs/events.md`).
