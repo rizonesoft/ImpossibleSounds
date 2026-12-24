@@ -40,12 +40,12 @@ Sections: 6 | Checklist items: 60
 
 ### Phase 3: Windows, Linux and Mac
 
-Sections: 3 | Checklist items: 17
+Sections: 3 | Checklist items: 20
 
 | Status | Reference   | Deliverable                    | Needs        | Items |
 | ------ | ----------- | ------------------------------ | ------------ | ----- |
-| [ ]    | D01 T01 §10 | Sound scheme for Windows 11    | windows-host | 6     |
 | [ ]    | D01 T01 §11 | Sound theme for Linux desktops | none         | 8     |
+| [ ]    | D01 T01 §10 | Sound scheme for Windows 11    | windows-host | 9     |
 | [ ]    | D01 T01 §12 | Alert sounds for the Mac       | none         | 3     |
 
 ### Phase 99: Manual, operator only
@@ -56,6 +56,6 @@ Sections: 1 | Checklist items: 2
 | ------ | ----------- | ---------------------------------- | -------- | ----- |
 | [ ]    | D01 T01 §14 | Picture for shared links on GitHub | operator | 2     |
 
-Progress: 7/15 verified sections, 4 ready to run now.
+Progress: 7/15 verified sections, 3 ready to run now.
 
-Checklist: 63/113 items completed (includes Commit items).
+Checklist: 63/116 items completed (includes Commit items).
