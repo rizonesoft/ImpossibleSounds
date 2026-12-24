@@ -33,7 +33,7 @@ title: "TODO-01 -- Impossible Sounds"
 
 | Order | Section | Deliverable | Depends On | Status |
 | ----- | ------- | ----------- | ---------- | ------ |
-| 1 | §1 | Outside review of the first version | -- | [ ] |
+| 1 | §1 | Outside review of the first version | -- | [x] |
 | 2 | §2 | Every sound remade from its generator and compared | §1 | [ ] |
 | 3 | §3 | Releases with a version and checksums | §1 | [ ] |
 | 4 | §4 | Map of all events a desktop has | §1 | [ ] |
@@ -77,9 +77,12 @@ The first version (2026-12-23) was built in one go: the website, the guides, the
 - [x] Repair every finding of `docs/reviews/01-sounds/first-version.md` that is true at its source; send those in `tools/common/` with `helio ask impossible/icons`. Done when: each true finding names its commit and its check (Python, browser or workflow) that failed before, or its message and §15. Cheaper substitute: a list of faults for later.
 - [x] Prove `.github/workflows/drift.yml` on GitHub: run 51441930481 for repair, tests, landing and publication, and a new run at the repaired commit when a repair changed `drift.yml`, `pages.yml` or `tests.yml`. Done when: `docs/reviews/01-sounds/first-version.md` names the run, its commit, the end of each job, the drift, the repair commit 8e29530 and the commit it published. Cheaper substitute: a run on this computer.
 - [x] Prove that a red test holds the site back in `.github/workflows/pages.yml`: push one test that fails on purpose to `main`, wait at most 15 minutes for Tests and Site, and push the revert at once when both ended, one was cancelled or the time is over. Done when: `docs/reviews/01-sounds/first-version.md` names the red run of Tests, the run of Site without a build or a deployment, that `gh api repos/rizonesoft/ImpossibleSounds/deployments` knows no deployment of the red commit, and the green runs of the revert up to the job `proven`. Cheaper substitute: reading the condition of the job.
-- [ ] Commit: `review: faults of the first version repaired`
+- [x] Commit: `review: faults of the first version repaired`
 
 **Test checkpoint:** `bosun run -- python3 -m unittest discover -s tests` and `node tools/common/browser/check.mjs build/site --every` exit 0 on the final candidate, its Site run is green in three browsers, and the check of each repaired finding fails when its production change is reverted.
+
+> **Verified:** 2026-12-24 | §1 | f5ec3b2867864d13211e26ce1900954c10387f3e
+> **Review:** `docs/reviews/d01-t01-s1.json`
 
 ## 2. Every sound remade from its generator and compared
 
