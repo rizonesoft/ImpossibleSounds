@@ -355,6 +355,21 @@ class Install(unittest.TestCase):
         self.run_it("--remove")
         self.assertEqual(self.chosen()[0], "'Yaru'")
 
+    def test_without_dconf_nothing_is_guessed(self):
+        """The store of GNOME says whether anybody ever chose; when it may have been so, the script asks for dconf."""
+        (self.tools / "dconf").unlink()
+        store = self.home / ".config/dconf/user"
+        store.parent.mkdir(parents=True)
+        for heard, chosen, asks in ((b"GVariant\0clock-show-date\0", None, False), (b"GVariant\0theme-name\0", "'Yaru'", True), (b"GVariant\0theme-name\0", "'Ocean one'", False)):
+            with self.subTest(chosen):
+                store.write_bytes(heard)
+                (self.home / ".gnome").write_text(chosen + "\n") if chosen else (self.home / ".gnome").unlink(missing_ok=True)
+                before = self.tree()
+                self.assertEqual("dconf is needed" in self.run_it("silk", code=int(asks)), asks)
+                if not asks:
+                    self.run_it("--remove")
+                self.assertEqual(self.tree(), before)
+
     def test_a_path_that_is_not_absolute_does_not_count(self):
         for word in ("silk", "--remove"):
             self.run_it(word, before=f'cd "{self.given}"; export XDG_DATA_HOME=. XDG_CONFIG_HOME=.')
@@ -392,8 +407,11 @@ class Install(unittest.TestCase):
                             (self.tools / name).symlink_to(path)
                         (self.root / "moves").unlink(missing_ok=True)
                     self.assertEqual(self.tree(), before)
-        self.run_it("silk")
-        self.whole()
+                    shutil.copytree(self.home, self.root / "kept", symlinks=True)
+                    self.run_it("silk")     # the same command, now that the fault is gone
+                    self.whole()
+                    shutil.rmtree(self.home)
+                    (self.root / "kept").rename(self.home)
 
     def test_a_run_that_was_killed_is_put_right_by_the_next(self):
         for n in (1, 2, 3, 4, 5, 6, 7):

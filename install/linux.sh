@@ -36,6 +36,9 @@ get_gnome() {     # the default may also have been chosen by hand, which dconf k
     now=$(gs get $gnome theme-name)
     if [ "$now" != "$(GSETTINGS_BACKEND=memory gs get $gnome theme-name)" ] || [ -n "$(dconf read /org/gnome/desktop/sound/theme-name 2>/dev/null 9<&-)" ]; then echo "set $now"; else echo default; fi
 }
+unsure() {     # is it the default because nobody chose, or was that chosen by hand? Without dconf only its store can tell, when it never heard of the name
+    has_gnome && ! command -v dconf >/dev/null && [ "$(get_gnome)" = default ] && grep -qs theme-name "${config%/*}/dconf/user"
+}
 get_kde() {
     now=$([ ! -f "$config" ] || awk '/^\[/ { on = ($0 == "[Sounds]") } on && sub(/^Theme=/, "set ") { print; exit }' "$config")
     echo "${now:-default}"
@@ -87,6 +90,7 @@ absent() {     # says which folders of this path are not there, the innermost fi
 install() {
     themes | grep -qxF -e "impossible-$1" && [ -d "$here/sounds/impossible-$1" ] || fail "there is no set $1. Choose one: $(themes | sed 's/^impossible-//' | tr '\n' ' ')"
     whole "$here" || fail 'a file of the download is missing or damaged, or one is there that does not belong to it. Unpack the archive again, into a new folder. Nothing was changed.'
+    ! unsure || fail 'dconf is needed (package dconf-cli, or dconf), to write down which sounds GNOME has now. Nothing was changed.'
     made=$(absent "$place")
     mkdir -p -- "$place" || { tidy "$made"; fail "$place cannot be made. Nothing was changed."; }
     lock
