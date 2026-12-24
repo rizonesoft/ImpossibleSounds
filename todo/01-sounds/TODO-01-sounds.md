@@ -412,6 +412,8 @@ Anyone can use the sounds in Windows today: one script puts a set into the list 
 
 ## 11. Sound theme for Linux desktops
 
+> **Started:** 2026-12-24T17:33:08Z
+
 Linux desktops share one form for sound themes. A set becomes a theme there, with the names of the freedesktop sound naming specification.
 
 **Decided 2026-12-24:** libcanberra, which plays the sounds of GNOME and KDE, refuses a WAV of 24 bits ("Operation not supported", tried in Ubuntu 26.04 and Fedora 43). The theme therefore has files of its own, 48 kHz, 16-bit and stereo, made from the masters by arithmetic. Its `null` driver opens no file and says yes to every sound, so the proof uses the ALSA driver, which writes what it plays into a file. All three sets come in one archive, and each is a theme of its own that a person chooses by name. `install.sh` in the archive puts them in, chooses one in the settings of GNOME (`org.gnome.desktop.sound theme-name`) and KDE (`kdeglobals`, `Sounds`, `Theme`), remembers what was chosen before, and takes everything out again. It never switches event sounds or the click on: it says where that is.
