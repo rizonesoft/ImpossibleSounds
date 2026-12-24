@@ -52,6 +52,8 @@ title: "TODO-01 -- Impossible Sounds"
 
 The first version (2026-12-23) was built in one go: the website, the guides, the drift check, the workflows and the copy of the site kit in `tools/common/`. This section has it read by the pinned reviewer and repairs what it finds, before anything is built on it. Codex read all four new repositories once on 2026-12-23 (40 findings); the true ones about the code were repaired the same day and those about the plan are in the sections below, so this section reads the state after that.
 
+**Corrected 2026-12-24:** `tools/common/` is a copy that `tools/drift.py` keeps equal to the one of Impossible Icons, so a fault there is asked of `impossible/icons` and never repaired here, where the next drift check would undo it. The proof of `drift.yml` needs no planted drift: run 51441930481 met a real one. The threat model promises whole files after a kill, and `tools/readme.py`, `tools/pictures.py` and `source/verify.py` write in place, so that has an item of its own. The repairs had a build step and no item.
+
 **Phase:** 0
 **Needs:** none
 **Surface:** no
@@ -59,16 +61,19 @@ The first version (2026-12-23) was built in one go: the website, the guides, the
 
 **Build order:**
 
-1. Review `tools/`, `site/`, `tests/` and `.github/workflows/` with `scripts/review-dispatch.py`. Done when: the findings stand in `docs/reviews/`.
+1. Review `tools/`, `site/`, `source/`, `tests/` and `.github/workflows/` with `scripts/review-dispatch.py`. Done when: the findings stand in `docs/reviews/01-sounds/first-version.md`.
 2. Repair each true finding at its source. Done when: every blocking finding has a test that failed first.
 
-- [ ] Give the reviewer the whole of `tools/website.py`, `tools/readme.py` and `tools/drift.py` with this repository's promises from `README.md`. Done when: each finding is recorded as true or false with its evidence. Cheaper substitute: a review of the last diff alone.
-- [ ] Do the same for `site/` in a browser at 390 and 1280 pixels, light and dark, with `node tools/common/browser/check.mjs build/site --every --pictures build/pictures`. Done when: the pictures of all pages are looked at and each visible fault is a finding. Cheaper substitute: the check alone, without looking.
-- [ ] Break each promise of `family.json` on purpose in a scratch clone: a changed copy, a deleted one, an old README and an old page. Done when: `tools/drift.py` names each and repairs what it may. Cheaper substitute: reading the code.
-- [ ] Prove the workflows of `.github/workflows/` on GitHub: a red test holds the site back, and a planted drift is repaired by `drift.yml`. Done when: the runs are named in the record with their links. Cheaper substitute: a run on this computer.
+- [ ] Give the reviewer the whole of `tools/`, `source/`, `tests/`, `site/sounds.js` and `.github/workflows/` with the promises of `README.md` and `docs/quality.md`, by `scripts/review-dispatch.py --kind round --record docs/reviews/01-sounds/first-version.md`. Done when: each finding is recorded there as true or false with its evidence. Cheaper substitute: a review of the last diff alone.
+- [ ] Look at every page of `build/site` in a browser at 390 and 1280 pixels, light and dark, with `node tools/common/browser/check.mjs build/site --every --pictures build/pictures`. Done when: the pictures of all pages are looked at and each visible fault is a finding in `docs/reviews/01-sounds/first-version.md`. Cheaper substitute: the check alone, without looking.
+- [ ] Break each promise of `family.json` on purpose in a scratch clone, one after the other: a changed copy, a deleted copy, an old `README.md`, a sound that `manifest.json` does not know, an old picture and an old page of the website. Done when: `tools/drift.py` names each, `--repair` repairs those with a source or a `make`, and the output of each stands in `docs/reviews/01-sounds/first-version.md`. Cheaper substitute: reading the code.
+- [ ] Write whole files only in `source/verify.py --write`, `tools/pictures.py --write` and what `tools/readme.py --write` calls: beside the place first, then replaced. Done when: a test stops each write halfway and finds the old file whole (`tools/common/readme.py` and `tools/common/drift.py` through a request to `impossible/icons`). Cheaper substitute: a write that is only short.
+- [ ] Repair every finding of `docs/reviews/01-sounds/first-version.md` that is true at its source, and ask `impossible/icons` for those in `tools/common/` with `helio ask`. Done when: each true finding names its commit and its test that failed before, or its message. Cheaper substitute: a list of faults for later.
+- [ ] Prove `.github/workflows/drift.yml` on GitHub by run 51441930481. Done when: the record names the run, the real drift it met (the family list), and its jobs from `look` to `proven`. Cheaper substitute: a run on this computer.
+- [ ] Prove that a red test holds the site back in `.github/workflows/pages.yml`: push one test that fails on purpose to `main`, and its revert as soon as the run of Site has ended. Done when: the record names the red run of Tests, the run of Site that published nothing, the green run after the revert, and the live website served the older commit in between. Cheaper substitute: reading the condition of the job.
 - [ ] Commit: `review: faults of the first version repaired`
 
-**Test checkpoint:** `python3 -m unittest discover -s tests` exits 0, and the new tests fail when their production change is reverted.
+**Test checkpoint:** `bosun run -- python3 -m unittest discover -s tests` exits 0, and each new test fails when its production change is reverted.
 
 ## 2. Every sound remade from its generator and compared
 
