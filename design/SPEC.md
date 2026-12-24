@@ -8,16 +8,17 @@ The operator chose this page after hearing the three sets on it (2026-12-23) and
 | --- | --- |
 | Family header | The name, the links of this website, light and dark, the same on all family websites |
 | Three sets side by side | The endless rise, Silk, and Four notes with the word Default; each with its picture, its idea in a sentence, "Play all six in a row" and its sounds with their length |
-| Picture of a sound | Drawn from the sound itself by `tools/pictures.py`, low notes at the bottom; a press plays, and a line follows |
+| Picture of a sound | Drawn from the sound itself by `tools/pictures.py`, low notes at the bottom; a press plays, a line follows, and the triangle is a square until it ends |
 | Stop, quality, loudness | One row that stays in reach; full quality or the format of the system |
 | One event, three sets | For each of the first six events what it is for, the three sounds with a sentence each, and "Compare all three" |
-| Groups | Devices, power, people and time, answers: each a closed line with the names of its sounds; open, it has the same rows |
+| Groups | Below "13 more sounds in every set": devices, power, people and time, answers: each a closed line with the names of its sounds; open, it has the same rows |
 | Downloads | Each set and all of them, with size, and the way to the page of each set |
 | Family footer | Every other website of the family |
 
 - The page opens with the six first sounds, as the operator approved it, down to "Startup, side by side". Everything newer stands below that line, closed.
 - Nothing plays before a press. Escape stops. A second press ends a sound that plays or is still on its way. "Compare all three", "Play all six in a row" and the staircase are one press each: a second one, Escape, Stop or closing the group ends the whole row, also in the pause between two sounds.
 - The alarm goes on until it is stopped, and the page says so. In "Compare all three" it plays once in each set.
+- Every picture of a newer sound shows its set and its length at every width, the length on a dark ground. The keys are explained only where there is a keyboard or a mouse.
 - After the first press the row of controls offers "Take this WAV": the sound that was asked for last, in the quality that is chosen.
 - On a sound, the keys 1, 2 and 3 play it in the first, second and third set. Nowhere else, so that nobody sets them off by accident.
 - `/#<set>/<event>` shows a sound, opens its group and waits for a press. Any other address closes what an address had opened and leaves what the person opened.
@@ -30,7 +31,7 @@ The operator chose this page after hearing the three sets on it (2026-12-23) and
 
 ## The page of one set
 
-`/sets/<set>/` is for somebody who has chosen: the name and the idea, the startup sound large, "Play all six in a row", the same row of controls, all sounds in their groups, the two downloads, and the other two sets.
+`/sets/<set>/` is for somebody who has chosen: the name and the idea, the startup sound large, "Play all six in a row" and the way to the downloads beside it and never on the wallpaper, the same row of controls, all sounds in their groups, the two downloads, and the other two sets.
 
 | Width | A group on the first page | A group on the page of a set |
 | --- | --- | --- |

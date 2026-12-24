@@ -33,7 +33,7 @@ button:focus-visible,input:focus-visible,label:has(:focus-visible){outline:3px s
 .sound .big{min-height:46px;border-radius:10px;background:var(--go);color:var(--goink);font-weight:600;padding:8px 16px;width:100%}
 .more{display:grid;margin:0;padding:0;list-style:none}.more li+li{border-top:1px solid var(--line)}
 .sound .row{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 4px;border-radius:8px;text-align:left;font-size:15px;font-weight:600}
-.row svg{width:30px;height:30px;padding:9px;border-radius:50%;background:var(--c);fill:var(--bg);flex:none}.row .off,.row[aria-pressed=true] .on{display:none}.row[aria-pressed=true] .off{display:block}
+.row svg{width:30px;height:30px;padding:9px;border-radius:50%;background:var(--c);fill:var(--bg);flex:none}:is(.row,.pic) .off,:is(.row,.pic)[aria-pressed=true] .on{display:none}:is(.row,.pic)[aria-pressed=true] .off{display:block}
 .row span{flex:1}.row small{color:var(--soft);font-size:14px;font-weight:400;white-space:nowrap}.row[aria-pressed=true]{color:var(--c)}@media(hover:hover){.row:hover{color:var(--c)}}
 .sound .line{min-height:44px;border-radius:10px;border:1.5px solid var(--line);padding:8px 14px;font-weight:600;color:var(--ink);background:var(--bg)}
 .bar{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;border-block:1px solid var(--line);padding-block:14px;background:var(--bg);pointer-events:auto}
@@ -61,17 +61,21 @@ button:focus-visible,input:focus-visible,label:has(:focus-visible){outline:3px s
 @media(max-width:800px){.take{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-transparency:reduce){.pic span{text-shadow:none}}
 /* The groups under the six: one line each until it is opened. */
-#groups{margin-top:clamp(20px,3vw,36px);border-top:1px solid var(--line)}.group{border-bottom:1px solid var(--line)}
+#groups{margin-top:clamp(20px,3vw,36px)}.group{border-bottom:1px solid var(--line)}
 .group summary{display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center;min-height:64px;padding:12px 40px 12px 0;cursor:pointer;list-style:none;position:relative}.group summary::-webkit-details-marker{display:none}
 .group summary:focus-visible{outline:3px solid var(--go);outline-offset:3px;border-radius:8px}.group summary h3{min-width:150px}
 .group summary::after{content:"";position:absolute;right:10px;top:50%;width:9px;height:9px;border:solid var(--go);border-width:0 2.5px 2.5px 0;transform:translateY(-70%) rotate(45deg)}.group[open] summary::after{transform:translateY(-25%) rotate(225deg)}
 @media(hover:hover){.group summary:hover h3{color:var(--go)}}.sound .keys{font-size:15px;padding-block:2px 6px}.group .ev:last-child{border:0}
 .sound a.line{display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}.sound a.line[hidden]{display:none}
 .pic.bare::before{content:"The picture didn’t load";position:absolute;right:10px;top:8px;color:#fff;font-size:14px}
+#groups h2{margin-bottom:14px}#groups .group:first-of-type{border-top:1px solid var(--line)}
+/* The newer sounds say the set and the length at every width, on a ground that holds on any picture. */
+.group .cell b{display:block}:is(.group,.ones) .pic span i{display:inline;padding:1px 8px;border-radius:99px;background:#06102ed9;text-shadow:none}.group .cell{align-items:start}.front .pic span i{display:inline}.front~.reach .vol span{display:inline}
+@media(hover:none){.sound .keys{display:none}}
 /* The page of one set. */
-.front{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(14px,2.4vw,32px);align-items:center;margin-top:calc(-1*clamp(110px,13vw,185px));padding-top:0}.front .set{display:block}.front>div:last-child{padding-top:clamp(110px,13vw,185px)}.front p{margin-top:14px}
+.front{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(14px,2.4vw,32px);align-items:center;margin-top:calc(-1*clamp(110px,13vw,185px));padding-top:0}.front .set{display:block;grid-row:auto}.front>div:last-child{align-self:end}.front p{margin-top:14px}
 .sound h1 i{display:inline-block;margin-left:12px;padding:4px 10px;border-radius:99px;background:rgb(255,205,140);color:#06102e;font-style:normal;font-size:14px;letter-spacing:0;vertical-align:.5em}
 .ones+.ones{margin-top:clamp(28px,4vw,48px)}.sound .ones h2{font-size:22px;margin-bottom:16px}.cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px clamp(14px,2vw,28px)}
 .sound .one h3{margin-top:10px}.sound .cell.one p{margin-top:2px}.sound .cell.one .says{color:var(--ink);margin-top:6px}.cell.one a{display:inline-flex;align-items:center;min-height:32px;font-size:15px}
 .take.one{grid-template-columns:minmax(0,1fr)}.others ul{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px clamp(14px,2vw,28px)}.others li a{display:inline-flex;align-items:center;min-height:32px;font-weight:600}.others li span{display:block;color:var(--soft)}
-@media(max-width:620px){.front,.cells,.others ul{grid-template-columns:minmax(0,1fr)}.front>div:last-child{padding-top:0}.sound .one h3{margin-top:0}.cell.one{align-items:start}.group summary{padding-block:10px}.group summary .soft{flex-basis:100%}.pic.bare::before{font-size:12px;right:8px;left:8px;top:4px}}
+@media(max-width:620px){.front,.cells,.others ul{grid-template-columns:minmax(0,1fr)}.sound .one h3{margin-top:0}.cell.one{align-items:start}.group summary{padding-block:10px}.group summary .soft{flex-basis:100%}.pic.bare::before{font-size:12px;right:8px;left:8px;top:4px}}

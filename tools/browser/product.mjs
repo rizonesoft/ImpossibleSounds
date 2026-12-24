@@ -360,6 +360,27 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       if (links.join() !== `/download/${s}-full.zip,/download/${s}-os.zip`) say(`it offers ${links}`);
       for (const other of SETS.filter(o => o !== s)) if (!await page.locator(`.others a[href="/sets/${other}/"]`).count()) say(`it does not lead to ${other}`);
     })),
+    ...[390, 1280].flatMap(width => ['/', ...SETS.map(s => `/sets/${s}/`)].map(at => part(`what a picture says on ${at}, ${width}`, {at, viewport: {width, height: 844}}, 'endless', async (page, asked, say) => {
+      const own = at === '/' ? null : at.split('/')[2], one = pic(own || 'silk', 'reminder');
+      if (!own) await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
+      for (const what of await page.evaluate(own => {
+        const seen = x => !!x && x.getClientRects().length > 0 && x.getBoundingClientRect().width > 8, bad = [];
+        for (const c of document.querySelectorAll(own ? '.ones .cell' : '#groups .cell')) {
+          if (!seen(c.querySelector('.pic i')) || !/^\d+\.\d s$/.test(c.querySelector('.pic i').textContent)) bad.push(`${c.id} does not show its length`);
+          if (!seen(c.querySelector(own ? 'h3' : 'b'))) bad.push(`${c.id} does not show ${own ? 'its name' : 'its set'}`);
+        }
+        if (own && !seen(document.querySelector('.vol span'))) bad.push('the loudness has no word');
+        const head = document.querySelector('.sound-head').getBoundingClientRect(), beside = document.querySelector('.front>div:last-child')?.getBoundingClientRect();
+        if (own && beside.top < head.bottom) bad.push('the words beside the picture stand on the wallpaper');
+        return bad;
+      }, own)) say(what);
+      const icons = () => page.$eval(one, b => ['on', 'off'].filter(c => b.querySelector('.' + c).getClientRects().length).join());
+      if (await icons() !== 'on') say('a sound that waits does not show the triangle');
+      await page.click(one); await playing(page, one);
+      if (await icons() !== 'off') say('a sound that plays does not show that a press stops it');
+      await page.click('#stop'); if (await icons() !== 'on') say('a sound that was stopped does not show the triangle again');
+      if (own) { await page.click('a[href="#take"]'); if (!await page.evaluate(() => { const r = document.getElementById('take').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; })) say('"Download the set" does not lead to the downloads'); }
+    }))),
     part('touch in every group', {viewport: {width: 390, height: 844}, hasTouch: true}, true, async page => {
       for (const [g, es] of GROUPS) {
         await page.tap(`#${g} > summary`); await page.tap(pic('four-notes', es[0]));

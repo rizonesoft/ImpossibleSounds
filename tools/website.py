@@ -15,7 +15,8 @@ from common.shell import Refused, archive, compact, digest, embed, inside, main,
 QUALITY = {"master": ("masters", "full", "High quality", "48 kHz, 24-bit, stereo"), "os": ("os-format", "os", "OS format", "22,050 Hz, 16-bit, mono")}
 
 WORDS, PICTURES = "site/words.json", "site/pictures.js"
-PLAY = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1l10 6-10 6z"/></svg>'
+PLAY = '<svg class="on" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1l10 6-10 6z"/></svg>'
+STOP = '<svg class="off" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2h10v10H2z"/></svg>'
 
 
 def once(pairs):
@@ -102,10 +103,10 @@ class Page:
     def picture(self, a_set, event, alone=False):
         """The picture that plays the sound. One that stands alone, without the name of the sound beside it, says it."""
         name = f'{escape(self.events[event]["name"])}, ' if alone else ""
-        return f'{self.key(a_set, event, "pic")}<canvas></canvas><span>{PLAY}<i style="font-style:normal">{name}{self.long(a_set, event)}</i></span></button>'
+        return f'{self.key(a_set, event, "pic")}<canvas></canvas><span>{PLAY}{STOP}<i style="font-style:normal">{name}{self.long(a_set, event)}</i></span></button>'
 
     def row(self, a_set, event):
-        return (f'{self.key(a_set, event, "row")}<svg class="on" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1l10 6-10 6z"/></svg><svg class="off" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2h10v10H2z"/></svg>'
+        return (f'{self.key(a_set, event, "row")}{PLAY}{STOP}'
                 f'<span>{escape(self.events[event]["name"])}</span><small>{self.long(a_set, event)}</small></button>')
 
     def head(self, a_set, tag):
@@ -136,7 +137,8 @@ class Page:
     def more_groups(self):
         """The other groups, closed: a line with the names of its sounds, and behind it the rows that the six have."""
         keys = '<p class="soft keys">On a sound, the keys 1, 2 and 3 play it in the first, second and third set.</p>'
-        return "".join(f'<details class="group" id="{g["id"]}"><summary><h3>{escape(g["name"])}</h3><span class="soft">{escape(", ".join(own["name"] for own in g["events"].values()))}</span></summary>{keys}{"".join(map(self.over_three, g["events"]))}</details>'
+        count = sum(len(g["events"]) for g in self.groups[1:])
+        return f'<h2>{count} more sounds in every set</h2>' + "".join(f'<details class="group" id="{g["id"]}"><summary><h3>{escape(g["name"])}</h3><span class="soft">{escape(", ".join(own["name"] for own in g["events"].values()))}</span></summary>{keys}{"".join(map(self.over_three, g["events"]))}</details>'
                        for g in self.groups[1:])
 
     def of_one(self, a_set):
@@ -144,7 +146,7 @@ class Page:
         out = []
         for g in self.groups:
             cells = "".join(f'<div class="cell one" id="{event}" data-s="{a_set}">{self.picture(a_set, event)}<div><h3>{escape(own["name"])}</h3><p>{escape(own["use"])}</p><p class="says">{escape(own["says"][a_set])}</p>'
-                            f'<a href="/#{a_set}/{event}" aria-label="Compare {escape(own["name"])} in all three sets">Compare all three</a></div></div>' for event, own in g["events"].items())
+                            f'<a href="/#{a_set}/{event}" aria-label="Beside the other two: {escape(own["name"])}">Beside the other two</a></div></div>' for event, own in g["events"].items())
             out.append(f'<section class="ones" aria-labelledby="g-{g["id"]}"><h2 id="g-{g["id"]}">{escape(g["name"])}</h2><div class="cells">{cells}</div></section>')
         return "".join(out)
 
@@ -197,7 +199,7 @@ def build(site):
     site.add("fonts/OFL-indium.txt", (own / "fonts/OFL.txt").read_bytes())
     site.add("manifest.json", (root / "manifest.json").read_bytes())
     site.add("LICENSE.txt", licence)
-    look, bar, count = f'<link rel="stylesheet" href="{site.stamp("sounds.css")}">\n', (own / "bar.html").read_text(), len(page.events)
+    look, count = f'<link rel="stylesheet" href="{site.stamp("sounds.css")}">\n', len(page.events)
 
     def fill(source, **parts):
         """A page of site/ with its places filled, and none left over."""
@@ -206,12 +208,13 @@ def build(site):
             raise Refused(f"site/{source}: its places are not {', '.join(sorted(parts))}")
         return re.sub(r"\{\{(\w+)\}\}", lambda m: parts[m[1]], text)
 
+    hear = "Tap any picture to hear it."
     site.page("", "Impossible Sounds: the system sounds of Impossible OS", "Hear and compare three complete sets of system sounds: startup, shutdown, notification, error, Recycle Bin and click. Free to download and to use.",
-              fill("index.html", default=escape(title), sets="".join(page.card(s["id"]) for s in page.sets), bar=bar, events=page.six_over_three(), groups=page.more_groups(), take=take) + page.player(site), head=look, here="/")
+              fill("index.html", default=escape(title), sets="".join(page.card(s["id"]) for s in page.sets), bar=fill("bar.html", say=f"{hear} The picture is the sound itself, low notes at the bottom."), events=page.six_over_three(), groups=page.more_groups(), take=take) + page.player(site), head=look, here="/")
     for a_set in page.title:
         name, others = page.title[a_set], [s["id"] for s in page.sets if s["id"] != a_set]
         site.page(f"sets/{a_set}/", f"{name}: {count} system sounds, free to use", f"Hear and download the {count} sounds of {name}, a set of Impossible Sounds: startup, messages, devices, battery, alarm and more. Free to use.",
-                  fill("set.html", id=a_set, head=page.head(a_set, "h1"), name=escape(name), idea=escape(page.idea[a_set]), picture=page.picture(a_set, next(iter(page.groups[0]["events"])), alone=True), six=page.all_six(a_set), bar=bar, sounds=page.of_one(a_set), count=str(count), take=taking[a_set],
+                  fill("set.html", id=a_set, head=page.head(a_set, "h1"), name=escape(name), idea=escape(page.idea[a_set]), picture=page.picture(a_set, next(iter(page.groups[0]["events"])), alone=True), six=page.all_six(a_set), bar=fill("bar.html", say=f"{hear} Then you can take it as a WAV, or all {count} below."), sounds=page.of_one(a_set), count=str(count), take=taking[a_set],
                        others="".join(f'<li><a href="/sets/{other}/">{escape(page.title[other])}</a><span>{escape(page.idea[other])}</span></li>' for other in others)) + page.player(site, a_set), head=look)
 
 
