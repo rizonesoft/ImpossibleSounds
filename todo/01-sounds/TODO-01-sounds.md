@@ -261,7 +261,9 @@ The battery is low, almost empty, or begins to charge. Low and critical have to 
 
 ## 7. Sounds for people and time: message, reminder and alarm
 
-> **Started:** 2026-12-24T08:41:28Z
+> **Started:** 2026-12-24T09:47Z
+
+**Corrected 2026-12-24:** re-planned with `todo-graph.py replan`; the build first began at 2026-12-24T08:41:28Z; its review chain is kept as `docs/reviews/01-sounds/D01-T01-s7-chain1.md`.
 
 A message, a reminder of the calendar, and an alarm or timer that goes on until it is stopped, so its end has to meet its beginning without a gap. The older sounds stay as they are, to the byte.
 
