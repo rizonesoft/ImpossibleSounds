@@ -76,12 +76,12 @@ class Which(Hub):
         self.tools = self.root / "tools"
         self.tools.mkdir()
 
-    def which(self, commit, tested, online=None):
+    def which(self, commit, tested, online=None, status=22):
         """The step with gh and curl that answer so; the commits are named by their place on main."""
         name = lambda k: self.commits[k]
         for tool, says in (("gh", "\\n".join(map(name, tested))), ("curl", None if online is None else json.dumps({"commit": name(online)}))):
             path = self.tools / tool
-            path.write_text("#!/bin/sh\n" + ("exit 22\n" if says is None else f"printf '{says}\\n'\n"))
+            path.write_text("#!/bin/sh\n" + (f"exit {status}\n" if says is None else f"printf '{says}\\n'\n"))
             path.chmod(0o755)
         out = self.root / "output"
         out.write_text("")
@@ -103,8 +103,13 @@ class Which(Hub):
     def test_the_same_commit_may_be_published_again(self):
         self.assertTrue(self.which(3, tested=[3, 2], online=3))
 
-    def test_a_website_that_does_not_answer_holds_nothing_back(self):
+    def test_a_website_without_the_file_holds_nothing_back(self):
         self.assertTrue(self.which(2, tested=[2, 1]))
+
+    def test_a_website_that_does_not_answer_is_a_fault(self):
+        for status in (6, 28):     # no address, no answer in time: a newer one may be online
+            with self.assertRaises(AssertionError):
+                self.which(2, tested=[2, 1], status=status)
 
     def test_a_commit_that_is_not_on_main_is_a_fault(self):
         self.git("here", "checkout", "-q", "HEAD^")

@@ -49,7 +49,10 @@ jobs:
         run: |
           git merge-base --is-ancestor "$COMMIT" HEAD
           tested=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs?branch=main&event=push&status=success&per_page=50" --jq '.workflow_runs[].head_sha')
-          online=$(curl --fail --silent --max-time 30 https://sounds.impossibleos.co/site.json | python3 -c 'import json, sys; print(json.load(sys.stdin)["commit"])') || online=
+          status=0     # 22: the website answers and has no such file, so nothing is online; no answer at all is a fault
+          answer=$(curl --fail --silent --show-error --max-time 30 --retry 5 --retry-all-errors https://sounds.impossibleos.co/site.json) || status=$?
+          if [ "$status" != 0 ] && [ "$status" != 22 ]; then exit "$status"; fi
+          online=$(printf '%s' "$answer" | python3 -c 'import json, sys; print(json.load(sys.stdin)["commit"])') || online=
           for other in $tested $online; do
             if [ "$other" != "$COMMIT" ] && git merge-base --is-ancestor "$COMMIT" "$other" 2>/dev/null; then
               echo "::notice::nothing is tested in a browser or published here: $COMMIT gives way to $other, which is newer and tested"
