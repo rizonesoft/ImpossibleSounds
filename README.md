@@ -60,7 +60,7 @@ Each set has the same sounds: startup, shutdown, notification, error, Recycle Bi
 2. Read [`manifest.json`](manifest.json) when a program has to find them: it names the default set, every file, its length, its format and its SHA-256.
 3. Name Impossible Sounds as the source where you list your credits.
 
-[How to use the sounds](docs/use.md) has the steps for Windows, for a website, for a C program and for Impossible OS.
+[How to use the sounds](docs/use.md) has the steps for Windows, for a website, for a C program and for Impossible OS. [Impossible Sounds on Linux](docs/linux.md) puts them into GNOME and KDE.
 
 ## What makes them different?
 

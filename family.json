@@ -35,6 +35,11 @@
       "about": "Take one sound or a whole set for a program, a website, Windows or Impossible OS."
     },
     {
+      "file": "docs/linux.md",
+      "title": "Impossible Sounds on Linux",
+      "about": "One script puts them into GNOME and KDE, and takes them out again."
+    },
+    {
       "file": "docs/events.md",
       "title": "Which sound for which event",
       "about": "Every event of a desktop with its sound, or the reason why it stays silent."

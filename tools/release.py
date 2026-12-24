@@ -23,6 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "source"))
 import whole     # noqa: E402
+import linux_theme     # noqa: E402
 from common import drift
 from common.shell import ROOT, Refused, archive, commit_of, digest, facts, inside, slug
 
@@ -89,8 +90,10 @@ def contents(root):
     looked = subprocess.run([sys.executable, root / "source/verify.py"], cwd=root, capture_output=True, text=True)
     if looked.returncode:
         raise Refused((looked.stdout + looked.stderr).strip()[-400:])
+    called, content = linux_theme.packed(root)
+    linux_theme.look(called, content)
     every = (root / "manifest.json").read_bytes()
-    listed, files = json.loads(every), {}
+    listed, files = json.loads(every), {called: content}
     for name, sets in names(version, listed).items():
         inner = every if sets is listed["sets"] else (json.dumps(listed | {"default": sets[0]["id"], "sets": sets}, indent=2, ensure_ascii=False) + "\n").encode()
         paths = [f["path"] for s in sets for sound in s["sounds"].values() for f in sound.values()]

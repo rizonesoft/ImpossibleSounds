@@ -2,6 +2,8 @@
 
 Take a ZIP from [the website](https://sounds.impossibleos.co/#take), or the files in [`sounds/`](../sounds/). They are ordinary WAV files.
 
+For the whole desktop on Linux, GNOME or KDE, there is [an archive with a script](linux.md).
+
 ## How do I check a download?
 
 [A release](https://github.com/rizonesoft/ImpossibleSounds/releases) has a version that never changes, and a file `SHA256SUMS` with the checksum of each ZIP. Put that file beside what you downloaded.

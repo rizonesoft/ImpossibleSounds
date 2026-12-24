@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 import urllib.error
@@ -15,6 +16,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import linux_theme
 import release
 from common import drift
 from common.shell import Refused, digest
@@ -82,8 +84,9 @@ class Archives(Folder):
             self.assertEqual(one, two)
         sets = [s["id"] for s in LISTED["sets"]]
         zips = {f"impossible-sounds-{version}.zip": sets} | {f"impossible-sounds-{s}-{version}.zip": [s] for s in sets}
-        self.assertEqual(one.keys(), zips.keys() | {"SHA256SUMS", "notes.md"})
-        self.assertEqual(one["SHA256SUMS"].decode().splitlines(), [f"{digest(one[n])}  {n}" for n in sorted(zips)])
+        linux = f"impossible-sounds-linux-{version}.tar.gz"     # what is in it: test_linux.py
+        self.assertEqual(one.keys(), zips.keys() | {linux, "SHA256SUMS", "notes.md"})
+        self.assertEqual(one["SHA256SUMS"].decode().splitlines(), [f"{digest(one[n])}  {n}" for n in sorted({linux, *zips})])
         for name, inside in zips.items():
             with zipfile.ZipFile(io.BytesIO(one[name])) as opened:
                 held = {n: opened.read(n) for n in opened.namelist()}
@@ -99,6 +102,32 @@ class Archives(Folder):
             self.assertEqual(len(files), 2 * len(LISTED["events"]) * len(inside))
             if len(inside) > 1:
                 self.assertEqual(own, LISTED)
+
+    def test_a_linux_archive_that_is_not_right_is_not_released(self):
+        called, content = linux_theme.packed()
+        linux_theme.look(called, content)
+
+        def changed(path, **change):
+            out = io.BytesIO()
+            with tarfile.open(fileobj=io.BytesIO(content)) as old, tarfile.open(fileobj=out, mode="w:gz", compresslevel=1) as new:
+                for entry in old:
+                    data = old.extractfile(entry).read() if entry.isfile() else b""
+                    if entry.name.endswith("impossible-silk/stereo/" + path):
+                        if not change:
+                            continue
+                        data = change.pop("data", data)
+                        for key, value in change.items():
+                            setattr(entry, key, value)
+                    entry.size = len(data)
+                    new.addfile(entry, io.BytesIO(data))
+            return out.getvalue()
+        link, file = "complete-scan.wav", "device-added.wav"
+        for what, wrong in (("leads to /etc/passwd", changed(link, linkname="/etc/passwd")), ("leads to ../../impossible-four-notes", changed(link, linkname="../../impossible-four-notes/stereo/dialog-information.wav")),
+                            ("does not say what is there", changed(file, data=b"x" * 60)), ("does not say what is there", changed(file)), ("does not belong there", changed(file, name="../x.wav"))):
+            self.assertRaisesRegex(Refused, what, linux_theme.look, called, wrong)
+        with mock.patch.object(linux_theme, "packed", lambda root: (called, changed(file))):
+            self.assertRaisesRegex(Refused, "does not say what is there", release.build, ROOT, self.root / "out")
+        self.assertFalse((self.root / "out").exists())
 
     def test_a_folder_is_whole_or_not_there(self):
         out, usual = self.root / "out", Path.write_bytes
