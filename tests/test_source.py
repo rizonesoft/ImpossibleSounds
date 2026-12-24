@@ -1,6 +1,8 @@
 """The programs of source/ and tools/pictures.py: they write whole files or none, and name what is wrong with a sound."""
 import io
 import json
+import os
+import re
 import shutil
 import struct
 import subprocess
@@ -15,6 +17,7 @@ sys.path.insert(0, str(ROOT / "source"))
 import numpy as np
 from PIL import Image
 
+import verify
 import whole
 from check import header, sound, table
 from dsp import master as finish, true_peak
@@ -90,7 +93,7 @@ class WholeFiles(Copy):
             old = (self.root / file).read_bytes()
             for fault in (FULL, "import os\ndef no(*_): raise OSError(28, 'No space left on device')\nos.replace = no"):
                 done = self.run_here(*words, before=fault)
-                self.assertIn("No space left on device", done.stderr, words)
+                self.assertIn("No space left on device", done.stdout + done.stderr, words)
                 self.assertEqual((self.root / file).read_bytes(), old, words)
                 self.assertEqual([p.name for p in self.root.rglob("*.part")], [], words)
             self.assertEqual(self.run_here(*words).returncode, 0, words)
@@ -209,6 +212,113 @@ class Named(Copy):
         self.assertIn("extra.wav is not in the manifest", faults[0])
         self.assertIn("click.wav is missing", faults[0])
         self.assertTrue(extra.exists())
+
+
+class Remade(Copy):
+    """source/verify.py --remake: the published sounds are what the generators make."""
+    def setUp(self):
+        super().setUp()
+        self.made = self.root / "made"
+        for path in self.click:
+            (self.made / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / "sounds" / path, self.made / path)
+
+    click = {"four-notes/masters/click.wav", "four-notes/os-format/click.wav"}
+
+    def look(self):
+        return verify.remade(self.click, self.made)
+
+    def remake(self):
+        done = self.run_here("source/verify.py", "--remake", "four-notes/click")
+        self.assertEqual(done.stderr, "")
+        return done.returncode, done.stdout.splitlines()[1:]
+
+    def test_one_other_bit_is_named_wherever_it_is(self):
+        self.assertEqual(self.look(), [])
+        for path, width, sides, rate in (("four-notes/masters/click.wav", 3, 2, 48000), ("four-notes/os-format/click.wav", 2, 1, 22050)):
+            good = (self.made / path).read_bytes()
+            many = struct.unpack("<I", good[40:44])[0] // width
+            for at in (0, sides - 1, many // 2, many // 2 + 1, many - sides, many - 1):
+                data = bytearray(good)
+                data[44 + at * width] ^= 1
+                (self.made / path).write_bytes(data)
+                self.assertEqual(self.look(), [f"made again, {path} has 1 other samples of {many}, the first at {at // sides / rate:.3f} s"])
+            (self.made / path).write_bytes(good)
+
+    def test_what_follows_the_sound_is_not_compared(self):
+        for path in self.click:
+            good = (self.made / path).read_bytes()
+            end = 44 + struct.unpack("<I", good[40:44])[0]
+            for tag in (b"", b"note" + struct.pack("<I", 2) + b"ab"):
+                data = good[:end] + tag
+                (self.made / path).write_bytes(data[:4] + struct.pack("<I", len(data) - 8) + data[8:])
+                self.assertEqual(self.look(), [])
+
+    def test_a_sound_of_another_kind_is_named(self):
+        path = "four-notes/masters/click.wav"
+        sound, _ = read(str(self.made / path))
+        rate = (self.made / path).read_bytes()
+        cases = ((lambda p: write_master(str(p), sound[:, :-1]), "has another length"), (lambda p: p.write_bytes(rate[:24] + struct.pack("<II", 44100, 44100 * 6) + rate[32:]), "has another format"),
+                 (lambda p: p.write_bytes(b"RIFF"), "is not a plain WAV file"), (lambda p: p.unlink(), "is missing"))
+        for change, what in cases:
+            change(self.made / path)
+            self.assertEqual(self.look(), [f"made again, {path} {what}"])
+        shutil.copy(ROOT / "sounds" / path, self.made / path)
+        shutil.copy(self.made / path, self.made / "four-notes/masters/extra.wav")
+        self.assertEqual(self.look(), ["made again, four-notes/masters/extra.wav is not in the manifest"])
+
+    def test_another_constant_in_a_generator_is_named(self):
+        self.assertEqual(self.remake(), (0, ["2 sound files made again, and every sample is the published one"]))
+        path = self.root / "source/four.py"
+        old = path.read_text()
+        self.assertEqual(old.count("m.add(felt(IM + 24, rng, .42,"), 1)
+        path.write_text(old.replace("m.add(felt(IM + 24, rng, .42,", "m.add(felt(IM + 24, rng, .43,"))
+        status, named = self.remake()
+        self.assertEqual((status, [re.sub(r"has \d+ other samples .*", "has other samples", line) for line in named]), (1, [f"made again, {p} has other samples" for p in sorted(self.click)]))
+
+    def test_a_failure_of_the_computer_is_named_and_changes_nothing(self):
+        before = {p: p.read_bytes() for p in [self.root / "manifest.json", *(self.root / "sounds").rglob("*.wav")]}
+        for file, change, what in (("source/whole.py", ("    path = os.path.realpath(path)\n", "    raise OSError(28, 'No space left on device')\n"), "the generator ended early: OSError: [Errno 28] No space left on device"),
+                                   ("source/four.py", ("def click():\n", "def click():\n    sys.exit()\n"), "the generator ended early: ")):
+            good = (self.root / file).read_text()
+            self.assertIn(change[0], good)
+            (self.root / file).write_text(good.replace(*change))
+            status, named = self.remake()
+            self.assertEqual(status, 1)
+            self.assertTrue(named[0].startswith(what), named)
+            (self.root / file).write_text(good)
+        for place in ("sounds/silk/masters", CLICK):
+            (self.root / place).chmod(0)
+            done = self.run_here("source/verify.py", "--remake", "four-notes/click")
+            (self.root / place).chmod(0o755)
+            self.assertEqual((done.returncode, done.stderr), (1, ""))
+            self.assertRegex(done.stdout, "Permission denied")
+        self.assertEqual({p: p.read_bytes() for p in before}, before)
+        self.assertEqual(self.remake()[0], 0)
+
+    def test_only_whole_words_are_taken_and_before_anything_is_written(self):
+        manifest = self.root / "manifest.json"
+        manifest.write_text(manifest.read_text().replace('"bytes": ', '"bytes": 1'))     # out of date, so --write would change it
+        old = manifest.read_bytes()
+        for words in (("--write", "--wrote"), ("--writ",), ("--write", "all"), ("--write", "--remake"), ("--remake", "--write"), ("--remak",)):
+            done = self.run_here("source/verify.py", *words)
+            self.assertEqual((done.returncode, manifest.read_bytes()), (2, old), words)
+        self.assertEqual(self.run_here("source/verify.py", "--write").returncode, 0)
+        self.assertNotEqual(manifest.read_bytes(), old)
+        done = self.run_here("source/verify.py", "--remake", "four-notes/clack")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("no such sound: four-notes/clack", done.stderr)
+
+    def test_github_makes_them_with_the_same_versions_at_the_asked_commit(self):
+        pins = (ROOT / "requirements.txt").read_text()
+        for name in ("numpy", "pillow"):
+            self.assertRegex(pins, rf"(?m)^{name}==\d+\.\d+\.\d+$")
+        text = (ROOT / ".github/workflows/tests.yml").read_text()
+        steps = re.split(r"(?m)^      - ", text)
+        looks = [step for step in steps if "actions/checkout@" in step]
+        self.assertEqual(len(looks), 2)
+        for step in looks:
+            self.assertIn("ref: ${{ inputs.commit }}", step)
 
 
 class Measured(Copy):

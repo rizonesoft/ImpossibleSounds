@@ -29,7 +29,7 @@ db = lambda ratio: 20 * np.log10(ratio + 1e-9)
 
 def table():
     """{event: (LUFS, longest in seconds)} as docs/quality.md says it."""
-    rows = re.findall(r"^\| `([a-z-]+)` \| (-?[\d.]+) LUFS \| ([\d.]+) s \|$", (HERE / "docs/quality.md").read_text(), re.M)
+    rows = re.findall(r"^\| `([a-z-]+)` \| (-?[\d.]+) LUFS \| ([\d.]+) s \|$", (HERE / "docs/quality.md").read_text(encoding="utf-8"), re.M)
     return {event: (float(loud), float(longest)) for event, loud, longest in rows}
 
 
