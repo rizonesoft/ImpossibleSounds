@@ -387,9 +387,11 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       const links = await page.evaluate(() => [...document.querySelectorAll('#take a[download]')].map(a => [a.getAttribute('href'), a.textContent + (a.closest('p')?.textContent ?? '')]));
       const offered = [...listed.sets.flatMap(s => ['full', 'os'].map(q => `/download/${s.id}-${q}.zip`)), '/download/impossible-sounds.zip'];
       if (links.map(([href]) => href).join() !== offered.join()) say(`the page offers ${links.map(([href]) => href).join('; ')}`);
+      const said = await page.evaluate(() => document.querySelector('#take .soft').textContent);
+      if (!said.startsWith(`${events === 6 ? 'Six' : events} WAV files in each ZIP.`)) say(`the page says "${said}", and a ZIP holds ${events} sounds`);
       for (const [href, text] of links) {
         const bytes = read(href.slice(1)), inside = unzip(bytes), [, s, q] = href.match(/\/([a-z-]+)-(full|os)\.zip$/) ?? [];
-        const want = s ? Object.fromEntries(ROW.map(e => [`${e}.wav`, read(place(s, e, q === 'os' ? 'os' : 'master'))]))
+        const want = s ? Object.fromEntries(Object.keys(listed.events).map(e => [`${e}.wav`, read(place(s, e, q === 'os' ? 'os' : 'master'))]))
           : Object.fromEntries([...listed.sets.flatMap(a => Object.values(a.sounds).flatMap(f => Object.values(f).map(({path}) => [path, read(path)]))), ['manifest.json', read('manifest.json')]]);
         want['LICENSE.txt'] = read('LICENSE.txt');
         if (Object.keys(inside).sort().join() !== Object.keys(want).sort().join() || Object.keys(want).some(n => !want[n].equals(inside[n]))) say(`${href} does not hold its sounds`);

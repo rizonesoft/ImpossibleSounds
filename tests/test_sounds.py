@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 import shutil
@@ -34,6 +35,15 @@ class Sounds(unittest.TestCase):
             self.assertEqual(set(a_set["sounds"]), set(self.listed["events"]), a_set["id"])
         self.assertIn(self.listed["default"], [s["id"] for s in self.listed["sets"]])
 
+    def older(self, root):
+        """The published sounds in a folder that are not the bytes of the release that brought them. `sha256sum -c tests/older.sha256` says the same."""
+        lines = [line.split("  ") for line in (ROOT / "tests/older.sha256").read_text().splitlines()]
+        return len(lines), [path for digest, path in lines if hashlib.sha256((root / path).read_bytes()).hexdigest() != digest]
+
+    def test_a_published_sound_stays_as_it_is(self):
+        """The manifest is renewed with every rebuild, so it cannot say this."""
+        self.assertEqual(self.older(ROOT), (36, []))
+
     def test_a_changed_sound_and_its_old_picture_are_found(self):
         with tempfile.TemporaryDirectory() as place:
             root = Path(place) / "copy"
@@ -46,6 +56,7 @@ class Sounds(unittest.TestCase):
             self.assertEqual(done.returncode, 1)
             self.assertIn("sounds/silk/masters/click.wav differs from the manifest", done.stdout)
             self.assertEqual(run(root, "source/verify.py", "--write").returncode, 0)
+            self.assertEqual(self.older(root), (36, ["sounds/silk/masters/click.wav"]))     # also when the manifest has it as its own
             old = run(root, "tools/pictures.py")
             self.assertEqual((old.returncode, old.stderr.strip()), (1, "pictures that are not those of the sounds: silk click"))
 

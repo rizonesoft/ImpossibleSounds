@@ -36,7 +36,7 @@ def build(site):
         cards.append(f'<div data-s="{a_set["id"]}"><h3>{escape(a_set["title"])}</h3>{"".join(links)}</div>')
     site.add("download/impossible-sounds.zip", archive(whole))
     title = next(s["title"] for s in listed["sets"] if s["id"] == listed["default"])
-    take = ('<section class="band" id="take" style="padding-top:0"><h2>Take the sounds</h2><p class="soft">Six WAV files in each ZIP. Use them anywhere, also in a product you sell, and name Impossible Sounds as the source.</p>'
+    take = ('<section class="band" id="take" style="padding-top:0"><h2>Take the sounds</h2><p class="soft">' + ("Six" if len(listed["events"]) == 6 else str(len(listed["events"]))) + ' WAV files in each ZIP. Use them anywhere, also in a product you sell, and name Impossible Sounds as the source.</p>'
             f'<div class="take">{"".join(cards)}</div><p><a href="/download/impossible-sounds.zip" download>All {len(whole) - 2} files in one ZIP</a> ({len(site.files["download/impossible-sounds.zip"]) / 1e6:.0f} MB) '
             'and <a href="/docs/use/">how to use them</a>.</p>'
             + (f'<p id="release">To name a version that never changes, take <a href="{escape(now["address"])}">version {escape(now["version"])}</a> of <time>{escape(now["date"])}</time>, with checksums.</p>' if now else "") + '</section>')
