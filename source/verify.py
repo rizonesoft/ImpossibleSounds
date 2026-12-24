@@ -32,16 +32,25 @@ def ends_true(b, at):
     return at == len(b)
 
 
-def facts(path):
-    """What the header says and the digest, or None when it is not a plain WAV file."""
-    b = path.read_bytes()
+def form(b):
+    """(samples in a second, bits, channels, bytes of sound) as the header says, or None when it is not a plain WAV file."""
     if len(b) < 44:
         return None
     riff, whole_size, wave, fmt, rest, kind, channels, rate, per_second, frame, bits, data, size = struct.unpack("<4sI4s4sIHHIIHH4sI", b[:44])
     if (riff, whole_size, wave, fmt, rest, kind, data) != (b"RIFF", len(b) - 8, b"WAVE", b"fmt ", 16, 1, b"data") or not rate or not channels \
             or (frame, per_second) != (channels * bits // 8, rate * frame) or not frame or size % frame or not ends_true(b, 44 + size + (size & 1)):
         return None
-    return {"seconds": round(size / per_second, 3), "sample_rate": rate, "bits": bits, "channels": channels,
+    return rate, bits, channels, size
+
+
+def facts(path):
+    """What manifest.json says of a sound, or None when it is not a plain WAV file."""
+    b = path.read_bytes()
+    now = form(b)
+    if now is None:
+        return None
+    rate, bits, channels, size = now
+    return {"seconds": round(size / (rate * channels * bits // 8), 3), "sample_rate": rate, "bits": bits, "channels": channels,
             "bytes": len(b), "sha256": hashlib.sha256(b).hexdigest()}
 
 
@@ -90,18 +99,19 @@ def compare(listed, write):
 
 def differs(path, folder):
     """What is wrong with a sound that was made again, or None when each sample is the published one."""
-    old, new = facts(ROOT / "sounds" / path), facts(folder / path)
+    a, b = (ROOT / "sounds" / path).read_bytes(), (folder / path).read_bytes()
+    old, new = form(a), form(b)
     if new is None:
         return "is not a plain WAV file"
-    if any(old[k] != new[k] for k in ("sample_rate", "bits", "channels")):
+    if old[:3] != new[:3]:
         return "has another format"
-    a, b = (whole_file[44:44 + int.from_bytes(whole_file[40:44], "little")] for whole_file in ((ROOT / "sounds" / path).read_bytes(), (folder / path).read_bytes()))
-    if len(a) != len(b):
+    if old != new:
         return "has another length"
-    if a != b:
-        width = old["bits"] // 8
-        others = [i for i in range(0, len(a), width) if a[i:i + width] != b[i:i + width]]
-        return f"has {len(others)} other samples of {len(a) // width}, the first at {others[0] // width // old['channels'] / old['sample_rate']:.3f} s"
+    rate, bits, channels, size = old
+    if a[44:44 + size] != b[44:44 + size]:
+        width = bits // 8
+        others = [i for i in range(0, size, width) if a[44 + i:44 + i + width] != b[44 + i:44 + i + width]]
+        return f"has {len(others)} other samples of {size // width}, the first at {others[0] // width // channels / rate:.3f} s"
 
 
 def remade(wanted, folder):
@@ -129,7 +139,7 @@ def words():
     parser = argparse.ArgumentParser(description="The sounds and manifest.json against each other.", allow_abbrev=False)
     one = parser.add_mutually_exclusive_group()
     one.add_argument("--write", action="store_true", help="refresh sizes and hashes in manifest.json after a rebuild")
-    one.add_argument("--remake", nargs="*", metavar="SET/EVENT", help="make every sound again, or those, and compare each sample")
+    one.add_argument("--remake", nargs="*", action="append", metavar="SET/EVENT", help="make every sound again, or those, and compare each sample")
     return parser
 
 
@@ -140,13 +150,14 @@ def main():
     write = asked.write
     try:
         listed = json.loads(place.read_bytes())
+        unknown = {sound for more in asked.remake or () for sound in more} - {f"{s['id']}/{e}" for s in listed["sets"] for e in s["sounds"]}
+        if unknown:
+            parser.error(f"no such sound: {', '.join(sorted(unknown))}")
         bad, named = compare(listed, write)
-        if not bad and asked.remake is not None:
-            unknown = set(asked.remake) - {f"{s['id']}/{e}" for s in listed["sets"] for e in s["sounds"]}
-            if unknown:
-                parser.error(f"no such sound: {', '.join(sorted(unknown))}")
-            print("Making them again takes a minute or two." if not asked.remake else "Making them again.", flush=True)
-            bad, named = remake(listed, asked.remake)
+        if not bad and asked.remake:
+            only = [] if [] in asked.remake else sorted({sound for more in asked.remake for sound in more})     # --remake alone is all of them
+            print("Making them again takes a minute or two." if not only else "Making them again.", flush=True)
+            bad, named = remake(listed, only)
     except OSError as error:
         bad = [f"{error.filename or 'this computer'}: {error.strerror}"]
     except (AttributeError, KeyError, TypeError, ValueError) as error:

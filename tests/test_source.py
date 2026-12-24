@@ -1,7 +1,6 @@
 """The programs of source/ and tools/pictures.py: they write whole files or none, and name what is wrong with a sound."""
 import io
 import json
-import os
 import re
 import shutil
 import struct
@@ -279,7 +278,7 @@ class Remade(Copy):
     def test_a_failure_of_the_computer_is_named_and_changes_nothing(self):
         before = {p: p.read_bytes() for p in [self.root / "manifest.json", *(self.root / "sounds").rglob("*.wav")]}
         for file, change, what in (("source/whole.py", ("    path = os.path.realpath(path)\n", "    raise OSError(28, 'No space left on device')\n"), "the generator ended early: OSError: [Errno 28] No space left on device"),
-                                   ("source/four.py", ("def click():\n", "def click():\n    sys.exit()\n"), "the generator ended early: ")):
+                                   ("source/four.py", ("def click():\n", "def click():\n    import os; os._exit(9)\n"), "the generator ended early: concurrent.futures.process.BrokenProcessPool")):
             good = (self.root / file).read_text()
             self.assertIn(change[0], good)
             (self.root / file).write_text(good.replace(*change))
@@ -287,12 +286,12 @@ class Remade(Copy):
             self.assertEqual(status, 1)
             self.assertTrue(named[0].startswith(what), named)
             (self.root / file).write_text(good)
-        for place in ("sounds/silk/masters", CLICK):
-            (self.root / place).chmod(0)
-            done = self.run_here("source/verify.py", "--remake", "four-notes/click")
-            (self.root / place).chmod(0o755)
-            self.assertEqual((done.returncode, done.stderr), (1, ""))
-            self.assertRegex(done.stdout, "Permission denied")
+        # refused by the program's own calls, because not every system and user takes a right away from itself
+        for call, place in (("os.scandir", "silk/masters"), ("pathlib.Path.read_bytes", CLICK)):
+            refuse = f"import os, pathlib\nusual = {call}\ndef no(path, *more):\n    if pathlib.Path(path).as_posix().endswith('{place}'): raise PermissionError(13, 'Permission denied', '{place}')\n    return usual(path, *more)\n{call} = no"
+            for words in (("--remake", "four-notes/click"), ("--write",), ()):
+                done = self.run_here("source/verify.py", *words, before=refuse)
+                self.assertEqual((done.returncode, done.stdout, done.stderr), (1, f"{place}: Permission denied\n", ""))
         self.assertEqual({p: p.read_bytes() for p in before}, before)
         self.assertEqual(self.remake()[0], 0)
 
@@ -300,14 +299,17 @@ class Remade(Copy):
         manifest = self.root / "manifest.json"
         manifest.write_text(manifest.read_text().replace('"bytes": ', '"bytes": 1'))     # out of date, so --write would change it
         old = manifest.read_bytes()
+        for words in (("--remake", "four-notes/clack"), ("--remake", "four-notes/clack", "--remake", "silk/click"), ("--remake", "silk/click", "--remake", "clack")):
+            done = self.run_here("source/verify.py", *words)
+            self.assertEqual((done.returncode, manifest.read_bytes()), (2, old), words)
+            self.assertIn("no such sound: ", done.stderr)
         for words in (("--write", "--wrote"), ("--writ",), ("--write", "all"), ("--write", "--remake"), ("--remake", "--write"), ("--remak",)):
             done = self.run_here("source/verify.py", *words)
             self.assertEqual((done.returncode, manifest.read_bytes()), (2, old), words)
         self.assertEqual(self.run_here("source/verify.py", "--write").returncode, 0)
         self.assertNotEqual(manifest.read_bytes(), old)
-        done = self.run_here("source/verify.py", "--remake", "four-notes/clack")
-        self.assertEqual(done.returncode, 2)
-        self.assertIn("no such sound: four-notes/clack", done.stderr)
+        done = self.run_here("source/verify.py", "--remake", "four-notes/click", "--remake", "silk/click", "four-notes/click")
+        self.assertEqual((done.returncode, done.stdout.splitlines()[1:]), (0, ["4 sound files made again, and every sample is the published one"]))
 
     def test_github_makes_them_with_the_same_versions_at_the_asked_commit(self):
         pins = (ROOT / "requirements.txt").read_text()
