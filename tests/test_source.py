@@ -435,14 +435,35 @@ class Strokes(Copy):
         ways = {"device-in": 1, "device-out": -1, "battery-low": -1, "battery-critical": -1, "charging": 1}
         for name, event, *_, notes in TUNES:
             way = ways.get(event)
-            for (_, a), (_, b) in zip(notes, notes[1:]) if way else ():
-                if name != "endless-rise":
-                    step = b - a if event != "battery-critical" or (b - a) * way > 0 else way     # its second half begins at the top again
-                else:
+            for i, ((_, a), (_, b)) in enumerate(zip(notes, notes[1:])) if way else ():
+                if event == "battery-critical" and i == 2:     # its second half begins at the top again
+                    continue
+                step = b - a
+                if name == "endless-rise":
                     step = (b - a + 6) % 12 - 6
                     self.assertNotEqual(abs(step), 6)
-                    step = way if event == "battery-critical" and (a, b) == (notes[2][1], notes[3][1]) else step
                 self.assertGreater(step * way, 0, (name, event, a, b))
+
+    def test_each_newer_sound_is_held_by_its_numbers_and_its_strokes(self):
+        newer, wanted = list(json.loads((ROOT / "manifest.json").read_bytes())["events"])[6:], table()
+        path = self.root / "docs/quality.md"
+        path.write_text("".join(line for line in path.read_text().splitlines(True) if not any(line.startswith(f"| `{e}` |") for e in newer)))
+        said = self.run_here("source/check.py", "sounds").stdout
+        self.assertEqual([e for e in newer if f"docs/quality.md has no row for {e}\n" not in said], [])
+        for i, event in enumerate(newer):
+            name = list(impossible_sounds.SETS)[i % 3]
+            good, _ = read(str(ROOT / f"sounds/{name}/masters/{event}.wav"))
+            write_master(str(self.root / f"sounds/{name}/masters/{event}.wav"), good * 10 ** (-3 / 20))     # softer: a loud sound would be named for its peak first
+            lufs = wanted[event][0]
+            self.assertTrue([line for line in sound(self.root / "sounds" / name, event, *wanted[event])[0] if f"LUFS, has to be {lufs:.0f}" in line], event)
+            begins, late = int(STROKES[name, event][-1] * 48000), good.shape[1]
+            more = np.pad(good, ((0, 0), (0, 9600)))
+            more[:, late:late + 4800] = good[:, begins:begins + 4800]
+            other, _ = read(str(ROOT / f"sounds/{name}/masters/{newer[i - 1]}.wav"))     # its neighbour, and the last for the first
+            for what, wrong in (("one more", more), ("another", other)):
+                lines = self.named(name, event, wrong)
+                for quality in ("masters", "os-format"):
+                    self.assertTrue([line for line in lines if line.startswith(f"{name}/{quality}/") and ("strokes at" in line or "the note at" in line)], (name, event, what, quality))
 
     def test_a_stroke_that_is_missing_or_too_many_is_named(self):
         sound, _ = read(str(ROOT / "sounds/four-notes/masters/device-failed.wav"))
@@ -511,8 +532,8 @@ class Heard(Copy):
             ("critical has not the strokes of low twice", len(low) != 3 or len(critical) != 6),
             ("a half of critical is slow", max(critical[half - 1] - critical[0], critical[-1] - critical[half]) >= took / 2),
             ("critical is not louder than " + max(others, key=others.get), loud <= max(others.values()) + .2),
-            ("low does not go down", max(sinks) > -1), ("critical does not go down", max(s for i, s in enumerate(hurry) if i != half - 1) > -1),
-            ("charging does not go up", min(climbs) < 1)) if wrong]
+            ("low does not go down", max(sinks, default=0) > -1), ("critical does not go down", max((s for i, s in enumerate(hurry) if i != half - 1), default=0) > -1),
+            ("charging does not go up", min(climbs, default=0) < 1)) if wrong]
 
     def put(self, name, event, sound):
         write_master(str(self.root / f"sounds/{name}/masters/{event}.wav"), sound)
@@ -538,6 +559,11 @@ class Heard(Copy):
             self.put("silk", event, sound)
             for quality in ("masters", "os-format"):
                 self.assertTrue([line for line in self.power("silk", quality) if line.startswith(what)], (event, what, quality))
+            self.back("silk")
+        one = sounds["charging"][:, :6240] * np.linspace(1, 0, 6240) ** 2     # one stroke has no way to go
+        for event, what in (("battery-low", "low does not go down"), ("battery-critical", "critical does not go down"), ("charging", "charging does not go up")):
+            self.put("silk", event, np.pad(one, ((0, 0), (0, 48000))))
+            self.assertIn(what, self.power("silk", "masters"))
             self.back("silk")
 
 
