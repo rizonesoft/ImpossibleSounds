@@ -158,4 +158,4 @@ The names of Windows 11 are those of its sound settings in the registry, and the
 
 ## How does Impossible OS use the map?
 
-The name of a sound is `SOUND_` and its name here in capitals, with `_` for `-`: `notify` is `SOUND_NOTIFY`, and `device-in` will be `SOUND_DEVICE_IN`. An importer reads [`events.json`](../events.json) for the event and [`manifest.json`](../manifest.json) for the file. When a sound is not in the manifest, or the event has a reason in place of a sound, it plays nothing.
+The name of a sound is `SOUND_` and its name here in capitals, with `_` for `-`: `notify` is `SOUND_NOTIFY`, and `device-in` is `SOUND_DEVICE_IN`. An importer reads [`events.json`](../events.json) for the event and [`manifest.json`](../manifest.json) for the file. When a sound is not in the manifest, or the event has a reason in place of a sound, it plays nothing.

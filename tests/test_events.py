@@ -190,6 +190,7 @@ class Page(unittest.TestCase):
         listed = json.loads((self.root / "manifest.json").read_text())
         listed["events"].pop("alarm", None)     # as before §7, whatever is made by now
         (self.root / "manifest.json").write_text(json.dumps(listed))
+        self.good["uses"].pop("alarm", None)
         self.good["planned"] = [s for s in self.good["planned"] if s != "alarm"] + ["alarm"]
         self.put(self.good)
         self.look("--repair")
