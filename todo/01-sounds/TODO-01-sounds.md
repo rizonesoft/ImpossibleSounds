@@ -182,6 +182,8 @@ Windows, Mac and Linux play sounds for more than six events. This section writes
 
 ## 5. Sounds for devices: connected, removed and failed
 
+> **Started:** 2026-12-24T07:41:17Z
+
 A drive or a phone that is plugged in, taken out or not recognised. The six first sounds stay as they are, to the byte.
 
 **Read 2026-12-24:** the events stand in lists of their own in `EVENTS` and `LEVEL` of `source/impossible_sounds.py`, `EVENTS` of `tests/test_sounds.py`, the table of `docs/use.md` that `source/verify.py` compares with `manifest.json`, and `EV` and `ORDER` of `site/sounds.js`. The generator calls a function by the name of the event, and `device-in` is no name of a function. `source/verify.py --write` renews numbers and adds no event. `source/check.py` and `tools/pictures.py` read the manifest already, and `source/check.py` reads loudness and length from `docs/quality.md`, but measures only events of the manifest, looks for notes only where it is told to, and passes over a tune without its file. The archives of the website take every sound of the manifest, and `tools/browser/product.mjs` expects six in each.
