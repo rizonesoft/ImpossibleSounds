@@ -146,7 +146,7 @@ Windows, Mac and Linux play sounds for more than six events. This section writes
 
 **Read 2026-12-24:** Windows 11 (build 26300) has 70 events of its own in `HKCU\AppEvents\Schemes\Apps` (`.Default`, `Explorer`, `sapisvr`); the labels of other programs (CorelDRAW, Visual Studio) stay out. The freedesktop sound naming specification 0.2 has 129 names. Impossible OS plans six (`SOUND_STARTUP` to `SOUND_RECYCLE`, its section 09-desktop-shell/TODO-02 §7). A Mac has one alert sound that the person chooses, so it has no names to map.
 
-**Decided 2026-12-24:** the name of a sound in Impossible OS is `SOUND_` and its name here in capitals, as the six are now, so nothing lists it twice. A sound that §5 to §8 make stands in `events.json` as planned until it is in `manifest.json`, so nobody is sent to a file that is not there. `tools/readme.py` of the site kit writes only `README.md`, so the page gets a tool of its own in the same manner.
+**Decided 2026-12-24:** the name of a sound in Impossible OS is `SOUND_` and its name here in capitals with `_` for `-`, as the six are now and as C allows it, so nothing lists it twice. A sound that §5 to §8 make stands in `events.json` as planned until it is in `manifest.json`, so nobody is sent to a file that is not there. An event is therefore playable, planned or silent, and an importer plays nothing for the last two; on Linux a silent name gets an empty `<name>.disabled`, as the sound theme specification has it, so that no sound of another theme is heard in its place (§11). `tools/readme.py` of the site kit writes only `README.md`, so the page gets a tool of its own in the same manner.
 
 **Phase:** 2
 **Needs:** none
@@ -158,12 +158,12 @@ Windows, Mac and Linux play sounds for more than six events. This section writes
 1. Write the names of Windows and of the specification down as they are. Done when: each list names its source and version.
 2. Write `events.json` and make `docs/events.md` from it. Done when: every name of both lists has its row, and both agree by a test.
 
-- [ ] Keep the names in `tests/names/windows-11.txt` and `tests/names/freedesktop-0.2.txt`, each with its source, version and the day it was read. Done when: a test counts 70 and 129 and finds none twice. Cheaper substitute: the names that come to mind.
-- [ ] Write `events.json`: each event of a desktop with its meaning in a sentence, its names on Windows and Linux, and either the sound it gets or the reason why it is silent; and the list `planned` of sounds that §5 to §8 make. Done when: every name of both lists stands in one row and only one, and a test refuses a row with neither or both, an unknown or doubled name, a sound that is neither in `manifest.json` nor planned, one that is in both, and a sound that no event has. Cheaper substitute: a table in the text alone.
-- [ ] Make the tables of `docs/events.md` with `tools/events.py --write`, and look at them without it, as a row `events` in `family.json`. Done when: a test changes a meaning and sees the row changed and repaired, a full disk leaves the old page whole, and a sound that is planned is marked as not made yet. Cheaper substitute: a second list by hand.
-- [ ] Say in `docs/events.md` when a program plays a sound: name the event and never a file, one sound for one happening, silence for what the person just did and sees, never a sound as the only sign, and what to do when an event has no sound; with three examples of right and three of wrong. Done when: each example names an event that `events.json` has. Cheaper substitute: a list without advice.
-- [ ] Show the page among the guides of the website through `family.json`, and link it from `docs/use.md`. Done when: `tools/common/browser/check.mjs` passes with it at 390 and 1280 pixels, light and dark. Cheaper substitute: a page that only GitHub shows.
-- [ ] Tell `impossible/main` and `impossible/apps` with `helio tell` that events have names and where the map is. Done when: both messages are sent; nothing here waits for an answer. Cheaper substitute: waiting until they find it.
+- [ ] Keep the names as they were read in `tests/names/windows-11.txt` (`Explorer/EmptyRecycleBin`, with the program) and `tests/names/freedesktop-0.2.txt`, each with its source, version, day and the command that reads it. Done when: the lists are written by those commands and not by hand, and a test holds the digest of each and counts 70 and 129. Cheaper substitute: the names that come to mind.
+- [ ] Write `events.json`: each event with a key of its own that a program names, a meaning in a sentence, its names on Windows and Linux, and either the sound it gets or the reason why it is silent; and the list `planned` of the 13 sounds that §5 to §8 make. Done when: every name of both lists stands in one row and only one; a test refuses a doubled or badly formed key, an empty meaning or reason, a row with neither or both of sound and reason, an unknown or doubled name, a sound that is neither in `manifest.json` nor planned or is in both, a sound that no event has, and two sounds with one name in Impossible OS; and it has a table of its own of which key gets which of the 19 sounds, so that a swap is named. Cheaper substitute: a table in the text alone.
+- [ ] Make the tables of `docs/events.md` with `tools/events.py --write` through `source/whole.py`, and look at them without it, as a row `events` in `family.json`. Done when: `tools/drift.py` in a copy names a changed meaning and repairs it, names a broken `events.json` and leaves the page as it was, a full disk leaves the old page whole, and planned, playable and silent events are told apart; a sound that comes into `manifest.json` while it is still planned is named, and in order again when it is taken out of `planned`. Cheaper substitute: a second list by hand.
+- [ ] Say in `docs/events.md` when a program plays a sound: name the event and never a file, one sound for one happening, silence for what the person just did and sees, clicks off unless the person wants them, never a sound as the only sign, and what to do when an event is planned or silent; with three examples of right and three of wrong. Done when: a test finds the key of each example in `events.json`, right examples with a sound and wrong ones with the rule they break, and the example of `docs/use.md` that plays a notification for a press of Save plays one for something that ended in the background. Cheaper substitute: a list without advice.
+- [ ] Show the page among the guides of the website through `family.json`, and link it from `docs/use.md`. Done when: a part of `tools/browser/product.mjs` goes from the guides and from "Use the sounds" to it by a press and counts its rows against `events.json`, and `tools/common/browser/check.mjs` passes at 390 and 1280 pixels, light and dark. Cheaper substitute: a page that only GitHub shows.
+- [ ] Tell `impossible/main` and `impossible/apps` with `helio tell` that events have names and where the map is, and show the finished page on "Impossible Sounds progress". Done when: both messages are sent, and the progress page is read back with the guide first, in light and dark, and its commit. Cheaper substitute: waiting until they find it.
 - [ ] Commit: `events: every event of a desktop has its sound or its silence`
 
 **Test checkpoint:** `python3 -m unittest tests.test_events` exits 0 and fails when an event loses its reason or a name.
@@ -187,7 +187,7 @@ A drive or a phone that is plugged in, taken out or not recognised. The six firs
 - [ ] Make them in Four notes with `source/four.py`, from the same notes and the same room. Done when: they are heard as one family with the startup sound and pass `python3 source/check.py sounds`. Cheaper substitute: one sound at another pitch or speed.
 - [ ] Make them in The endless rise with `source/rise.py`. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
 - [ ] Make them in Silk with `source/silk.py`. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
-- [ ] Write both qualities, `manifest.json` and `site/pictures.js` with `source/verify.py --write` and `tools/pictures.py --write`. Done when: `tests/test_sounds.py` passes with the new events and names a missing one. Cheaper substitute: files that the manifest does not name.
+- [ ] Write both qualities, `manifest.json` and `site/pictures.js` with `source/verify.py --write` and `tools/pictures.py --write`, take the sounds out of `planned` in `events.json` and renew `docs/events.md` with `tools/events.py --write`. Done when: `tests/test_sounds.py` and `tests/test_events.py` pass with the new events and name a missing one. Cheaper substitute: files that the manifest does not name.
 - [ ] Publish them on the operator's page "Impossible Sounds progress" beside the older sounds, playable. Done when: the page plays each in all three sets. Cheaper substitute: a list of names.
 - [ ] Commit: `sounds: devices`
 
@@ -212,7 +212,7 @@ The battery is low, almost empty, or begins to charge. Low and critical have to 
 - [ ] Make them in Four notes with `source/four.py`, from the same notes and the same room. Done when: they are heard as one family with the startup sound and pass `python3 source/check.py sounds`. Cheaper substitute: one sound at another pitch or speed.
 - [ ] Make them in The endless rise with `source/rise.py`. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
 - [ ] Make them in Silk with `source/silk.py`. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
-- [ ] Write both qualities, `manifest.json` and `site/pictures.js` with `source/verify.py --write` and `tools/pictures.py --write`. Done when: `tests/test_sounds.py` passes with the new events and names a missing one. Cheaper substitute: files that the manifest does not name.
+- [ ] Write both qualities, `manifest.json` and `site/pictures.js` with `source/verify.py --write` and `tools/pictures.py --write`, take the sounds out of `planned` in `events.json` and renew `docs/events.md` with `tools/events.py --write`. Done when: `tests/test_sounds.py` and `tests/test_events.py` pass with the new events and name a missing one. Cheaper substitute: files that the manifest does not name.
 - [ ] Publish them on the operator's page "Impossible Sounds progress" beside the older sounds, playable. Done when: the page plays each in all three sets. Cheaper substitute: a list of names.
 - [ ] Commit: `sounds: power`
 
@@ -237,7 +237,7 @@ A message, a reminder of the calendar, and an alarm or timer that goes on until 
 - [ ] Make them in Four notes with `source/four.py`, from the same notes and the same room. Done when: they are heard as one family with the startup sound and pass `python3 source/check.py sounds`. Cheaper substitute: one sound at another pitch or speed.
 - [ ] Make them in The endless rise with `source/rise.py`. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
 - [ ] Make them in Silk with `source/silk.py`. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
-- [ ] Write both qualities, `manifest.json` and `site/pictures.js` with `source/verify.py --write` and `tools/pictures.py --write`. Done when: `tests/test_sounds.py` passes with the new events and names a missing one. Cheaper substitute: files that the manifest does not name.
+- [ ] Write both qualities, `manifest.json` and `site/pictures.js` with `source/verify.py --write` and `tools/pictures.py --write`, take the sounds out of `planned` in `events.json` and renew `docs/events.md` with `tools/events.py --write`. Done when: `tests/test_sounds.py` and `tests/test_events.py` pass with the new events and name a missing one. Cheaper substitute: files that the manifest does not name.
 - [ ] Publish them on the operator's page "Impossible Sounds progress" beside the older sounds, playable. Done when: the page plays each in all three sets. Cheaper substitute: a list of names.
 - [ ] Commit: `sounds: messages, reminders and the alarm`
 
@@ -262,7 +262,7 @@ A question that waits, a program that asks for permission, a picture of the scre
 - [ ] Make them in Four notes with `source/four.py`, from the same notes and the same room. Done when: they are heard as one family with the startup sound and pass `python3 source/check.py sounds`. Cheaper substitute: one sound at another pitch or speed.
 - [ ] Make them in The endless rise with `source/rise.py`. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
 - [ ] Make them in Silk with `source/silk.py`. Done when: the same holds for that set. Cheaper substitute: the sound of another set.
-- [ ] Write both qualities, `manifest.json` and `site/pictures.js` with `source/verify.py --write` and `tools/pictures.py --write`. Done when: `tests/test_sounds.py` passes with the new events and names a missing one. Cheaper substitute: files that the manifest does not name.
+- [ ] Write both qualities, `manifest.json` and `site/pictures.js` with `source/verify.py --write` and `tools/pictures.py --write`, take the sounds out of `planned` in `events.json` and renew `docs/events.md` with `tools/events.py --write`. Done when: `tests/test_sounds.py` and `tests/test_events.py` pass with the new events and name a missing one. Cheaper substitute: files that the manifest does not name.
 - [ ] Publish them on the operator's page "Impossible Sounds progress" beside the older sounds, playable. Done when: the page plays each in all three sets. Cheaper substitute: a list of names.
 - [ ] Commit: `sounds: questions, permission, screenshot and volume`
 
@@ -332,7 +332,7 @@ Linux desktops share one form for sound themes. A set becomes a theme there, wit
 1. Build the theme with `tools/linux_theme.py`. Done when: `index.theme` is valid.
 2. Play its events with `canberra-gtk-play` in a container. Done when: each named event finds its file.
 
-- [ ] Write `tools/linux_theme.py`: `index.theme`, `stereo/<name>.oga` or `.wav` and `inherits=freedesktop`, names from `events.json`. Done when: every event with a freedesktop name has its file and no other file is in it. Cheaper substitute: our own file names.
+- [ ] Write `tools/linux_theme.py`: `index.theme`, `stereo/<name>.oga` or `.wav` and `inherits=freedesktop`, names from `events.json`. Done when: every playable event with a freedesktop name has its file, every silent one an empty `<name>.disabled`, a planned one neither, and no other file is in it. Cheaper substitute: our own file names.
 - [ ] Prove in a container that `canberra-gtk-play -i <name>` chooses our file for each name. Done when: the log of `CANBERRA_DRIVER=null` names the file, and a name we have not falls back. Cheaper substitute: the theme only looked at.
 - [ ] Put it into the release and write `docs/linux.md` for GNOME and KDE, with how to take it away again. Done when: each step was run as written in the container. Cheaper substitute: a link to the specification.
 - [ ] Commit: `install: sound theme for Linux`
@@ -422,6 +422,6 @@ GitHub has no way for a program to set the picture that is shown when somebody s
 
 ## Verification
 
-- Every event of `events.json` can be heard on the live page in all three sets.
+- Every sound of `events.json` can be heard on the live page in all three sets, none is planned any more, and every other event has its reason.
 - The live website equals a build of `main`, file by file (`python3 tools/drift.py --built build/site --live-only`).
 - `python3 scripts/todo-graph.py validate` and `python3 scripts/todo-graph.py plan --check` pass.
