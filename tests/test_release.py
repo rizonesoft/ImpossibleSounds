@@ -439,16 +439,21 @@ class Workflow(unittest.TestCase):
         self.assertNotIn("workflow_dispatch", head)
         self.assertIn("permissions:\n  contents: read\n", head)
         jobs = dict(re.findall(r"(?ms)^  ([a-z]+):\n(.*?)(?=^  [a-z]+:\n|^  # |\Z)", jobs))
-        self.assertEqual(list(jobs), ["check", "tests", "publish"])
+        self.assertEqual(list(jobs), ["check", "tests", "linux", "publish"])
         needs = {name: re.findall(r"(?m)^    needs: (.+)$", job) for name, job in jobs.items()}
-        self.assertEqual(needs, {"check": [], "tests": ["check"], "publish": ["tests"]})
+        self.assertEqual(needs, {"check": [], **dict.fromkeys(("tests", "linux"), ["check"]), "publish": ["[tests, linux]"]})
         rights = {name: re.findall(r"(?m)^      ([a-z-]+: write)$", job) for name, job in jobs.items()}
-        self.assertEqual(rights, {"check": [], "tests": [], "publish": ["contents: write"]})
+        self.assertEqual(rights, {name: ["contents: write"] if name == "publish" else [] for name in jobs})
         for job in jobs.values():
             self.assertNotIn("\n    if:", "\n" + job)     # a job runs only when the one before it succeeded
             self.assertNotIn("continue-on-error", job)
             self.assertEqual(job.count("actions/checkout@"), job.count("ref: ${{ github.sha }}"))
-        self.assertIn("commit: ${{ github.sha }}", jobs["tests"])
+        for name in ("tests", "linux"):
+            self.assertIn(f"    uses: ./.github/workflows/{name}.yml\n    with:\n      commit: ${{{{ github.sha }}}}\n", jobs[name])
+            called = (ROOT / f".github/workflows/{name}.yml").read_text()
+            self.assertRegex(called, r"\n  workflow_call:[^\n]*\n    inputs:\n      commit:\n")
+            self.assertEqual(called.count("actions/checkout@"), called.count("ref: ${{ inputs.commit }}"))
+            self.assertNotIn("continue-on-error", called)
         self.assertIn("merge-base --is-ancestor HEAD origin/main", jobs["check"])
         self.assertIn('--check "$TAG"', jobs["check"])
         self.assertLess(jobs["publish"].index("--out build/release"), jobs["publish"].index('--publish "$TAG" --from build/release'))

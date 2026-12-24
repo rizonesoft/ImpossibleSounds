@@ -76,7 +76,7 @@ git tag v1.0.0
 git push --atomic origin main v1.0.0
 ```
 
-GitHub then checks the tag, tests its commit, builds the archives, puts them into a draft, reads every file back and only then makes the release public. The website and the README name it a few minutes later.
+GitHub then checks the tag, tests its commit, proves the Linux archive on Ubuntu and Fedora, builds the archives, puts them into a draft, reads every file back and only then makes the release public. The website and the README name it a few minutes later.
 
 **What do I do when it fails?** Look at [the releases](https://github.com/rizonesoft/ImpossibleSounds/releases) first.
 

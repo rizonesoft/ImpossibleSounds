@@ -10,6 +10,7 @@ and KDE, reads no WAV of 24 bits: the files are the masters, rounded to 16. Name
 """
 import argparse
 import array
+import functools
 import gzip
 import io
 import json
@@ -31,6 +32,7 @@ class Link(str):
     """A name in the same folder that stands for the file."""
 
 
+@functools.lru_cache(maxsize=128)     # the archives of Windows and of the Mac take the same files
 def sixteen(wav):
     """A master, 24-bit, as the same sound in 16 bits: each sample is rounded to the nearest step."""
     if wav[:4] != b"RIFF" or wav[8:12] != b"WAVE":

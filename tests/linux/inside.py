@@ -58,7 +58,11 @@ def play(name, theme=None):
     """(what canberra-gtk-play said, what it played); without a theme it is the one of the settings."""
     with tempfile.TemporaryDirectory() as place:
         heard = Path(place) / "heard"
-        done = run("canberra-gtk-play", "-i", name, *([f"--property=canberra.xdg-theme.name={theme}"] if theme else []), heard=heard)
+        for _ in range(4):     # the screen of the test may refuse a program when many start at once; every other answer counts at once
+            done = run("canberra-gtk-play", "-i", name, *([f"--property=canberra.xdg-theme.name={theme}"] if theme else []), heard=heard)
+            if "Cannot open display" not in done.stderr:
+                break
+            time.sleep(1)
         return (done.stdout + done.stderr).strip(), heard.read_bytes() if heard.exists() else b""
 
 
@@ -182,9 +186,11 @@ def main():
 
     need(steps["unpack"].startswith("cd ~/Downloads\n"), "the guide does not begin in the downloads")
     do("unpack")
-    before = tree()
-    with Session():
-        asked = settings()
+    with Session():     # a desktop that somebody uses: GNOME has its store of settings, and with it the folder .config
+        run("gsettings", "set", "org.gnome.desktop.interface", "clock-show-date", "false", check=True)
+        time.sleep(1)
+        asked, before = settings(), tree()
+    need(".config" in before, "GNOME did not store a setting")
     for s in SETS:
         with Session():
             need(f"Chosen: {s}" in do("install", lambda text: text.replace("four-notes", s)), f"{s} was not chosen")
@@ -222,7 +228,8 @@ def main():
         need(settings() == asked, f"the settings of GNOME were {asked}, and are {settings()}")
     after = tree()
     need(after == before, f"files differ after the removal: {sorted(k for k in before.keys() | after.keys() if before.get(k, 0) != after.get(k, 0))[:9]}")
-    print("taken out again: files and settings are what they were")
+    if not faults:
+        print("taken out again: files and settings are what they were")
     screen.kill()
     return int(bool(faults))
 

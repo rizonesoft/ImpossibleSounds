@@ -5,11 +5,16 @@ on:
     branches: [main]
     paths: [install/linux.sh, tools/linux_theme.py, tools/common/shell.py, tests/linux/**, docs/linux.md, events.json, manifest.json, .github/workflows/linux.yml]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      commit:
+        type: string
+        default: ""
 permissions:
   contents: read
 concurrency:
-  group: linux-${{ github.ref }}
-  cancel-in-progress: true
+  group: linux-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
 jobs:
   prove:
     strategy:
@@ -20,6 +25,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"

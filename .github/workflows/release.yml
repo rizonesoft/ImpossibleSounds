@@ -1,6 +1,6 @@
 name: Release
 
-# A pushed tag v1.0.0 becomes a release: the tag is checked, its commit tested, the archives built, put into a draft,
+# A pushed tag v1.0.0 becomes a release: the tag is checked, its commit tested and proven on each system, the archives built, put into a draft,
 # read back and only then made public. Then drift.yml, which starts when this ends, writes release.json, so the page and
 # the README name only what is public. docs/making.md says how to make one and what to do when it fails.
 on:
@@ -43,8 +43,15 @@ jobs:
     with:
       commit: ${{ github.sha }}
 
+  # What is in an archive for a system is proven on that system before anybody can take it.
+  linux:
+    needs: check
+    uses: ./.github/workflows/linux.yml
+    with:
+      commit: ${{ github.sha }}
+
   publish:
-    needs: tests
+    needs: [tests, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
