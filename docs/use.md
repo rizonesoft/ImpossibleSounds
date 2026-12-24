@@ -33,6 +33,7 @@ Get-ChildItem *.zip | ForEach-Object { "$($_.Name) $((Get-Content SHA256SUMS) -c
 
 ## Which name belongs to which event?
 
+<!-- made:files -->
 | File | Name in Impossible OS | Plays when |
 | --- | --- | --- |
 | `startup.wav` | `SOUND_STARTUP` | The desktop opens |
@@ -41,8 +42,12 @@ Get-ChildItem *.zip | ForEach-Object { "$($_.Name) $((Get-Content SHA256SUMS) -c
 | `error.wav` | `SOUND_ERROR` | Something went wrong |
 | `recycle.wav` | `SOUND_RECYCLE` | A file is thrown away |
 | `click.wav` | `SOUND_CLICK` | A control is pressed; best left off by default |
+| `device-in.wav` | `SOUND_DEVICE_IN` | A device is plugged in and can be used |
+| `device-out.wav` | `SOUND_DEVICE_OUT` | A device is gone |
+| `device-failed.wav` | `SOUND_DEVICE_FAILED` | A device is plugged in and does not work |
+<!-- /made:files -->
 
-A desktop has many more events than these six. [The map of all events](events.md) says which of them gets which sound, and which stay silent.
+A desktop has many more events than these. [The map of all events](events.md) says which of them gets which sound, and which stay silent.
 
 ## How do I use them in Windows?
 

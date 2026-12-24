@@ -4,18 +4,34 @@
     python3 impossible_sounds.py [output folder]
 
 Writes  <set>/masters/*.wav  (48 kHz, 24-bit, stereo) and  <set>/os-format/*.wav  (22050 Hz, 16-bit, mono, 44-byte header).
+manifest.json lists the events and docs/quality.md says how loud and how long each may be; the sound of an event is the
+function of its name in four.py, rise.py and silk.py, device_in() for device-in.
 Needs Python 3 and numpy. The result is the same on every run."""
-import os, struct, sys
+import json, os, re, struct, sys
 from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 import numpy as np
 import rise, silk, four
 from dsp import SR, master, smooth
 from whole import write
 
 SETS = {"endless-rise": rise, "silk": silk, "four-notes": four}
-EVENTS = ["startup", "shutdown", "notify", "error", "recycle", "click"]
-#            loudness (LUFS, loudest 400 ms), longest length in seconds
-LEVEL = {"startup": (-19.0, 7.2), "shutdown": (-21.0, 5.4), "notify": (-21.0, 1.9), "error": (-21.0, 1.25), "recycle": (-24.0, 1.7), "click": (-36.0, .16)}
+HERE = Path(__file__).resolve().parents[1]
+
+
+def plan():
+    """{event: (loudness in LUFS of the loudest 400 ms, longest length in seconds)}, in the order of the manifest."""
+    said = {}
+    for line in (HERE / "docs/quality.md").read_text(encoding="utf-8").splitlines():
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if len(cells) == 3 and cells[1].endswith(" LUFS") and cells[2].endswith(" s"):
+            said[cells[0].strip("`")] = float(cells[1][:-5]), float(cells[2][:-2])
+    events = list(json.loads((HERE / "manifest.json").read_bytes())["events"])
+    wrong = [f"docs/quality.md has no row for {e}" for e in events if e not in said]
+    wrong += [f"{s} has no sound for {e}" for s, made in SETS.items() for e in events if not callable(getattr(made, e.replace("-", "_"), None))]
+    if wrong:
+        sys.exit("; ".join(wrong))
+    return {e: said[e] for e in events}
 
 
 def write_master(path, st):
@@ -49,9 +65,8 @@ def write_os(path, y):
 
 
 def build(job):
-    out, s, e = job
-    st, _ = getattr(SETS[s], e)()
-    lufs, longest = LEVEL[e]
+    out, s, e, lufs, longest = job
+    st, _ = getattr(SETS[s], e.replace("-", "_"))()
     st = master(st, lufs, max_len=longest)
     for d in ("masters", "os-format"): os.makedirs(os.path.join(out, s, d), exist_ok=True)
     write_master(os.path.join(out, s, "masters", e + ".wav"), st)
@@ -62,7 +77,9 @@ def build(job):
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "impossible-sounds"
     pick = sys.argv[2:]
-    jobs = [(out, s, e) for s in SETS for e in EVENTS if not pick or s in pick or e in pick or s + "/" + e in pick]
-    jobs.sort(key=lambda j: EVENTS.index(j[2]))                           # longest first
+    jobs = [(out, s, e, *numbers) for e, numbers in plan().items() for s in SETS if not pick or s in pick or e in pick or s + "/" + e in pick]
+    unknown = [p for p in pick if not any(p in (s, e, s + "/" + e) for _, s, e, *_ in jobs)]
+    if unknown: sys.exit("no such sound: " + ", ".join(unknown))
+    jobs.sort(key=lambda j: -j[4])                                        # longest first
     with ProcessPoolExecutor(2) as ex:
         for line in ex.map(build, jobs): print(line, flush=True)

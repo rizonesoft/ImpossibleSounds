@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-EVENTS = {"startup", "shutdown", "notify", "error", "recycle", "click"}
+FIRST = ("startup", "shutdown", "notify", "error", "recycle", "click")
 
 
 def run(root, *words):
@@ -22,16 +22,16 @@ class Sounds(unittest.TestCase):
 
     def test_every_file_is_the_one_the_manifest_names(self):
         done = run(ROOT, "source/verify.py")
-        self.assertEqual((done.returncode, done.stdout.strip()), (0, f"{12 * len(self.listed['sets'])} sound files match"))
+        self.assertEqual((done.returncode, done.stdout.strip()), (0, f"{2 * len(self.listed['events']) * len(self.listed['sets'])} sound files match"))
 
     def test_the_manifest_names_every_file(self):
         named = {f["path"] for s in self.listed["sets"] for sound in s["sounds"].values() for f in sound.values()}
         self.assertEqual(named, {str(p.relative_to(ROOT)) for p in (ROOT / "sounds").rglob("*.wav")})
 
-    def test_every_set_has_all_six_events_and_the_default_is_a_set(self):
-        self.assertEqual(set(self.listed["events"]), EVENTS)
+    def test_every_set_has_every_event_and_the_default_is_a_set(self):
+        self.assertEqual(tuple(self.listed["events"])[:6], FIRST)
         for a_set in self.listed["sets"]:
-            self.assertEqual(set(a_set["sounds"]), EVENTS, a_set["id"])
+            self.assertEqual(set(a_set["sounds"]), set(self.listed["events"]), a_set["id"])
         self.assertIn(self.listed["default"], [s["id"] for s in self.listed["sets"]])
 
     def test_a_changed_sound_and_its_old_picture_are_found(self):
@@ -73,6 +73,12 @@ class Sounds(unittest.TestCase):
             path.write_bytes(data)
             done = run(ROOT, "source/check.py", f"{place}/sounds")
             self.assertEqual((done.returncode, done.stdout.partition("PROBLEMS:\n")[2]), (1, "silk/masters/startup.wav: a pop near its end\n"))
+
+    def test_each_set_says_what_each_sound_says(self):
+        parts = re.split(r"(?m)^## ", (ROOT / "docs/sets.md").read_text())
+        for a_set in self.listed["sets"]:
+            [part] = [p for p in parts if p.startswith(a_set["title"] + "\n")]
+            self.assertEqual(len(re.findall(r"(?m)^\| .+ \| .+ \|$", part)) - 2, len(self.listed["events"]), a_set["id"])
 
     def test_the_pages_name_the_default_of_the_manifest(self):
         title = next(s["title"] for s in self.listed["sets"] if s["id"] == self.listed["default"])

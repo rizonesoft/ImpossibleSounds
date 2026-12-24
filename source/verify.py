@@ -3,7 +3,7 @@
 in the place of its set, quality and event, and that the events have the names that docs/use.md gives importers.
 
     python3 source/verify.py            check
-    python3 source/verify.py --write    refresh sizes and hashes in manifest.json after a rebuild
+    python3 source/verify.py --write    refresh sizes and hashes in manifest.json after a rebuild, and add the files of a new event
     python3 source/verify.py --remake   make every sound again and compare each sample; --remake silk/click for that one alone
 
 The website takes the sounds themselves, so it has no copies to check. Only --remake needs numpy, for the generator."""
@@ -72,6 +72,8 @@ def compare(listed, write):
     if (listed["schema"], listed["events"]) != (1, told):
         bad.append("the schema or the events of the manifest are not those of docs/use.md")
     for a_set in listed["sets"]:
+        for event in listed["events"] if write else ():
+            a_set["sounds"].setdefault(event, {kind: {"path": f"sounds/{a_set['id']}/{form[0]}/{event}.wav"} for kind, form in FORMS.items()})
         if set(a_set["sounds"]) != set(told):
             bad.append(f"{a_set['id']} does not have every event")
         for event, files in a_set["sounds"].items():
@@ -138,7 +140,7 @@ def remake(listed, only):
 def words():
     parser = argparse.ArgumentParser(description="The sounds and manifest.json against each other.", allow_abbrev=False)
     one = parser.add_mutually_exclusive_group()
-    one.add_argument("--write", action="store_true", help="refresh sizes and hashes in manifest.json after a rebuild")
+    one.add_argument("--write", action="store_true", help="refresh sizes and hashes in manifest.json after a rebuild, and add the files of a new event")
     one.add_argument("--remake", nargs="*", action="append", metavar="SET/EVENT", help="make every sound again, or those, and compare each sample")
     return parser
 

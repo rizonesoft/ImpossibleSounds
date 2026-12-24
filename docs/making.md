@@ -6,7 +6,7 @@ Everything is calculated. There is no sample, no recording and no sound of anybo
 
 ```
 python3 -m pip install -r requirements.txt     # numpy and pillow, in the versions that the sounds were made with
-python3 source/impossible_sounds.py sounds     # makes all 36 files
+python3 source/impossible_sounds.py sounds     # makes all files
 python3 source/verify.py --write               # renews manifest.json
 python3 source/check.py sounds                 # measures every one
 ```
@@ -16,11 +16,29 @@ A rebuild gives the same sound every time. The rebuilt files are about 6 KB smal
 ## How do I see that a published sound comes from its generator?
 
 ```
-python3 source/verify.py --remake                  # all 36 files, in a minute or two
+python3 source/verify.py --remake                  # all files, in a minute or two
 python3 source/verify.py --remake silk/click       # one sound, in seconds
 ```
 
 This makes the sounds again in a new folder, compares every sample with the published file and takes the folder away. Nothing in `sounds/` changes. GitHub does the same on Linux and on Windows for every change.
+
+## How do I add a sound for a new event?
+
+1. In one change: its name in `events` of [`manifest.json`](../manifest.json), its loudness and length in [the table](quality.md), its use in `uses` of [`events.json`](../events.json), and out of `planned` there.
+2. A function of its name in each of the three generators, `device_in()` for `device-in`, and a sentence for each set in [the sets](sets.md).
+3. If it is told by its steps, its strokes and notes in `source/check.py`.
+4. Then, for example for `device-in`:
+
+```
+python3 tools/events.py --write
+python3 source/impossible_sounds.py sounds device-in
+python3 source/verify.py --write
+python3 tools/pictures.py --write
+python3 tools/readme.py --write
+python3 source/check.py sounds
+```
+
+A step that was ended in the middle is done again from the first command. No command takes a file away: `source/verify.py` names what nobody lists.
 
 ## What does each file do?
 

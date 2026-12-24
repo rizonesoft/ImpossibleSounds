@@ -24,6 +24,18 @@ TUNES = [("four-notes", "startup", .24, 450, 760, ((.02, 70), (.36, 75), (1.06, 
          ("endless-rise", "error", .15, 250, 470, ((.035, 62), (.235, 68))),     # half an octave apart
          ("silk", "notify", .16, 430, 470, ((0, 69),)), ("silk", "notify", .16, 500, 560, ((0, 72),)),
          ("silk", "notify", .16, 660, 730, ((.16, 77),)), ("silk", "notify", .16, 750, 830, ((.16, 79),))]
+TUNES += [("four-notes", "device-in", .09, 400, 1000, ((0, 70), (.13, 75))), ("four-notes", "device-out", .09, 400, 1000, ((0, 75), (.13, 70))),
+          ("four-notes", "device-failed", .09, 400, 1000, ((0, 70), (.15, 70), (.30, 70))),
+          ("endless-rise", "device-in", .09, 250, 470, ((0, 62), (.12, 69))), ("endless-rise", "device-out", .09, 250, 470, ((0, 69), (.12, 62))),
+          ("endless-rise", "device-failed", .09, 250, 470, ((0, 62), (.14, 62), (.28, 62))),
+          ("silk", "device-in", .09, 300, 600, ((0, 65), (.13, 72))), ("silk", "device-out", .09, 300, 600, ((0, 72), (.13, 65))),
+          ("silk", "device-failed", .09, 300, 600, ((0, 65), (.15, 65), (.30, 65)))]
+# When each stroke of a sound begins, and that it has no other.
+STROKES = {("four-notes", "notify"): (0, .185, .295), ("four-notes", "error"): (0, .235),
+           ("endless-rise", "notify"): (0, .115, .235), ("endless-rise", "error"): (0, .20), ("silk", "notify"): (0, .15), ("silk", "error"): (0, .185),
+           ("four-notes", "device-in"): (0, .13), ("four-notes", "device-out"): (0, .13), ("four-notes", "device-failed"): (0, .15, .30),
+           ("endless-rise", "device-in"): (0, .12), ("endless-rise", "device-out"): (0, .12), ("endless-rise", "device-failed"): (0, .14, .28),
+           ("silk", "device-in"): (0, .13), ("silk", "device-out"): (0, .13), ("silk", "device-failed"): (0, .15, .30)}
 db = lambda ratio: 20 * np.log10(ratio + 1e-9)
 
 
@@ -73,6 +85,21 @@ def note(x, rate, at, low, high, win):
     seen, f = np.abs(np.fft.rfft(piece * np.hanning(len(piece)), 1 << 17)), np.fft.rfftfreq(1 << 17, 1 / rate)
     there = (f > low) & (f < high)
     return 69 + 12 * np.log2(f[there][np.argmax(seen[there])] / 440)
+
+
+def strokes(x, rate):
+    """When something new is struck, in seconds: many tones between 150 and 8000 Hz grow at once within 16 ms. A quarter of the strongest is the least that counts."""
+    wide, step = int(.024 * rate), int(.004 * rate)
+    m = np.pad(x.mean(0), (wide, wide))
+    f = np.fft.rfftfreq(wide, 1 / rate)
+    seen = np.sqrt(np.array([np.abs(np.fft.rfft(m[i:i + wide] * np.hanning(wide))) for i in range(0, len(m) - wide, step)])[:, (f > 150) & (f < 8000)])
+    grown, found = np.maximum(seen[4:] - seen[:-4], 0).sum(1), []
+    for i in np.argsort(-grown):
+        if grown[i] < .25 * grown.max():
+            break
+        if all(abs(i - other) * step / rate >= .07 for other in found):
+            found.append(i)
+    return [(i + 4) * step / rate - .012 for i in sorted(found)]
 
 
 def sound(folder, event, lufs, longest):
@@ -138,7 +165,9 @@ def main():
         for kind in FORMS:
             path = root / a_set / kind / f"{event}.wav"
             if not path.is_file() or path.stat().st_size < 1000:
-                continue     # named above
+                if event not in listed["events"]:
+                    bad.append(f"{a_set}/{kind}/{event}.wav: missing, and it has a tune")
+                continue     # the others are named above
             if path not in heard:
                 heard[path] = read(str(path))
             x, rate = heard[path]
@@ -146,6 +175,13 @@ def main():
                 off = 100 * (note(x, rate, at, low, high, win) - wanted_note)
                 if abs(off) > 10:
                     bad.append(f"{a_set}/{kind}/{event}.wav: the note at {at} s is {off:+.0f} cents away from {NAMES[wanted_note % 12]}")
+    for (a_set, event), wanted_at in STROKES.items():
+        for kind in FORMS:
+            path = root / a_set / kind / f"{event}.wav"
+            if path in heard or path.is_file() and path.stat().st_size >= 1000:
+                at = strokes(*(heard.get(path) or read(str(path))))
+                if len(at) != len(wanted_at) or max(abs(a - b) for a, b in zip(at, wanted_at)) > .02:
+                    bad.append(f"{a_set}/{kind}/{event}.wav: strokes at {', '.join(f'{a:.2f}' for a in at)} s, has to be {', '.join(f'{a:.2f}' for a in wanted_at)}")
     print("\n".join(["PROBLEMS:", *bad]) if bad else "no problems")
     return int(bool(bad))
 

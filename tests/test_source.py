@@ -16,9 +16,10 @@ sys.path.insert(0, str(ROOT / "source"))
 import numpy as np
 from PIL import Image
 
+import impossible_sounds
 import verify
 import whole
-from check import header, sound, table
+from check import STROKES, TUNES, header, loudness, sound, table
 from dsp import master as finish, true_peak
 from impossible_sounds import to_os, write_master, write_os
 from look import read
@@ -140,7 +141,6 @@ class Named(Copy):
                  (lambda m: m["sets"][0]["sounds"].update(click=None), "manifest.json is not whole: TypeError 'NoneType' object is not iterable"),
                  (lambda m: m["events"].update(notify="SOUND_NOTIFICATION"), "the schema or the events of the manifest are not those of docs/use.md"),
                  (lambda m: m.update(schema=2), "the schema or the events of the manifest are not those of docs/use.md"),
-                 (lambda m: m["sets"][2]["sounds"].pop("click"), "silk does not have every event"),
                  (lambda m: m["sets"][2]["sounds"]["click"].pop("os"), "silk click does not have both qualities"),
                  (lambda m: m.update(default="none"), "the default of the manifest names no set"))
         whole_one = (self.root / "manifest.json").read_bytes()
@@ -152,6 +152,12 @@ class Named(Copy):
                 done = self.run_here("source/verify.py", *words)
                 self.assertEqual((done.returncode, done.stderr), (1, ""), what)
                 self.assertIn(what, done.stdout.splitlines())
+        manifest = json.loads(whole_one)
+        manifest["sets"][2]["sounds"].pop("click")
+        (self.root / "manifest.json").write_text(json.dumps(manifest))
+        self.assertIn("silk does not have every event", self.run_here("source/verify.py").stdout.splitlines())
+        self.assertEqual(self.run_here("source/verify.py", "--write").returncode, 0)     # its files are there, so it is added
+        self.assertEqual(json.loads((self.root / "manifest.json").read_text()), json.loads(whole_one))
 
     def test_a_header_that_is_not_true_is_named(self):
         good = (self.root / CLICK).read_bytes()
@@ -395,9 +401,153 @@ class Measured(Copy):
         path.write_text(path.read_text().replace("| `click` |", "| `tick` |"))
         self.assertEqual(self.check(), (1, ["docs/quality.md has no row for click"]))
 
-    def test_the_generator_and_the_guide_say_the_same_numbers(self):
-        from impossible_sounds import LEVEL
-        self.assertEqual(table(), LEVEL)
+    def test_the_generator_and_the_check_read_the_same_numbers(self):
+        self.assertEqual(table(), impossible_sounds.plan())
+        self.assertEqual(table()["startup"], (-19.0, 7.2))
+
+    def test_a_sound_3_dB_too_loud_is_named_for_that(self):
+        path = self.root / "sounds/silk/masters/device-in.wav"
+        write_master(str(path), read(str(path))[0] * 10 ** (3 / 20))
+        self.assertIn("silk/masters/device-in.wav: -20.0 LUFS, has to be -23", self.one("silk", "device-in"))
+
+    def test_a_removed_device_is_softer_than_a_connected_one(self):
+        for name in impossible_sounds.SETS:
+            loud = [loudness(read(str(ROOT / f"sounds/{name}/masters/device-{e}.wav"))[0]) for e in ("in", "out")]
+            self.assertGreater(loud[0] - loud[1], .5, name)
+        self.assertGreater(table()["device-in"][0], table()["device-out"][0])
+
+
+class Strokes(Copy):
+    """A device is told by how many strokes it has, and where they go."""
+    def named(self, name, event, sound):
+        folder = self.root / "sounds" / name
+        write_master(str(folder / f"masters/{event}.wav"), sound)
+        write_os(str(folder / f"os-format/{event}.wav"), to_os(sound))
+        done = self.run_here("source/check.py", "sounds")
+        self.assertEqual((done.returncode, done.stderr), (1, ""))
+        return [line for line in done.stdout.splitlines() if f"{name}/" in line and f"/{event}.wav: " in line]
+
+    def test_no_two_sounds_of_a_set_have_the_same_shape(self):
+        for name in impossible_sounds.SETS:
+            shapes = {e: (len(STROKES[name, e]), tuple(n for s, k, *_, notes in TUNES if (s, k) == (name, e) for _, n in notes)) for e in ("device-in", "device-out", "device-failed", "notify", "error")}
+            self.assertEqual(len(set(shapes.values())), 5, shapes)
+
+    def test_a_stroke_that_is_missing_or_too_many_is_named(self):
+        sound, _ = read(str(ROOT / "sounds/four-notes/masters/device-failed.wav"))
+        two, four = sound.copy(), np.pad(sound, ((0, 0), (0, 9600)))
+        two[:, 14000:] = 0
+        four[:, 21600:21600 + 7000] += sound[:, :7000]
+        t = np.arange(sound.shape[1]) / 48000
+        held = np.stack([np.sin(2 * np.pi * 466.16 * t) * np.minimum(1, t / .003) * .1] * 2) * np.maximum(0, 1 - t)
+        for other, count in ((two, 2), (four, 4), (held, 1)):
+            lines = [line for line in self.named("four-notes", "device-failed", other) if "strokes at" in line]
+            self.assertEqual([len(line.split("strokes at ")[1].split(" s,")[0].split(", ")) for line in lines], [count, count])
+
+    def test_one_sound_in_the_place_of_another_is_named(self):
+        for old, new in (("device-in", "device-out"), ("device-out", "device-in"), ("device-in", "error"), ("notify", "device-in")):
+            lines = self.named("endless-rise", new, read(str(ROOT / f"sounds/endless-rise/masters/{old}.wav"))[0])
+            self.assertTrue([line for line in lines if "the note at" in line or "strokes at" in line], (old, new))
+            for q in ("masters", "os-format"):
+                shutil.copy(ROOT / f"sounds/endless-rise/{q}/{new}.wav", self.root / f"sounds/endless-rise/{q}/{new}.wav")
+
+    def test_a_tune_without_its_event_is_named(self):
+        place = self.root / "manifest.json"
+        listed = json.loads(place.read_text())
+        del listed["events"]["device-in"]
+        place.write_text(json.dumps(listed))
+        shutil.rmtree(self.root / "sounds/silk")
+        self.assertIn("silk/masters/device-in.wav: missing, and it has a tune", self.run_here("source/check.py", "sounds").stdout)
+
+
+class New(Copy):
+    """The order in docs/making.md for a new event, with a sound that every set borrows."""
+    STEPS = (("tools/events.py", "--write"), ("source/impossible_sounds.py", "sounds", "chime"), ("source/verify.py", "--write"))
+
+    def setUp(self):
+        super().setUp()
+        shutil.copy(ROOT / "events.json", self.root / "events.json")
+        shutil.copytree(ROOT / "tests/names", self.root / "tests/names")
+        self.manifest = self.root / "manifest.json"
+
+    def begin(self, functions=True):
+        listed, mapped = (json.loads((self.root / f).read_text()) for f in ("manifest.json", "events.json"))
+        listed["events"]["chime"] = "SOUND_CHIME"
+        mapped["uses"]["chime"] = "A clock strikes"
+        next(r for r in mapped["events"] if r.get("sound") == "notify")["sound"] = "chime"
+        self.manifest.write_text(json.dumps(listed))
+        (self.root / "events.json").write_text(json.dumps(mapped))
+        path = self.root / "docs/quality.md"
+        path.write_text(path.read_text().replace("| `click` |", "| `chime` | -36 LUFS | 0.16 s |\n| `click` |"))
+        for name in ("four", "rise", "silk") if functions else ():
+            path = self.root / f"source/{name}.py"
+            path.write_text(path.read_text() + "\n\nchime = click\n")
+
+    def go(self, *steps, before=""):
+        return [(done.returncode, done.stdout + done.stderr) for done in (self.run_here(*step, before=before) for step in steps or self.STEPS)]
+
+    def test_the_whole_order_brings_a_new_event_in(self):
+        old = {p: p.read_bytes() for p in (self.root / "sounds").rglob("*.wav")}
+        self.begin()
+        self.assertEqual([status for status, _ in self.go()], [0, 0, 0])
+        self.assertIn("| `chime.wav` | `SOUND_CHIME` | A clock strikes |", (self.root / "docs/use.md").read_text())
+        self.assertEqual(self.go(("source/verify.py",)), [(0, f"{len(old) + 6} sound files match\n")])
+        self.assertEqual({p: p.read_bytes() for p in old}, old)
+
+    def test_what_is_missing_is_named(self):
+        self.begin(functions=False)
+        status, said = self.go(self.STEPS[1])[0]
+        self.assertEqual((status, said), (1, "endless-rise has no sound for chime; silk has no sound for chime; four-notes has no sound for chime\n"))
+        self.go(self.STEPS[0])
+        status, said = self.go(self.STEPS[2])[0]
+        self.assertEqual((status, said.count(" is missing\n")), (1, 6))
+        path = self.root / "docs/quality.md"
+        path.write_text(path.read_text().replace("| `chime` |", "| `chimes` |"))
+        self.assertIn("docs/quality.md has no row for chime", self.go(self.STEPS[1])[0][1])
+        self.assertEqual(self.go(("source/impossible_sounds.py", "sounds", "gong"))[0][0], 1)
+
+    def test_an_event_without_a_use_or_with_another_name_is_refused(self):
+        self.begin()
+        page = (self.root / "docs/use.md").read_bytes()
+        listed, mapped = json.loads(self.manifest.read_text()), json.loads((self.root / "events.json").read_text())
+        for change, what in ((lambda a, b: b["uses"].pop("chime"), "chime has no use"), (lambda a, b: b["uses"].update(gong="x"), "gong has a use and is not in manifest.json"),
+                             (lambda a, b: a["events"].update(chime="SOUND_BELL"), "chime is called SOUND_BELL in manifest.json, has to be SOUND_CHIME")):
+            a, b = json.loads(json.dumps([listed, mapped]))
+            change(a, b)
+            self.manifest.write_text(json.dumps(a))
+            (self.root / "events.json").write_text(json.dumps(b))
+            [(status, said)] = self.go(self.STEPS[0])
+            self.assertEqual(status, 1)
+            self.assertIn(what, said)
+            self.assertEqual((self.root / "docs/use.md").read_bytes(), page)
+
+    def test_every_step_may_end_in_the_middle(self):
+        old = {p: p.read_bytes() for p in (self.root / "sounds").rglob("*.wav")}
+        self.begin()
+        listed = self.manifest.read_bytes()
+        self.go(self.STEPS[0])
+        between = "import impossible_sounds; sys.modules['impossible_sounds'].write_os = lambda *a: __import__('os')._exit(9)"
+        done = subprocess.run([sys.executable, "-c", f"import sys; sys.path.insert(0, 'source'); {between}; impossible_sounds.build(('sounds', 'silk', 'chime', -36.0, .16))"], cwd=self.root)
+        self.assertEqual(done.returncode, 9)
+        self.assertTrue((self.root / "sounds/silk/masters/chime.wav").is_file())
+        status, said = self.go(("source/verify.py",))[0]
+        self.assertEqual(status, 1)
+        self.assertIn("sounds/silk/masters/chime.wav is not in the manifest", said)
+        self.assertIn("sounds/silk/os-format/chime.wav is missing", self.go(self.STEPS[2])[0][1])
+        self.assertEqual(self.go(self.STEPS[1])[0][0], 0)
+        held = "import os; os.replace = lambda a, b: (_ for _ in ()).throw(PermissionError(13, 'The process cannot access the file', str(b)))"
+        for fault, what in ((FULL.replace("\n", "\n"), "No space left on device"), (held, "cannot access the file")):
+            status, said = self.go(self.STEPS[2], before=fault)[0]
+            self.assertEqual((status, what in said, self.manifest.read_bytes()), (1, True, listed), said)
+        self.assertEqual([status for status, _ in self.go()], [0, 0, 0])
+        self.assertEqual(self.go(("source/verify.py",))[0][0], 0)
+        self.assertEqual({p: p.read_bytes() for p in old}, old)
+        self.assertEqual(list(self.root.rglob("*.part")), [])
+
+    def test_a_file_that_nobody_lists_stays_and_is_named(self):
+        path = self.root / "sounds/silk/masters/other.wav"
+        shutil.copy(self.root / CLICK, path)
+        status, said = self.go(self.STEPS[2])[0]
+        self.assertEqual((status, said, path.is_file()), (1, "sounds/silk/masters/other.wav is not in the manifest\n", True))
 
 
 if __name__ == "__main__":

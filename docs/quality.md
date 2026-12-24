@@ -10,6 +10,9 @@
 | `error` | -21 LUFS | 1.25 s |
 | `recycle` | -24 LUFS | 1.7 s |
 | `click` | -36 LUFS | 0.16 s |
+| `device-in` | -23 LUFS | 1.3 s |
+| `device-out` | -24 LUFS | 1.1 s |
+| `device-failed` | -22 LUFS | 1.25 s |
 
 The check reads this table, and a master may be half a LUFS away from it. The rest is the same for every sound:
 
@@ -19,6 +22,7 @@ The check reads this table, and a master may be half a LUFS away from it. The re
 | First and last sample | Zero, so nothing pops |
 | Steady offset | Less than a ten-thousandth of the peak |
 | Header | A plain 44-byte WAV header with the true size; only whole chunks may follow the sound |
+| Strokes | As many as written down, each within 20 ms, for a sound that is told by its steps |
 | Notes | Within a tenth of a semitone, in both qualities, where a tune or a step is written down |
 
 The OS format is its master with left and right added up to one channel: the same length to a tenth of a millisecond, and the same loudness as that sum to a tenth of a dB. What left and right do not share is lost in the sum, so on two speakers the OS format may be up to 2 dB quieter than its master.
@@ -29,8 +33,8 @@ A person who listens. The measurements only keep out faults that an ear can miss
 
 ## What does a new set need?
 
-1. An idea in one sentence that all six sounds share.
-2. All six events, each at the loudness of the table.
+1. An idea in one sentence that all its sounds share.
+2. Every event of `manifest.json`, each at the loudness of the table.
 3. A generator in `source/`, with no sample of anybody else, named in `SETS` of `source/impossible_sounds.py`.
 4. Its entry in [`manifest.json`](../manifest.json), its table in [the sets](sets.md), and its name, idea and sentences in `SETS` and `EV` of `site/sounds.js`, its colours beside those of the other sets in `site/sounds.css`, and the words that count the sets in `site/index.html`. The tests say what is missing.
 5. A comparison with the other sets on the page, by ear, on small speakers and on headphones.

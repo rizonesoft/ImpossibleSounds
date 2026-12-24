@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The map of the events of a desktop: events.json, and the tables of docs/events.md that are made from it.
+"""The map of the events of a desktop: events.json, and the tables that are made from it in docs/events.md and, for the sounds of manifest.json, in docs/use.md.
 
-    python3 tools/events.py            is the map whole, and does the page say what it says?
+    python3 tools/events.py            is the map whole, and do the pages say what it says?
     python3 tools/events.py --write    write the tables
 
 Every name in tests/names/ stands in one row. An event is playable (its sound is in manifest.json), planned (its sound is being made) or silent (with the reason).
@@ -58,6 +58,8 @@ def faults(root):
         want = set((root / "tests/names" / file).read_text(encoding="utf-8").splitlines()[1:])
         wrong += [f"{n} of {system} has no event" for n in sorted(want - seen[system])] + [f"{n} is no name of {system}" for n in sorted(seen[system] - want - {None})]
     wrong += [f"{r.get('event')} is an event that no other system has a name for" for r in rows if not r.get("windows") and not r.get("linux")]
+    wrong += [f"{s} is called {n} in manifest.json, has to be {constant(s)}" for s, n in made.items() if n != constant(s)]
+    wrong += [f"{s} has no use" for s in made if not str(mapped["uses"].get(s, "")).strip()] + [f"{s} has a use and is not in manifest.json" for s in mapped["uses"] if s not in made]
     wrong += [f"no event has the sound {s}" for s in sounds if s not in {r.get("sound") for r in rows}]
     return wrong, mapped, made
 
@@ -72,24 +74,32 @@ def tables(mapped, made):
     }
 
 
+def files(mapped, made):
+    """The same for docs/use.md: each file with its name in Impossible OS and its use."""
+    return {"files": "\n".join(["| File | Name in Impossible OS | Plays when |", "| --- | --- | --- |", *(f"| `{s}.wav` | `{name}` | {mapped['uses'][s]} |" for s, name in made.items())])}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, allow_abbrev=False)
     parser.add_argument("--write", action="store_true")
-    write, page = parser.parse_args().write, ROOT / "docs/events.md"
+    write, pages = parser.parse_args().write, []
     try:
         wrong, mapped, made = faults(ROOT)
-        old = new = page.read_text(encoding="utf-8")
-        for name, table in ({} if wrong else tables(mapped, made)).items():
-            new, places = re.subn(rf"(<!-- made:{name} -->\n).*?(<!-- /made:{name} -->)", lambda m: m[1] + table + "\n" + m[2], new, flags=re.S)
-            if places != 1:
-                wrong.append(f"docs/events.md has {places} places for {name}")
-        if not wrong and new != old:
+        for file, parts in () if wrong else (("docs/events.md", tables(mapped, made)), ("docs/use.md", files(mapped, made))):
+            old = new = (ROOT / file).read_text(encoding="utf-8")
+            for name, table in parts.items():
+                new, places = re.subn(rf"(<!-- made:{name} -->\n).*?(<!-- /made:{name} -->)", lambda m: m[1] + table + "\n" + m[2], new, flags=re.S)
+                if places != 1:
+                    wrong.append(f"{file} has {places} places for {name}")
+            if new != old:
+                pages.append((file, new))
+        for file, new in () if wrong else pages:     # only when every page is right
             if write:
-                whole.write(page, new)
+                whole.write(ROOT / file, new)
             else:
-                wrong = ["docs/events.md is out of date: python3 tools/events.py --write"]
+                wrong.append(f"{file} is out of date: python3 tools/events.py --write")
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
-        wrong = [f"events.json, manifest.json or docs/events.md is not whole: {type(error).__name__} {error}"]
+        wrong = [f"events.json, manifest.json or a page is not whole: {type(error).__name__} {error}"]
     print("\n".join(wrong) or f"{len(mapped['events'])} events, {sum('sound' in r for r in mapped['events'])} with a sound")
     return int(bool(wrong))
 

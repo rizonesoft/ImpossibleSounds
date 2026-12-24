@@ -1,6 +1,6 @@
 # The three sets
 
-Every set has the same six sounds, so that one can take the place of another.
+Every set has the same sounds, so that one can take the place of another.
 
 ## Four notes
 
@@ -14,6 +14,9 @@ The default. Felt piano, wood and a few people humming. The tune says the name, 
 | Error | A hummed "mm-mm", the way a person says no |
 | Recycle Bin | The notes fall and bounce like wooden balls |
 | Click | One key, barely touched |
+| Device connected | im-POS, the first step of the name |
+| Device removed | The same step back, softer |
+| Device failed | im, im, im: the step never comes |
 
 ## The endless rise
 
@@ -27,6 +30,9 @@ Glass, and one impossible staircase. The startup sound climbs twelve steps throu
 | Error | Two steps half an octave apart, which some hear rise and others hear fall |
 | Recycle Bin | Steps that tumble down and never land |
 | Click | One damped step |
+| Device connected | One step up |
+| Device removed | The same step down |
+| Device failed | The foot finds the step it stands on, three times |
 
 ## Silk
 
@@ -40,6 +46,9 @@ Cloth and silk strings. The Silk wallpaper of Impossible OS is read from left to
 | Error | A thread snags and the strings close in |
 | Recycle Bin | The cloth slides off with a swish |
 | Click | A fingertip on silk |
+| Device connected | A thread goes through the cloth, a fifth up |
+| Device removed | The thread is drawn out again |
+| Device failed | The needle meets a knot three times |
 
 ## How do I change the default set?
 

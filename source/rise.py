@@ -162,3 +162,30 @@ def recycle():
         wash += filt(noise, bp(f, 1.6)) * np.exp(-.5 * ((t - .10 - .135 * j) / .10) ** 2) * (.9 - .08 * j)
     m.add(wash * .055)
     return reverb(m.b, SHORT, -8), dict(at=at)
+
+
+def device_in():
+    """One step of the staircase, a fifth up, and the glass rings on."""
+    rng = np.random.default_rng(107); m = Mix(2.0); at = [0, .12]
+    m.add(tapped(2, rng, vel=.75, tau=.17, place=-.3, sec=1.4), at[0])
+    m.add(tapped(9, rng, vel=1.0, tau=.42, place=.3, sec=1.8), at[1])
+    return reverb(m.b, SHORT, -12), dict(at=at)
+
+
+def device_out():
+    """The same step down, and a cloth on the glass."""
+    rng = np.random.default_rng(108); m = Mix(2.0); at = [0, .12]
+    m.add(tapped(9, rng, vel=.95, tau=.17, dark=.8, place=.3, sec=1.4), at[0])
+    m.add(tapped(2, rng, vel=.80, tau=.28, dark=2.0, place=-.3, sec=1.6), at[1])
+    return reverb(m.b, SHORT, -12), dict(at=at)
+
+
+def device_failed():
+    """The foot looks for the next step three times and finds the one it stands on, each time duller."""
+    rng = np.random.default_rng(109); m = Mix(1.8); at = [0, .14, .28]
+    for i, a in enumerate(at):
+        m.add(tapped(2, rng, vel=.95 - .05 * i, tau=.13 - .02 * i, dark=1.4 * (i + 1), tink=1.1, place=(-.3, 0, .3)[i], sec=1.2), a)
+        t = tline(.4)
+        m.add(pan(np.sin(TAU * 124 * t) * strike_env(t, .004, .045) * (.16 + .12 * i), 0), a)
+    m.add(tapped(1, rng, vel=.20, tau=.11, dark=4.2, tink=.4, sec=1.0), at[2])
+    return reverb(m.b, SHORT, -14), dict(at=at)

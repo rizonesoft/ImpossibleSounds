@@ -265,7 +265,8 @@
       "name": "events",
       "kind": "made",
       "here": [
-        "docs/events.md"
+        "docs/events.md",
+        "docs/use.md"
       ],
       "check": [
         "python3",

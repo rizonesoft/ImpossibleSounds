@@ -182,3 +182,32 @@ def recycle():
         m.add(string(p, rng, vel=v, place=pl, ring=.40 if not last else .75, soft=1.1, sec=1.5,
                      glide=(lambda u: -5.0 * smooth((u - .05) / .42)) if last else None), at)
     return reverb(m.b, SMALL, -10), {}
+
+
+def device_in():
+    """A thread goes through the cloth: two strings, a fifth up, and the fold lights where it comes out."""
+    rng = np.random.default_rng(207); L = 1.8; m = Mix(L); t = tline(L); at = [0, .13]
+    x = np.interp(t, [0, .5], [.52, .74])
+    m.add(cloth(x, rng, chord_a=AFTER, chord_b=AFTER, bow=.10, indigo=.3, low=60, shift=3) * ramp(t, .05, .22) * np.exp(-np.maximum(t - .22, 0) / .15) * .8)
+    for p, a, v, pl in ((65, at[0], .75, -.25), (72, at[1], 1.0, .25)):
+        m.add(string(p, rng, vel=v, place=pl, ring=.42 if a == 0 else .75, soft=.95, sec=1.6), a)
+    return reverb(m.b, SMALL, -12), dict(at=at)
+
+
+def device_out():
+    """The thread is drawn out again: the fifth down, and a short brush of the cloth."""
+    rng = np.random.default_rng(208); L = 1.8; m = Mix(L); t = tline(L); at = [0, .13]
+    x = np.interp(t, [0, .5], [.70, .50])
+    m.add(rustle(x, rng, 1.0, .5, 4) * ramp(t, .02, .10) * np.exp(-np.maximum(t - .12, 0) / .09) * .30)
+    for p, a, v, pl in ((72, at[0], .85, .25), (65, at[1], .85, -.25)):
+        m.add(string(p, rng, vel=v, place=pl, ring=.40 if a == 0 else .50, soft=1.2, sec=1.5), a)
+    return reverb(m.b, SMALL, -12), dict(at=at)
+
+
+def device_failed():
+    """The needle meets a knot: the same string three times, held shorter each time."""
+    rng = np.random.default_rng(209); m = Mix(1.6); at = [0, .15, .30]
+    for i, a in enumerate(at):
+        m.add(string(65, rng, vel=.95, place=(-.2, 0, .2)[i], ring=.16 - .045 * i, soft=1.1 + .15 * i, sec=1.0, touch=1.4 + .5 * i), a)
+        m.add(string(53, rng, vel=.42 + .12 * i, place=0, ring=.16, soft=1.4, sec=1.0, touch=.6), a)
+    return reverb(m.b, SMALL, -14), dict(at=at)

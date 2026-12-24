@@ -1,6 +1,17 @@
 {
   "schema": 1,
-  "planned": ["device-in", "device-out", "device-failed", "battery-low", "battery-critical", "charging", "message", "reminder", "alarm", "question", "permission", "screenshot", "volume"],
+  "planned": ["battery-low", "battery-critical", "charging", "message", "reminder", "alarm", "question", "permission", "screenshot", "volume"],
+  "uses": {
+    "startup": "The desktop opens",
+    "shutdown": "The desktop closes",
+    "notify": "A message arrives",
+    "error": "Something went wrong",
+    "recycle": "A file is thrown away",
+    "click": "A control is pressed; best left off by default",
+    "device-in": "A device is plugged in and can be used",
+    "device-out": "A device is gone",
+    "device-failed": "A device is plugged in and does not work"
+  },
   "events": [
     {"event": "desktop-open", "means": "The desktop opens after signing in", "windows": [".Default/WindowsLogon"], "linux": ["desktop-login"], "sound": "startup"},
     {"event": "desktop-close", "means": "The person signs out, or the computer shuts down", "windows": [".Default/WindowsLogoff", ".Default/SystemExit"], "linux": ["desktop-logout", "system-shutdown"], "sound": "shutdown"},

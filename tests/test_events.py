@@ -198,8 +198,9 @@ class Page(unittest.TestCase):
         (self.root / "manifest.json").write_text(json.dumps(listed))
         self.assertIn("alarm is in manifest.json and still planned", self.look("--repair")[3])
         self.good["planned"].remove("alarm")
+        self.good["uses"]["alarm"] = "An alarm is due"
         self.put(self.good)
-        self.assertEqual(self.look("--repair")[:3], (0, "changed", ["docs/events.md"]))
+        self.assertEqual(self.look("--repair")[:3], (0, "changed", ["docs/events.md", "docs/use.md"]))
         self.assertIn("| `alarm` |\n", self.page.read_text())
         del listed["events"]["alarm"]
         (self.root / "manifest.json").write_text(json.dumps(listed))

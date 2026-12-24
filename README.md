@@ -15,7 +15,7 @@
 [![Site](https://github.com/rizonesoft/ImpossibleSounds/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/rizonesoft/ImpossibleSounds/actions/workflows/pages.yml)
 [![Drift](https://github.com/rizonesoft/ImpossibleSounds/actions/workflows/drift.yml/badge.svg?branch=main)](https://github.com/rizonesoft/ImpossibleSounds/actions/workflows/drift.yml)
 [![Sets: 3](https://img.shields.io/badge/Sets-3-0078D4)](https://sounds.impossibleos.co/)
-[![Sounds: 18](https://img.shields.io/badge/Sounds-18-0078D4)](https://sounds.impossibleos.co/)
+[![Sounds: 27](https://img.shields.io/badge/Sounds-27-0078D4)](https://sounds.impossibleos.co/)
 [![Masters: 48 kHz 24-bit](https://img.shields.io/badge/Masters-48%20kHz%2024--bit-0078D4)](docs/quality.md)
 [![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-blue)](LICENSE)
 <!-- /made:badges -->
@@ -37,7 +37,7 @@
 </picture></a>
 
 <!-- made:counts -->
-**3 sets, 18 sounds, 36 files.** Each sound comes as a master (48 kHz, 24-bit, stereo) and in the OS format (22,050 Hz, 16-bit, mono). The default set is Four notes.
+**3 sets, 27 sounds, 54 files.** Each sound comes as a master (48 kHz, 24-bit, stereo) and in the OS format (22,050 Hz, 16-bit, mono). The default set is Four notes.
 <!-- /made:counts -->
 
 <!-- made:release -->
@@ -52,7 +52,7 @@
 | **The endless rise** | Glass | One impossible staircase that climbs and lands where it began |
 | **Silk** | Cloth and silk strings | The Silk wallpaper read from left to right like sheet music |
 
-Each set has the same six sounds: startup, shutdown, notification, error, Recycle Bin and click. [What each one says](docs/sets.md).
+Each set has the same sounds: startup, shutdown, notification, error, Recycle Bin, click, and a device that is connected, removed or not working. [What each one says](docs/sets.md).
 
 ## How do I use a sound?
 

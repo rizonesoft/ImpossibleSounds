@@ -8,7 +8,10 @@
     "notify": "SOUND_NOTIFY",
     "error": "SOUND_ERROR",
     "recycle": "SOUND_RECYCLE",
-    "click": "SOUND_CLICK"
+    "click": "SOUND_CLICK",
+    "device-in": "SOUND_DEVICE_IN",
+    "device-out": "SOUND_DEVICE_OUT",
+    "device-failed": "SOUND_DEVICE_FAILED"
   },
   "sets": [
     {
@@ -133,6 +136,66 @@
             "channels": 1,
             "bytes": 12866,
             "sha256": "a221e6d162668018510a46cbaa083480f3017dbf5ed1d01492908986c34bed55"
+          }
+        },
+        "device-in": {
+          "master": {
+            "path": "sounds/four-notes/masters/device-in.wav",
+            "seconds": 1.3,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 374444,
+            "sha256": "5dfd8faf69cfa51c11701cf9fd91721b28cf61bbd8bd4541a6b87092f79a670a"
+          },
+          "os": {
+            "path": "sounds/four-notes/os-format/device-in.wav",
+            "seconds": 1.3,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 57374,
+            "sha256": "010eaafa3379b807faacdb4d2dd27a492a935dd7230611e35e1bb8b7ab99a4be"
+          }
+        },
+        "device-out": {
+          "master": {
+            "path": "sounds/four-notes/masters/device-out.wav",
+            "seconds": 1.1,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 316844,
+            "sha256": "d4bdac787dd2ea4487e3087ee9106a55df1c2628023b3aba555150df11cb663c"
+          },
+          "os": {
+            "path": "sounds/four-notes/os-format/device-out.wav",
+            "seconds": 1.1,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 48554,
+            "sha256": "f2a0e7dcb69259157f5358703efb2e960daab6b4ac95910933b02c8f9dc6d32e"
+          }
+        },
+        "device-failed": {
+          "master": {
+            "path": "sounds/four-notes/masters/device-failed.wav",
+            "seconds": 1.02,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 293804,
+            "sha256": "861fd3b3701a85fc2d8a22fb668d10f2339a8448399d4b9192479650769106d3"
+          },
+          "os": {
+            "path": "sounds/four-notes/os-format/device-failed.wav",
+            "seconds": 1.02,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 45026,
+            "sha256": "3b87b4b5a9405217d995869d650b4fdce090d2e607ab988e1752d039644a33ff"
           }
         }
       }
@@ -260,6 +323,66 @@
             "bytes": 12866,
             "sha256": "df3f4af7572e40c97d7b73fb3859e64ad332d446a0bd5d48a4acb85945f54388"
           }
+        },
+        "device-in": {
+          "master": {
+            "path": "sounds/endless-rise/masters/device-in.wav",
+            "seconds": 1.3,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 374444,
+            "sha256": "40a0920a562c0defd25a71fbdf61b27419205c0b0bb9eb8595afa8b4733bc84c"
+          },
+          "os": {
+            "path": "sounds/endless-rise/os-format/device-in.wav",
+            "seconds": 1.3,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 57374,
+            "sha256": "6a16006f8dcf87bdaada0e35af458eb443cf34a0a0975b4ccd9f84e653871b46"
+          }
+        },
+        "device-out": {
+          "master": {
+            "path": "sounds/endless-rise/masters/device-out.wav",
+            "seconds": 1.1,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 316844,
+            "sha256": "b9b9bb2e56ca1072e30f6bb2eacf984b385f97200ed4a7252413e693a256eee9"
+          },
+          "os": {
+            "path": "sounds/endless-rise/os-format/device-out.wav",
+            "seconds": 1.1,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 48554,
+            "sha256": "1135e340a22041ed32e8edd8808d49677bd20bf4856e60736650a7c66ad12682"
+          }
+        },
+        "device-failed": {
+          "master": {
+            "path": "sounds/endless-rise/masters/device-failed.wav",
+            "seconds": 1.25,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 360044,
+            "sha256": "e827584fba0078ce580482fc531ab7a36f9d59e1a17adfd08c5d5120bede6abc"
+          },
+          "os": {
+            "path": "sounds/endless-rise/os-format/device-failed.wav",
+            "seconds": 1.25,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 55170,
+            "sha256": "e024444669921c58d975115152482bab7c9c7ddf8c193bdc402242ab987016e6"
+          }
         }
       }
     },
@@ -385,6 +508,66 @@
             "channels": 1,
             "bytes": 12866,
             "sha256": "5b7124dc7406ddde1ebc288c1f3bb4e75d6e5446a0c2dac58afe123333c88877"
+          }
+        },
+        "device-in": {
+          "master": {
+            "path": "sounds/silk/masters/device-in.wav",
+            "seconds": 1.3,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 374444,
+            "sha256": "5dc80fbea372cdd7777c81ada5c81410bd5427b5f194465c87b3148ba716b2af"
+          },
+          "os": {
+            "path": "sounds/silk/os-format/device-in.wav",
+            "seconds": 1.3,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 57374,
+            "sha256": "3987d4913b1cd0e9492953433b27f8b138149e6c77d92bb1958d3ce0ca8f84dd"
+          }
+        },
+        "device-out": {
+          "master": {
+            "path": "sounds/silk/masters/device-out.wav",
+            "seconds": 1.1,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 316844,
+            "sha256": "72628bc41f65c69adf04e54523f4cb2aeeaa7ac5fc9d0e3592e4efcaaf12cb56"
+          },
+          "os": {
+            "path": "sounds/silk/os-format/device-out.wav",
+            "seconds": 1.1,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 48554,
+            "sha256": "f699d4787aa8b35bf79acd5ed623bd6d97a4676ac04882457f37ad7c5d6f88fc"
+          }
+        },
+        "device-failed": {
+          "master": {
+            "path": "sounds/silk/masters/device-failed.wav",
+            "seconds": 1.25,
+            "sample_rate": 48000,
+            "bits": 24,
+            "channels": 2,
+            "bytes": 360044,
+            "sha256": "01f2f6164a5b80e6165ca7fba14a02dff28bed20fb18c9a960ee76a9dbc2cec8"
+          },
+          "os": {
+            "path": "sounds/silk/os-format/device-failed.wav",
+            "seconds": 1.25,
+            "sample_rate": 22050,
+            "bits": 16,
+            "channels": 1,
+            "bytes": 55170,
+            "sha256": "a71e2efdeecee1aa2b96da0aa2547408c4a1750b8175c0894ab4a875c34bc6f0"
           }
         }
       }
