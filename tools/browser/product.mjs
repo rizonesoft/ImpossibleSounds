@@ -364,8 +364,8 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       }
       if (!reached) say('the link to the release is not reached by keyboard after the ZIPs');
       if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) say('the page is wider than the window');
-      const {width: wide} = await page.locator('#release').boundingBox();
-      if (wide > width) say(`the sentence of the release is ${wide} wide`);
+      const [own, above] = await page.evaluate(() => ['#release', '#take .take'].map(s => { const {left, right} = document.querySelector(s).getBoundingClientRect(); return [left, right]; }));
+      if (own.join() !== above.join()) say(`the sentence of the release goes from ${own.join(' to ')}, and the ZIPs from ${above.join(' to ')}`);
     }))),
     ...(engine !== 'chromium' ? [] : [part('the downloads', {}, true, async page => {
       const links = await page.evaluate(() => [...document.querySelectorAll('#take a[download]')].map(a => [a.getAttribute('href'), a.textContent + (a.closest('p')?.textContent ?? '')]));

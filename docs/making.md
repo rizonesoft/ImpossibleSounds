@@ -57,7 +57,12 @@ git push --atomic origin main v1.0.0
 
 GitHub then checks the tag, tests its commit, builds the archives, puts them into a draft, reads every file back and only then makes the release public. The website and the README name it a few minutes later.
 
-**When it fails, nothing is public.** After a fault of the network, start the failed run again on GitHub: it takes its own draft away and begins anew. After a fault in the files, repair it, raise the version and tag that. Never move a tag, and never change a release that is public.
+**What do I do when it fails?** Look at [the releases](https://github.com/rizonesoft/ImpossibleSounds/releases) first.
+
+- The version is not there: nothing is public. After a fault of the network, start the failed run again: it takes its own draft away and begins anew. After a fault in the files, repair it, raise the version and tag that.
+- The version is there: it became public, and only the last look at it failed. Start the run again: it reads the release back, changes nothing and says whether it is what was built.
+
+Never move a tag, and never change a release that is public. When the last look finds a difference, raise the version and release that.
 
 ## Is the tune anybody else's?
 

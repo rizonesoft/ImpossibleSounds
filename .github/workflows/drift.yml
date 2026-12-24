@@ -1,6 +1,6 @@
 name: Drift
 
-# Every six hours everything taken, made or published here is compared with its source: the files of the other
+# Every six hours, and after each release, everything taken, made or published here is compared with its source: the files of the other
 # repositories, the README, the box on GitHub, the family and every file of the live website. What a machine may repair
 # is repaired, tested and only then put on main and published; the rest becomes one issue, which closes by itself.
 # The job that runs code of another repository can write nothing: it hands its repair on as a patch.
@@ -8,6 +8,9 @@ on:
   schedule:
     - cron: "23 */6 * * *"
   workflow_dispatch:
+  workflow_run:     # a release: release.json, the README and the page name it
+    workflows: [Release]
+    types: [completed]
 
 permissions:
   contents: read

@@ -26,7 +26,7 @@ jobs:
   # One commit for the whole run, and only the newest: a run started again never brings an old site back.
   which:
     if: >-
-      github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' ||
+      github.ref == 'refs/heads/main' && (inputs.commit || github.event_name != 'workflow_run' ||
       github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest

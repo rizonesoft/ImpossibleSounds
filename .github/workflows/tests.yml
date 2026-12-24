@@ -2,6 +2,7 @@ name: Tests
 
 on:
   push:
+    branches: ["**"]     # a tag is tested by release.yml, once it is a right one
   pull_request:
   workflow_dispatch:
   workflow_call:   # drift.yml, for the commit it repaired

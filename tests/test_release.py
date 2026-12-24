@@ -52,6 +52,8 @@ class Version(Folder):
         cases = (("# Nothing\n", "has no entry"), (NOTES.replace("1.10.0", "1.11.0"), "the newest entry of CHANGELOG.md is 1.11.0"),
                  (NOTES.replace("First.", ""), "1.0.0 says nothing"), (NOTES.replace("2026-12-24", "2026-02-30"), "1.0.0 has no real date"),
                  (NOTES.replace("1.0.0 (", "1.0 ("), "is not of the form"), (NOTES.replace("(2026-12-24)", "2026-12-24"), "is not of the form"),
+                 (NOTES.replace("## 1.0.0", "  ## 1.0.0"), "is not of the form"), (NOTES.replace("## 1.0.0", "# 1.0.0"), "is not of the form"),
+                 ("# What changed\n\n ## 1.11.0 (2027-02-01)\n\nNew.\n\n" + NOTES, "is not of the form"), (NOTES.replace("## 1.9.0", "##1.9.0"), "is not of the form"),
                  (NOTES.replace("1.0.0", "1.9.0"), "1.9.0 stands below 1.9.0"), (NOTES.replace("1.0.0", "1.9.1"), "1.9.1 stands below 1.9.0"))
         for notes, what in cases:
             self.say(notes=notes)
@@ -166,6 +168,8 @@ class Hub:
         if self.fault != "ignored":
             self.all[made["id"]]["draft"] = False
             self.opened += 1
+        if self.fault == "moved":
+            self.tags = [OTHER]
         if self.fault == "lost":
             raise urllib.error.URLError("no answer")
 
@@ -176,11 +180,12 @@ class Publish(Folder):
         there = tempfile.TemporaryDirectory()
         cls.addClassCleanup(there.cleanup)
         cls.built = Path(there.name) / "built"
-        cls.version, _ = release.build(ROOT, cls.built)
+        cls.version, _ = cls.made = release.build(ROOT, cls.built)
         cls.tag = f"v{cls.version}"
 
-    def go(self, hub, folder=None):
-        return release.publish(ROOT, self.tag, folder or self.built, hub, HERE)
+    def go(self, hub, folder=None, made=None):
+        with mock.patch.object(release, "contents", return_value=made or self.made):     # made once for all of these tests
+            return release.publish(ROOT, self.tag, folder or self.built, hub, HERE)
 
     def public(self, hub):
         return [r for r in hub.all.values() if not r["draft"]]
@@ -216,6 +221,33 @@ class Publish(Folder):
             hub.tags = tags
             self.assertRaisesRegex(Refused, f"names ({OTHER}|nothing)", self.go, hub)
             self.assertEqual(self.public(hub), [])
+
+    def test_a_tag_that_moves_in_the_last_moment_is_not_reported_as_success(self):
+        self.assertRaisesRegex(Refused, f"names {OTHER}", self.go, Hub("moved"))
+
+    def test_a_good_folder_of_another_commit_is_refused(self):
+        """Its checksums fit its archives, and its names, notes and version are the same."""
+        folder, name = self.root / "folder", f"impossible-sounds-silk-{self.version}.zip"
+        shutil.copytree(self.built, folder)
+        with zipfile.ZipFile(folder / name, "a") as more:
+            more.writestr("sounds/silk/masters/other.wav", b"other")
+        sums = (folder / "SHA256SUMS").read_text().replace(digest((self.built / name).read_bytes()), digest((folder / name).read_bytes()))
+        (folder / "SHA256SUMS").write_text(sums)
+        hub = Hub()
+        self.assertRaisesRegex(Refused, "is not what --out makes of this commit", self.go, hub, folder)
+        self.assertRaisesRegex(Refused, "is not what --out makes of this commit", release.publish, ROOT, self.tag, folder, hub, HERE)     # made anew
+        self.assertEqual(hub.all, {})
+
+    def test_changed_files_are_not_the_commit(self):
+        git = lambda *words: subprocess.run(["git", "-c", "user.name=x", "-c", "user.email=x@x", *words], cwd=self.root, check=True, capture_output=True, text=True).stdout.strip()
+        (self.root / "sound").write_text("one")
+        git("init", "-q")
+        git("add", "sound")
+        git("commit", "-qm", "one")
+        (self.root / "build").mkdir()
+        self.assertEqual(release.here(self.root), git("rev-parse", "HEAD"))
+        (self.root / "sound").write_text("two")
+        self.assertRaisesRegex(Refused, "M sound", release.here, self.root)
 
     def test_the_draft_of_a_person_stays(self):
         hub = Hub()
@@ -268,7 +300,9 @@ class Calls(unittest.TestCase):
         self.assertEqual(self.hub([{"object": {"type": "tag", "sha": OTHER}}, {"object": {"type": "commit", "sha": HERE}}]).commit("v1.0.0"), HERE)
         self.assertEqual(self.sent[1][1], f"https://api.github.com/repos/some/where/git/tags/{OTHER}")
         self.assertIsNone(self.hub([404]).commit("v1.0.0"))
-        self.assertRaises(urllib.error.HTTPError, self.hub([500]).commit, "v1.0.0")
+        with self.assertRaises(urllib.error.HTTPError) as failed:
+            self.hub([500]).commit("v1.0.0")
+        failed.exception.close()
 
     def test_long_lists_are_read_to_their_end(self):
         page = [{"tag_name": f"v0.0.{n}"} for n in range(100)]
@@ -288,6 +322,13 @@ class Calls(unittest.TestCase):
             release.GitHub("some/where", "token").ask("/x")
         self.assertNotIn("Authorization", call[0].headers)
         self.assertEqual(call[0].unredirected_hdrs["Authorization"], "Bearer token")
+        for strange in ("https://api.github.com.example.org/x", "https://example.org/x", "http://api.github.com/x", "https://uploads.github.com@example.org/", "file:///etc/hosts", "example"):
+            hub = self.hub([{}, {"id": 7}, [{"name": "a.zip", "url": strange}]])
+            self.assertRaisesRegex(Refused, "does not get the token", hub.add, {"upload_url": strange + "{?name}"}, "a.zip", b"PK")
+            self.assertEqual(self.sent, [])
+            hub.ask("/x")
+            self.assertRaisesRegex(Refused, "does not get the token", hub.read, {"id": 7})
+            self.assertEqual(len(self.sent), 3)     # the two lists, and nothing to the strange place
 
 
 def said(tag, date="2026-12-24T10:00:00Z", **more):
@@ -304,9 +345,30 @@ class Newest(Folder):
                 got = release.newest("rizonesoft/ImpossibleSounds")
             self.assertEqual(got if want is not None else got["version"], want if want is not None else "1.10.0")
 
+    def test_a_long_list_is_read_to_its_end(self):
+        pages = [[said(f"v2.0.{n}", prerelease=True) for n in range(100)], [said("v1.0.0")]]
+        with mock.patch.object(drift, "get", side_effect=lambda url: json.dumps(pages[int(url.rpartition("=")[2]) - 1]).encode()):
+            self.assertEqual(release.newest("rizonesoft/ImpossibleSounds"), self.ONE)
+        with mock.patch.object(drift, "get", side_effect=[json.dumps(pages[0]).encode(), None]):
+            self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
+
+    def test_a_broken_entry_is_no_answer(self):
+        for more in ({"draft": None}, {"draft": "false"}, {"prerelease": 0}, {"date": "2026-12-24garbage"}, {"date": "2026-12-24"}, {"date": None}, {"tag": None}):
+            entry = said(more.pop("tag", "v8.0.0"), more.pop("date", "2026-12-24T10:00:00Z"), **more)
+            with mock.patch.object(drift, "get", return_value=json.dumps([said("v1.0.0"), entry]).encode()):
+                self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
+
+    def test_a_link_is_not_written_through(self):
+        self.say()
+        (self.root / "other").write_text("mine")
+        (self.root / "release.json.part").symlink_to(self.root / "other")
+        with mock.patch.object(drift, "get", return_value=json.dumps([said("v1.0.0")]).encode()):
+            self.assertEqual(release.renew(self.root, True), 0)
+        self.assertEqual((json.loads((self.root / "release.json").read_text()), (self.root / "other").read_text()), (self.ONE, "mine"))
+
     def test_the_row_of_family_json(self):
         """The real tools/drift.py on a copy, with an answer of GitHub that stands in a file."""
-        for name in ("tools", "manifest.json", "family.json", "README.md", "release.json"):
+        for name in ("tools", "source", "manifest.json", "family.json", "README.md", "release.json"):
             (shutil.copytree if (ROOT / name).is_dir() else shutil.copy)(ROOT / name, self.root / name)
         family = json.loads((self.root / "family.json").read_text())
         family["rows"] = [r for r in family["rows"] if r["name"] in ("release", "readme")]
@@ -348,11 +410,11 @@ class Workflow(unittest.TestCase):
         self.assertNotIn("workflow_dispatch", head)
         self.assertIn("permissions:\n  contents: read\n", head)
         jobs = dict(re.findall(r"(?ms)^  ([a-z]+):\n(.*?)(?=^  [a-z]+:\n|^  # |\Z)", jobs))
-        self.assertEqual(list(jobs), ["check", "tests", "publish", "tell"])
+        self.assertEqual(list(jobs), ["check", "tests", "publish"])
         needs = {name: re.findall(r"(?m)^    needs: (.+)$", job) for name, job in jobs.items()}
-        self.assertEqual(needs, {"check": [], "tests": ["check"], "publish": ["tests"], "tell": ["publish"]})
+        self.assertEqual(needs, {"check": [], "tests": ["check"], "publish": ["tests"]})
         rights = {name: re.findall(r"(?m)^      ([a-z-]+: write)$", job) for name, job in jobs.items()}
-        self.assertEqual(rights, {"check": [], "tests": [], "publish": ["contents: write"], "tell": ["actions: write"]})
+        self.assertEqual(rights, {"check": [], "tests": [], "publish": ["contents: write"]})
         for job in jobs.values():
             self.assertNotIn("\n    if:", "\n" + job)     # a job runs only when the one before it succeeded
             self.assertNotIn("continue-on-error", job)
@@ -361,8 +423,10 @@ class Workflow(unittest.TestCase):
         self.assertIn("merge-base --is-ancestor HEAD origin/main", jobs["check"])
         self.assertIn('--check "$TAG"', jobs["check"])
         self.assertLess(jobs["publish"].index("--out build/release"), jobs["publish"].index('--publish "$TAG" --from build/release'))
-        self.assertIn("gh workflow run drift.yml", jobs["tell"])
-        self.assertIn("workflow_dispatch:", (ROOT / ".github/workflows/drift.yml").read_text())
+        others = {name: (ROOT / f".github/workflows/{name}.yml").read_text() for name in ("drift", "tests", "pages")}
+        self.assertIn("  workflow_run:     # a release: release.json, the README and the page name it\n    workflows: [Release]\n    types: [completed]\n", others["drift"])
+        self.assertIn("(inputs.commit || github.event_name != 'workflow_run' ||", others["pages"])     # what drift.yml tested is published after any release
+        self.assertIn('  push:\n    branches: ["**"]', others["tests"])     # a tag starts no tests before it was checked
 
 
 if __name__ == "__main__":

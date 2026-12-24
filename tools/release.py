@@ -21,12 +21,15 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "source"))
+import whole     # noqa: E402
 from common import drift
 from common.shell import ROOT, Refused, archive, commit_of, digest, facts, inside, slug
 
 NUMBER = r"(?:0|[1-9]\d{0,5})"
 VERSION = re.compile(rf"{NUMBER}\.{NUMBER}\.{NUMBER}", re.ASCII)
 SUMS, NOTES = "SHA256SUMS", "notes.md"
+HOSTS = ("https://api.github.com/", "https://uploads.github.com/")     # nobody else gets the token
 US = "github-actions[bot]"     # who makes the drafts of release.yml
 
 
@@ -37,6 +40,9 @@ def order(version):
 def entries(text):
     """[(version, date, text)] of CHANGELOG.md, newest first."""
     title, *parts = re.split(r"(?m)^## ", text)
+    for line in "\n".join([title.partition("\n")[2], *(p.partition("\n")[2] for p in parts)]).splitlines():
+        if re.match(r"\s*#{1,2}(?!#)", line):
+            raise Refused(f"CHANGELOG.md: {line!r} is not of the form '## 1.0.0 (2026-12-24)'")
     if not parts:
         raise Refused("CHANGELOG.md has no entry")
     found = []
@@ -77,21 +83,27 @@ def names(version, listed):
     return {f"impossible-sounds-{version}.zip": listed["sets"]} | {f"impossible-sounds-{slug(s['id'])}-{version}.zip": [s] for s in listed["sets"]}
 
 
-def build(root, out):
+def contents(root):
+    """(version, {name: bytes}) of every file of the release of this commit."""
     version, _, notes = current(root)
-    if os.path.lexists(out):
-        raise Refused(f"{out} exists already; a release is built into a new folder")
     looked = subprocess.run([sys.executable, root / "source/verify.py"], cwd=root, capture_output=True, text=True)
     if looked.returncode:
         raise Refused((looked.stdout + looked.stderr).strip()[-400:])
-    whole = (root / "manifest.json").read_bytes()
-    listed, files = json.loads(whole), {}
+    every = (root / "manifest.json").read_bytes()
+    listed, files = json.loads(every), {}
     for name, sets in names(version, listed).items():
-        inner = whole if sets is listed["sets"] else (json.dumps(listed | {"default": sets[0]["id"], "sets": sets}, indent=2, ensure_ascii=False) + "\n").encode()
+        inner = every if sets is listed["sets"] else (json.dumps(listed | {"default": sets[0]["id"], "sets": sets}, indent=2, ensure_ascii=False) + "\n").encode()
         paths = [f["path"] for s in sets for sound in s["sounds"].values() for f in sound.values()]
         files[name] = archive({"LICENSE.txt": (root / "LICENSE").read_bytes(), "manifest.json": inner} | {p: inside(root, p, "sounds").read_bytes() for p in paths})
     files[SUMS] = "".join(f"{digest(files[name])}  {name}\n" for name in sorted(files)).encode()
     files[NOTES] = (notes + "\n").encode()
+    return version, files
+
+
+def build(root, out):
+    if os.path.lexists(out):
+        raise Refused(f"{out} exists already; a release is built into a new folder")
+    version, files = contents(root)
     out.parent.mkdir(parents=True, exist_ok=True)
     made = Path(tempfile.mkdtemp(prefix=".release-", dir=out.parent))
     try:
@@ -112,7 +124,10 @@ class GitHub:
         self.home, self.token = f"https://api.github.com/repos/{repository}", token
 
     def ask(self, address, method="GET", data=None, kind="application/json", take="application/vnd.github+json"):
-        call = urllib.request.Request(address if address.startswith("https:") else self.home + address, data=data, method=method,
+        address = self.home + address if address.startswith("/") else address
+        if not address.startswith(HOSTS):
+            raise Refused(f"GitHub sends to {address}, which does not get the token")
+        call = urllib.request.Request(address, data=data, method=method,
                                       headers={"User-Agent": "impossible-release", "Accept": take, "Content-Type": kind})
         call.add_unredirected_header("Authorization", "Bearer " + self.token)     # a file comes from another host, which must not see it
         with urllib.request.urlopen(call, timeout=120) as answer:
@@ -136,6 +151,7 @@ class GitHub:
                 there = self.ask(f"/git/tags/{there['sha']}")["object"]
         except urllib.error.HTTPError as error:
             if error.code == 404:
+                error.close()
                 return None
             raise
         return there["sha"]
@@ -182,11 +198,9 @@ def publish(root, tag, folder, hub, commit):
     version, _, notes = current(root, tag)
     title = f"Impossible Sounds {version}"
     built = {p.name: p.read_bytes() for p in folder.iterdir()}
-    listed = json.loads((root / "manifest.json").read_bytes())
-    archives = names(version, listed)
-    if built.keys() != archives.keys() | {SUMS, NOTES} or built.pop(NOTES).decode() != notes + "\n" \
-            or built[SUMS].decode() != "".join(f"{digest(built[n])}  {n}\n" for n in sorted(archives)):
-        raise Refused(f"{folder} is not what --out makes of {version}")
+    if built != contents(root)[1]:
+        raise Refused(f"{folder} is not what --out makes of this commit")
+    del built[NOTES]     # it is the text of the release
 
     def still():
         there = hub.commit(tag)
@@ -213,22 +227,33 @@ def publish(root, tag, folder, hub, commit):
     now = same(hub, new, title, notes, built)
     if now["draft"]:
         raise Refused(f"{title} is still a draft")
+    still()     # moved in this very moment: the release is public, and the run says so in red
     return f"{title} is public: {now['html_url']}"
+
+
+def here(root):
+    """The commit of this folder, when its files are the ones of that commit."""
+    changed = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=root, capture_output=True, text=True, check=True).stdout
+    if changed:
+        raise Refused(f"these files are not the ones of the commit: {changed.strip()[:200]}")
+    return commit_of(root)
 
 
 def newest(repository):
     """What release.json has to say: {} before the first release. Raises Unreachable when nobody can say."""
-    address = f"https://api.github.com/repos/{repository}/releases?per_page=100"
-    answer = drift.get(address)
+    found, page, more = [], 1, True
     try:
-        said = json.loads(answer or b"")
-        if not isinstance(said, list):
-            raise ValueError
-        found = [r for r in said if not r["draft"] and not r["prerelease"] and VERSION.fullmatch(r["tag_name"][1:]) and r["tag_name"][0] == "v"]
+        while more:
+            address = f"https://api.github.com/repos/{repository}/releases?per_page=100&page={page}"
+            said = json.loads(drift.get(address) or b"")
+            if not isinstance(said, list) or any(type(r[key]) is not bool for r in said for key in ("draft", "prerelease")):
+                raise ValueError
+            found += [r for r in said if not r["draft"] and not r["prerelease"] and r["tag_name"][:1] == "v" and VERSION.fullmatch(r["tag_name"][1:])]
+            page, more = page + 1, len(said) == 100
         best = max(found, key=lambda r: order(r["tag_name"][1:]), default=None)
         if best is None:
             return {}
-        date = datetime.date.fromisoformat(best["published_at"][:10]).isoformat()
+        date = datetime.datetime.strptime(best["published_at"], "%Y-%m-%dT%H:%M:%SZ").date().isoformat()
     except (ValueError, TypeError, KeyError, IndexError) as error:
         raise drift.Unreachable(f"{address}: a broken answer ({type(error).__name__})") from None
     return {"version": best["tag_name"][1:], "date": date, "address": f"https://github.com/{repository}/releases/tag/{best['tag_name']}"}
@@ -246,9 +271,7 @@ def renew(root, write):
     if not write:
         print(f"release.json is not the newest release, {want.get('version', 'none')}: python3 tools/release.py --newest --write")
         return 1
-    part = place.with_suffix(".part")
-    part.write_text(text, encoding="utf-8", newline="\n")
-    part.replace(place)
+    whole.write(place, text)
     return 0
 
 
@@ -273,7 +296,7 @@ def main():
         elif asked.publish:
             if not os.environ.get("GH_TOKEN"):
                 raise Refused("GH_TOKEN is not set; release.yml publishes, not a computer")
-            print(publish(ROOT, asked.publish, asked.folder, GitHub(facts()["repository"], os.environ["GH_TOKEN"]), commit_of()))
+            print(publish(ROOT, asked.publish, asked.folder, GitHub(facts()["repository"], os.environ["GH_TOKEN"]), here(ROOT)))
         else:
             print(current(ROOT, asked.check or None)[0])
     except (Refused, OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:

@@ -1,7 +1,8 @@
 name: Release
 
 # A pushed tag v1.0.0 becomes a release: the tag is checked, its commit tested, the archives built, put into a draft,
-# read back and only then made public. docs/making.md says how to make one and what to do when it fails.
+# read back and only then made public. Then drift.yml, which starts when this ends, writes release.json, so the page and
+# the README name only what is public. docs/making.md says how to make one and what to do when it fails.
 on:
   push:
     tags: ["v*"]
@@ -62,15 +63,3 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: python3 tools/release.py --publish "$TAG" --from build/release
-
-  # The page and the README name a release only when it is public: drift.yml writes release.json and publishes the page.
-  tell:
-    needs: publish
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: write
-    steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run drift.yml --repo "$GITHUB_REPOSITORY" --ref main
