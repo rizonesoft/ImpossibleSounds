@@ -7,8 +7,8 @@ Everything is calculated. There is no sample, no recording and no sound of anybo
 ```
 python3 -m pip install numpy pillow
 python3 source/impossible_sounds.py sounds     # makes all 36 files
-python3 source/verify.py --write               # writes their sizes and digests into manifest.json
-python3 source/check.py sounds                 # headers, pops, clipping and pitch
+python3 source/verify.py --write               # renews manifest.json
+python3 source/check.py sounds                 # measures every one
 ```
 
 A rebuild gives the same sound every time. The rebuilt files are about 6 KB smaller, because the content-credentials tag of the published files is not added, so their digests change while the sound does not.
@@ -23,7 +23,7 @@ A rebuild gives the same sound every time. The rebuilt files are about 6 KB smal
 | [`source/silk.py`](../source/silk.py) | Silk |
 | [`source/read_cloth.py`](../source/read_cloth.py) | Reads the folds of the wallpaper into [`source/silk_score.json`](../source/silk_score.json) |
 | [`source/look.py`](../source/look.py) | Draws a sound, for looking at it |
-| [`source/verify.py`](../source/verify.py) | Every file is the one `manifest.json` names |
+| [`source/verify.py`](../source/verify.py) | Every file is the one `manifest.json` names, in its place, and `manifest.json` has the events of [the guide](use.md) |
 | [`source/check.py`](../source/check.py) | A second look at the finished files, written apart from the generator |
 
 ## How do I change a sound?

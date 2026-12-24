@@ -5,7 +5,8 @@ from PIL import Image,ImageDraw,ImageFont
 from dsp import momentary,true_peak,kweight,filt,hp
 FT=ImageFont.load_default(15)
 def read(p):
-    b=open(p,'rb').read(); ch,sr=struct.unpack('<HI',b[22:28]); bits=struct.unpack('<H',b[34:36])[0]; n=struct.unpack('<I',b[40:44])[0]; d=b[44:44+n]
+    with open(p,'rb') as f: b=f.read()
+    ch,sr=struct.unpack('<HI',b[22:28]); bits=struct.unpack('<H',b[34:36])[0]; n=struct.unpack('<I',b[40:44])[0]; d=b[44:44+n]
     if bits==16: v=np.frombuffer(d,'<i2')/32768
     else:
         a=np.frombuffer(d,np.uint8).reshape(-1,3); v=(a[:,0].astype(np.int32)|(a[:,1].astype(np.int32)<<8)|(a[:,2].astype(np.int32)<<16)); v=np.where(v>=1<<23,v-(1<<24),v)/(1<<23)

@@ -6,9 +6,10 @@
 Rows run from the top of the cloth (high notes) to the bottom (low notes), columns from left to right (time).
 Two layers are kept: the bright ribbon and the indigo one. Needs Pillow; the sound script itself does not.
 """
-import json, sys
+import hashlib, json, sys
 import numpy as np
 from PIL import Image
+from whole import write
 
 src, out = sys.argv[1], sys.argv[2]
 im = Image.open(src).convert("RGB")
@@ -23,6 +24,6 @@ indigo = np.clip(b - .36, 0, None) * (1 - .75 * bright ** .5)
 indigo /= np.percentile(indigo, 99.5)
 indigo = np.clip(indigo, 0, 1)
 q = lambda m: np.round(np.clip(m, 0, 1) * 99).astype(int).tolist()
-json.dump({"source": "ImpossibleBrand wallpapers/silk-dark.jpg", "rows": 72, "columns": 160,
-           "bright": q(bright), "indigo": q(indigo)}, open(out, "w"), separators=(",", ":"))
+write(out, json.dumps({"source": "ImpossibleWallpapers wallpapers/silk-dark.jpg", "sha256": hashlib.sha256(open(src, "rb").read()).hexdigest(), "rows": 72, "columns": 160,
+           "bright": q(bright), "indigo": q(indigo)}, separators=(",", ":")))
 print("bright mean %.3f indigo mean %.3f" % (bright.mean(), indigo.mean()))

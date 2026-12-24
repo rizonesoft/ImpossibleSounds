@@ -1,6 +1,7 @@
 import json
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -21,7 +22,7 @@ class Sounds(unittest.TestCase):
 
     def test_every_file_is_the_one_the_manifest_names(self):
         done = run(ROOT, "source/verify.py")
-        self.assertEqual((done.returncode, done.stdout.strip()), (0, "36 sound files match"))
+        self.assertEqual((done.returncode, done.stdout.strip()), (0, f"{12 * len(self.listed['sets'])} sound files match"))
 
     def test_the_manifest_names_every_file(self):
         named = {f["path"] for s in self.listed["sets"] for sound in s["sounds"].values() for f in sound.values()}
@@ -67,15 +68,16 @@ class Sounds(unittest.TestCase):
             self.assertEqual(run(ROOT, "source/check.py", f"{place}/sounds").returncode, 0)
             path = Path(place) / "sounds/silk/masters/startup.wav"
             data = bytearray(path.read_bytes())
-            data[-6000:-5997] = b"\x00\x00\x40"
+            at = 44 + (struct.unpack("<I", data[40:44])[0] // 6 - 50) * 6     # 50 frames before the end of the sound itself
+            data[at:at + 3] = b"\x00\x00\x10"
             path.write_bytes(data)
-            self.assertEqual(run(ROOT, "source/check.py", f"{place}/sounds").returncode, 1)
+            done = run(ROOT, "source/check.py", f"{place}/sounds")
+            self.assertEqual((done.returncode, done.stdout.partition("PROBLEMS:\n")[2]), (1, "silk/masters/startup.wav: a pop near its end\n"))
 
-    def test_the_page_offers_what_the_manifest_holds(self):
-        script = (ROOT / "site/sounds.js").read_text()
-        for a_set in self.listed["sets"]:
-            self.assertIn(f'["{a_set["id"]}","{a_set["title"]}"', script)
-        self.assertEqual(set(re.findall(r'"(\w+)"', re.search(r"ORDER=\[(.*?)\]", script)[1])), EVENTS)
+    def test_the_pages_name_the_default_of_the_manifest(self):
+        title = next(s["title"] for s in self.listed["sets"] if s["id"] == self.listed["default"])
+        self.assertEqual(re.findall(r"^\| \*\*(.+?)\*\* \(default\)", (ROOT / "README.md").read_text(), re.M), [title])
+        self.assertEqual(re.findall(r"^## (.+)\n\nThe default\.", (ROOT / "docs/sets.md").read_text(), re.M), [title])
 
 
 if __name__ == "__main__":

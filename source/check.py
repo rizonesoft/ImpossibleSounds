@@ -1,43 +1,136 @@
-"""Second, independent look at the finished files, written apart from the generator: headers, ends, pops, clipping, level, pitch.
+"""Second, independent look at the finished files, written apart from the generator: headers, ends, pops, clipping, loudness, length and pitch.
 
-    python3 check.py folder-with-the-three-sets   (needs Pillow, through look.py)"""
-import sys,struct,os,hashlib
-sys.path[:0]=[os.path.dirname(os.path.abspath(__file__))]
+    python3 source/check.py sounds     (any folder with the sets of manifest.json; needs numpy, and Pillow through look.py)
+
+The loudness and the longest length of each sound are read from the table in docs/quality.md. Ends with 1 when a sound misses."""
+import json
+import re
+import struct
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 from look import read
-root=sys.argv[1]; SETS=('endless-rise','silk','four-notes'); EV=("startup","shutdown","notify","error","recycle","click"); bad=[]
-N='C C# D Eb E F F# G Ab A Bb B'.split()
-def head(p):
-    b=open(p,'rb').read(); r=struct.unpack('<4sI4s4sIHHIIHH4sI',b[:44]); return b,r
-def hpf(x,sr,f):
-    X=np.fft.rfft(x); q=np.fft.rfftfreq(x.shape[-1],1/sr); return np.fft.irfft(X*(1/(1+np.exp(-(q-f)/150))),x.shape[-1])
-rows=[]
-for s in SETS:
-    for e in EV:
-        for kind,(ch,sr,bits) in (('masters',(2,48000,24)),('os-format',(1,22050,16))):
-            p=f'{root}/{s}/{kind}/{e}.wav'; b,r=head(p)
-            ok=r[0]==b'RIFF' and r[1]==len(b)-8 and r[2]==b'WAVE' and r[3]==b'fmt ' and r[4]==16 and r[5]==1 and r[6]==ch and r[7]==sr and r[8]==sr*ch*bits//8 and r[9]==ch*bits//8 and r[10]==bits and r[11]==b'data' and r[12]+44+(r[12]&1)<=len(b)
-            x,_=read(p); n=x.shape[1]; pk=np.abs(x).max()
-            clip=(np.abs(x)>=.999).sum(); ends=max(abs(x[:,0]).max(),abs(x[:,-1]).max()); dc=abs(x.mean(1)).max()
-            # pops: sudden bursts at the very top of the band, away from places where the sound itself starts a note
-            cut=16000 if sr==48000 else 9000; h=np.abs(hpf(np.pad(x,((0,0),(sr//4,sr//4))),sr,cut)[:,sr//4:-sr//4]).max(0); w=sr//500
-            en=np.array([h[i:i+w].max() for i in range(0,n-w,w)]); burst=en.max()/pk
-            lastburst=en[int(len(en)*.75):].max()/pk
-            if not ok or clip or ends>0 or dc/pk>1e-4 or lastburst>10**(-70/20): bad.append((p,ok,clip,ends,dc/pk,20*np.log10(lastburst)))
-            if kind=='masters': rows.append([s,e,n/sr,20*np.log10(pk),20*np.log10(burst+1e-9),20*np.log10(lastburst+1e-9)]); M=x
-            else:
-                rms=lambda v: 10*np.log10((v**2).mean())
-                X=(np.abs(np.fft.rfft(M))**2).sum(0); f=np.fft.rfftfreq(M.shape[1],1/48000)
-                side=((M[0]-M[1])/2); mid=M.mean(0)
-                rows[-1]+=[10*np.log10(X[f>10900].sum()/X.sum()),10*np.log10((side**2).sum()/(mid**2).sum()), rms(x)-rms(mid[None]), abs(n/sr-M.shape[1]/48000)*1000]
-print('%-13s %-9s %5s %6s %9s %8s %8s %8s %8s %6s'%('set','event','sec','peak','top burst','tail bst','>10.9k','side/mid','os level','dt ms'))
-for r in rows: print('%-13s %-9s %5.2f %6.1f %9.0f %8.0f %8.0f %8.1f %8.2f %6.2f'%tuple(r))
-print('PROBLEMS:',bad or 'none')
-def loud(p,t,lo,hi,win=.16):
-    x,sr=read(p); m=x.mean(0); i=int((t+.015)*sr); L=int(win*sr); g=m[i:i+L]; w=np.hanning(len(g)); S=np.abs(np.fft.rfft(g*w,1<<17)); f=np.fft.rfftfreq(1<<17,1/sr)
-    k=(f>lo)&(f<hi); q=f[k][np.argmax(S[k])]; md=69+12*np.log2(q/440); return '%s%d%+.0fc'%(N[round(md)%12],round(md)//12-1,100*(md-round(md)))
-for e,T in (('startup',(.02,.36,1.06,1.42)),('shutdown',(.02,.52,.84,1.42)),('notify',(0,.185,.295))):
-    for kind in ('masters','os-format'): print('four',e,kind,[loud(f'{root}/four-notes/{kind}/{e}.wav',t,450,760,.10 if e=='notify' else .24) for t in T])
-print('silk notify',[loud(f'{root}/silk/masters/notify.wav',0,430,470),loud(f'{root}/silk/masters/notify.wav',0,500,560),loud(f'{root}/silk/masters/notify.wav',.16,660,730),loud(f'{root}/silk/masters/notify.wav',.16,750,830)])
-print('sizes MB', {k:round(sum(os.path.getsize(f'{root}/{s}/{k}/{e}.wav') for s in SETS for e in EV)/1e6,2) for k in ('masters','os-format')})
-sys.exit(bool(bad))
+
+HERE = Path(__file__).resolve().parents[1]
+FORMS = {"masters": (2, 48000, 24), "os-format": (1, 22050, 16)}
+NAMES = "C C# D Eb E F F# G Ab A Bb B".split()
+# When each note of a tune starts, and which one it has to be. low, high: where to look for it, in Hz.
+TUNES = [("four-notes", "startup", .24, 450, 760, ((.02, 70), (.36, 75), (1.06, 77), (1.42, 74))),
+         ("four-notes", "shutdown", .24, 450, 760, ((.02, 74), (.52, 77), (.84, 75), (1.42, 70))),
+         ("four-notes", "notify", .10, 450, 760, ((0, 75), (.185, 77), (.295, 74))),
+         ("silk", "notify", .16, 430, 470, ((0, 69),)), ("silk", "notify", .16, 500, 560, ((0, 72),)),
+         ("silk", "notify", .16, 660, 730, ((.16, 77),)), ("silk", "notify", .16, 750, 830, ((.16, 79),))]
+db = lambda ratio: 20 * np.log10(ratio + 1e-9)
+
+
+def table():
+    """{event: (LUFS, longest in seconds)} as docs/quality.md says it."""
+    rows = re.findall(r"^\| `([a-z-]+)` \| (-?[\d.]+) LUFS \| ([\d.]+) s \|$", (HERE / "docs/quality.md").read_text(), re.M)
+    return {event: (float(loud), float(longest)) for event, loud, longest in rows}
+
+
+def header(path, channels, rate, bits):
+    b = path.read_bytes()
+    r = struct.unpack("<4sI4s4sIHHIIHH4sI", b[:44])
+    frame = channels * bits // 8
+    return r[:4] == (b"RIFF", len(b) - 8, b"WAVE", b"fmt ") and r[4:12] == (16, 1, channels, rate, rate * frame, frame, bits, b"data") and r[12] % frame == 0 and r[12] + 44 + (r[12] & 1) <= len(b)
+
+
+def loudness(x):
+    """Loudest 400 ms after ITU-R BS.1770, from the two filters as the standard prints them for 48 kHz."""
+    z = np.exp(-2j * np.pi * np.fft.rfftfreq(1 << int(np.ceil(np.log2(x.shape[1] + 96000)))))
+    shelf = (1.53512485958697 - 2.69169619540638 * z + 1.19839281085285 * z ** 2) / (1 - 1.69065929318241 * z + .73248077421585 * z ** 2)
+    high = (1 - z) ** 2 / (1 - 1.99004745483398 * z + .99007225036621 * z ** 2)
+    n = 2 * (len(z) - 1)
+    heard = np.fft.irfft(np.fft.rfft(x, n) * shelf * high, n)[:, :x.shape[1] + 19200]
+    power = np.concatenate([np.zeros(19200), np.cumsum((heard ** 2).sum(0))])
+    return -.691 + 10 * np.log10(max(power[19200:] - power[:-19200]) / 19200 + 1e-15)
+
+
+def top_bursts(x, rate):
+    """Sudden energy at the very top of the band, 2 ms at a time: a pop has it, a note has not."""
+    padded = np.pad(x, ((0, 0), (rate // 4, rate // 4)))
+    f = np.fft.rfftfreq(padded.shape[1], 1 / rate)
+    top = np.fft.irfft(np.fft.rfft(padded) / (1 + np.exp(-(f - (16000 if rate == 48000 else 9000)) / 150)), padded.shape[1])
+    top, w = np.abs(top[:, rate // 4:-(rate // 4)]).max(0), rate // 500
+    return np.array([top[i:i + w].max() for i in range(0, x.shape[1] - w, w)])
+
+
+def note(x, rate, at, low, high, win):
+    """The strongest note between low and high: its number, with cents as the fraction."""
+    piece = x.mean(0)[int((at + .015) * rate):][:int(win * rate)]
+    seen, f = np.abs(np.fft.rfft(piece * np.hanning(len(piece)), 1 << 17)), np.fft.rfftfreq(1 << 17, 1 / rate)
+    there = (f > low) & (f < high)
+    return 69 + 12 * np.log2(f[there][np.argmax(seen[there])] / 440)
+
+
+def sound(folder, event, lufs, longest):
+    """The numbers of one sound in both qualities, and what is wrong with it."""
+    bad, heard = [], {}
+    for kind, form in FORMS.items():
+        path = folder / kind / f"{event}.wav"
+        say = lambda what: bad.append(f"{folder.name}/{kind}/{event}.wav: {what}")
+        if not path.is_file():
+            say("missing")
+            continue
+        if path.stat().st_size < 1000 or not header(path, *form):
+            say("not a plain header with the true size")
+            continue
+        x, rate = read(str(path))
+        heard[kind], peak = x, np.abs(x).max()
+        if not peak:
+            say("silent")
+            continue
+        if db(peak) > -9:
+            say(f"peak {db(peak):.1f} dB, may be -9")
+        if np.abs(x[:, [0, -1]]).max():
+            say("does not begin and end at zero")
+        if np.abs(x.mean(1)).max() / peak > 1e-4:
+            say("has a steady offset")
+        tail = top_bursts(x, rate)
+        if db(tail[int(len(tail) * .75):].max() / peak) > -70:
+            say("a pop near its end")
+        if x.shape[1] / rate > longest + .001:
+            say(f"{x.shape[1] / rate:.2f} s long, may be {longest}")
+    if len(heard) < 2 or bad:
+        return bad, None
+    master, small = heard["masters"], heard["os-format"]
+    loud, level = loudness(master), 10 * np.log10((small ** 2).mean() / (master.mean(0) ** 2).mean())
+    apart = abs(small.shape[1] / 22050 - master.shape[1] / 48000) * 1000
+    if abs(loud - lufs) > .5:
+        bad.append(f"{folder.name}/masters/{event}.wav: {loud:.1f} LUFS, has to be {lufs:.0f}")
+    if apart > .1 or abs(level) > .1:
+        bad.append(f"{folder.name}/os-format/{event}.wav: {apart:.2f} ms and {level:.2f} dB away from its master")
+    return bad, (master.shape[1] / 48000, loud, db(np.abs(master).max()), level, apart)
+
+
+def main():
+    root, wanted, bad = Path(sys.argv[1]), table(), []
+    listed = json.loads((HERE / "manifest.json").read_bytes())
+    bad += [f"docs/quality.md has no row for {event}" for event in listed["events"] if event not in wanted]
+    print(f"{'set':13} {'sound':16} {'sec':>5} {'LUFS':>6} {'peak':>6} {'os dB':>6} {'dt ms':>6}")
+    for a_set in listed["sets"]:
+        for event in listed["events"]:
+            if event in wanted:
+                wrong, numbers = sound(root / a_set["id"], event, *wanted[event])
+                bad += wrong
+                if numbers:
+                    print(f"{a_set['id']:13} {event:16} {numbers[0]:5.2f} {numbers[1]:6.1f} {numbers[2]:6.1f} {numbers[3]:6.2f} {numbers[4]:6.2f}")
+    for a_set, event, win, low, high, notes in TUNES:
+        for kind in FORMS:
+            path = root / a_set / kind / f"{event}.wav"
+            if not path.is_file() or path.stat().st_size < 1000:
+                continue     # named above
+            x, rate = read(str(path))
+            for at, wanted_note in notes:
+                off = 100 * (note(x, rate, at, low, high, win) - wanted_note)
+                if abs(off) > 10:
+                    bad.append(f"{a_set}/{kind}/{event}.wav: the note at {at} s is {off:+.0f} cents away from {NAMES[wanted_note % 12]}")
+    print("\n".join(["PROBLEMS:", *bad]) if bad else "no problems")
+    return int(bool(bad))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

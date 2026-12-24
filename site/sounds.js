@@ -25,26 +25,28 @@ for(let i=0;i<raw.length;i++){const v=raw.charCodeAt(i)/255,m=Math.min(1,v*1.5),
 x.putImageData(im,0,0);art.set(b,c)});
 function paint(b,f=-1){const c=art.get(b);if(!c)return;const v=b.firstChild,r=Math.min(2,devicePixelRatio||1),W=Math.round(v.clientWidth*r),H=Math.round(v.clientHeight*r);if(!W)return;if(v.width!=W||v.height!=H){v.width=W;v.height=H}
 const x=v.getContext("2d");x.clearRect(0,0,W,H);x.globalAlpha=f<0?.92:.38;x.drawImage(c,0,0,W,H);if(f>=0){x.globalAlpha=1;const p=Math.min(1,f);x.drawImage(c,0,0,c.width*p||1,c.height,0,0,W*p||1,H);x.fillStyle="#fff";x.fillRect(W*p,0,2*r,H)}}
-const all=()=>art.forEach((_,b)=>paint(b));const ro=new ResizeObserver(all);ro.observe($("sets"));all();
+const sized=new ResizeObserver(seen=>seen.forEach(x=>paint(x.target)));art.forEach((_,b)=>{paint(b);sized.observe(b)});
 // player
-let ctx,gain,run=0,node=null;const kept=new Map,url=(s,e,q)=>`/audio/${s}/${q}/${e}.wav`;
-const load=(s,e,q)=>{const u=url(s,e,q);if(!kept.has(u))kept.set(u,fetch(u).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).catch(x=>{kept.delete(u);throw x}));return kept.get(u)};
-const quality=()=>$("q-os").checked?"os":"full",level=()=>($("vol").value/80)**2,wait=ms=>new Promise(r=>setTimeout(r,ms));
-function stop(){run++;try{node&&node.stop()}catch{}node=null;document.querySelectorAll("[data-e][aria-pressed=true]").forEach(b=>{b.setAttribute("aria-pressed","false");paint(b)});$("stop").disabled=true}
+// one sound is asked for, and the one after it; what is stopped before it arrived is given up and asked for again at the next press
+let ctx,gain,run=0,node=null;const kept=new Map,going=new Map,url=(s,e,q)=>`/sounds/${s}/${q}/${e}.wav`;
+const load=(s,e,q)=>{const u=url(s,e,q);if(!kept.has(u)){const c=new AbortController,late=setTimeout(()=>c.abort(),60000),mine=fetch(u,{signal:c.signal}).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).catch(x=>{if(kept.get(u)==mine)kept.delete(u);throw x}).finally(()=>{clearTimeout(late);if(going.get(u)==c)going.delete(u)});going.set(u,c);kept.set(u,mine)}return kept.get(u)};
+const STILL=matchMedia("(prefers-reduced-motion:reduce)"),quality=()=>$("q-os").checked?"os-format":"masters",level=()=>($("vol").value/80)**2,wait=ms=>new Promise(r=>setTimeout(r,ms)),
+awake=async()=>{if(ctx.state!="running")await Promise.race([ctx.resume(),wait(4000)]).catch(()=>{});return ctx.state=="running"},
+fail=(me,why)=>{if(me==run){stop();$("now").textContent=why}},LOST="That sound didn't load. Press it again.",HELD="The browser holds the sound back. Press again.";
+function stop(){run++;going.forEach((c,u)=>{c.abort();kept.delete(u)});going.clear();try{node&&node.stop()}catch{}node=null;document.querySelectorAll("[data-e][aria-pressed=true]").forEach(b=>{b.setAttribute("aria-pressed","false");paint(b)});$("stop").disabled=true}
 async function play(list,gap=450){stop();const me=run;
- if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();gain=ctx.createGain();gain.connect(ctx.destination)}
- if(ctx.state!="running")ctx.resume();gain.gain.value=level();$("stop").disabled=false;
- const q=quality();list.forEach(([s,e])=>load(s,e,q).catch(()=>{}));
- for(const [i,[s,e]] of list.entries()){let buf;$("now").textContent=(list.length>1?`${i+1} of ${list.length}: `:"")+`${SN[s]}, ${NAME[e].toLowerCase()}`;
-  try{buf=await load(s,e,q)}catch{if(me==run){stop();$("now").textContent="That sound didn't load. Reload the page and try again."}return}
-  if(me!=run)return;const b=document.querySelector(`.pic[data-s="${s}"][data-e="${e}"]`),press=on=>document.querySelectorAll(`[data-s="${s}"][data-e="${e}"]`).forEach(x=>x.setAttribute("aria-pressed",on)),n=node=ctx.createBufferSource();n.buffer=buf;n.connect(gain);const t0=ctx.currentTime+.02;n.start(t0);press(true);
-  const tick=()=>{if(me!=run||node!=n)return;paint(b,Math.max(0,(ctx.currentTime-t0)/buf.duration));requestAnimationFrame(tick)};tick();
+ if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();gain=ctx.createGain();gain.connect(ctx.destination);ctx.onstatechange=()=>{if(node&&ctx.state!="running")fail(run,HELD)}}
+ const up=awake();gain.gain.value=level();$("stop").disabled=false;
+ for(const [i,[s,e]] of list.entries()){let buf;const q=quality();$("now").textContent=(list.length>1?`${i+1} of ${list.length}: `:"")+`${SN[s]}, ${NAME[e].toLowerCase()}`;
+  try{buf=await load(s,e,q)}catch{return fail(me,LOST)}
+  if(!await up)return fail(me,HELD);if(me!=run)return;if(list[i+1])load(...list[i+1],q).catch(()=>{});const b=document.querySelector(`.pic[data-s="${s}"][data-e="${e}"]`),press=on=>document.querySelectorAll(`[data-s="${s}"][data-e="${e}"]`).forEach(x=>x.setAttribute("aria-pressed",on)),n=node=ctx.createBufferSource();n.buffer=buf;n.connect(gain);const t0=ctx.currentTime+.02;n.start(t0);press(true);
+  const tick=()=>{if(me!=run||node!=n)return;if(STILL.matches)return paint(b);paint(b,Math.max(0,(ctx.currentTime-t0)/buf.duration));requestAnimationFrame(tick)};tick();
   await new Promise(r=>n.onended=r);if(me!=run)return;press(false);node=null;paint(b);if(i<list.length-1)await wait(gap);if(me!=run)return}
  $("stop").disabled=true;$("now").textContent=list.length>1?"Finished.":$("now").textContent}
 // five copies of one file, each started as the last step of the one before rings on
-async function climb(){play([]);const me=run,q=quality();$("stop").disabled=false;$("now").textContent="The endless rise, one alert five times";let buf;
- try{buf=await load("endless-rise","notify",q)}catch{if(me==run){stop();$("now").textContent="That sound didn't load. Reload the page and try again."}return}
- if(me!=run)return;const bus=ctx.createGain();bus.gain.value=.8;bus.connect(gain);const t0=ctx.currentTime+.03;let last;
+async function climb(){play([]);const me=run,q=quality(),up=awake();$("stop").disabled=false;$("now").textContent="The endless rise, one alert five times";let buf;
+ try{buf=await load("endless-rise","notify",q)}catch{return fail(me,LOST)}
+ if(!await up)return fail(me,HELD);if(me!=run)return;const bus=ctx.createGain();bus.gain.value=.8;bus.connect(gain);const t0=ctx.currentTime+.03;let last;
  for(let i=0;i<5;i++){last=ctx.createBufferSource();last.buffer=buf;last.connect(bus);last.start(t0+i*.36)}
  node={stop(){bus.disconnect()}};last.onended=()=>{if(me==run){node=null;$("stop").disabled=true;$("now").textContent="Finished."}}}
 document.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;const d=b.dataset;

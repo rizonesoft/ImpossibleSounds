@@ -167,7 +167,7 @@ def true_peak(x):
     return 20 * np.log10(np.abs(np.fft.irfft(X, 4 * n) * 4).max() + 1e-12)
 
 
-def master(st, lufs, floor=-66.0, max_len=None, peak=-3.0, fade=.12, lowcut=32.0):
+def master(st, lufs, floor=-66.0, max_len=None, peak=-9.0, fade=.12, lowcut=32.0):
     """Rumble filter, trim, soft close, then set the loudness."""
     st = filt(st, hp(lowcut, .6))
     e = np.abs(st).max(0); w = n_of(.02)

@@ -1,37 +1,76 @@
 #!/usr/bin/env python3
-"""Checks that every sound still matches manifest.json. The website takes the sounds themselves, so it has no copies to check.
+"""Checks that the sounds and manifest.json name each other, that every sound is the one the manifest describes and stands
+in the place of its set, quality and event, and that the events have the names that docs/use.md gives importers.
 
     python3 source/verify.py            check
     python3 source/verify.py --write    refresh sizes and hashes in manifest.json after a rebuild
 
-Python 3 only, nothing to install."""
-import hashlib, json, os, struct, sys
+The website takes the sounds themselves, so it has no copies to check. Python 3 only, nothing to install."""
+import hashlib
+import json
+import re
+import struct
+import sys
+from pathlib import Path
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+import whole
+
+ROOT = Path(__file__).resolve().parents[1]
+FORMS = {"master": ("masters", 48000, 24, 2), "os": ("os-format", 22050, 16, 1)}
 
 
 def facts(path):
-    b = open(path, "rb").read()
-    fmt, ch, rate, _, _, bits = struct.unpack("<HHIIHH", b[20:36]); size = struct.unpack("<I", b[40:44])[0]
-    if b[:4] != b"RIFF" or b[8:16] != b"WAVEfmt " or b[36:40] != b"data" or fmt != 1:
-        raise SystemExit("not a plain WAV file: " + path)
-    return {"seconds": round(size / (rate * ch * bits // 8), 3), "sample_rate": rate, "bits": bits, "channels": ch, "bytes": len(b), "sha256": hashlib.sha256(b).hexdigest()}
+    """What the header says and the digest, or None when it is not a plain WAV file."""
+    b = path.read_bytes()
+    if len(b) < 44 or b[:4] != b"RIFF" or b[8:16] != b"WAVEfmt " or b[36:40] != b"data":
+        return None
+    kind, channels, rate, _, _, bits = struct.unpack("<HHIIHH", b[20:36])
+    size = struct.unpack("<I", b[40:44])[0]
+    if kind != 1 or not rate or not channels or bits not in (16, 24) or 44 + size > len(b):
+        return None
+    return {"seconds": round(size / (rate * channels * bits // 8), 3), "sample_rate": rate, "bits": bits, "channels": channels,
+            "bytes": len(b), "sha256": hashlib.sha256(b).hexdigest()}
 
 
 def main():
-    path = os.path.join(ROOT, "manifest.json"); m = json.load(open(path, encoding="utf-8")); write = "--write" in sys.argv; bad = []; n = 0
-    if m["default"] not in [s["id"] for s in m["sets"]]: bad.append("default names no set")
-    for s in m["sets"]:
-        for event, files in s["sounds"].items():
-            for kind, f in files.items():
-                src = os.path.join(ROOT, f["path"]); now = facts(src); n += 1
-                if write:
-                    f.update(now)
-                elif {k: f.get(k) for k in now} != now: bad.append(f["path"] + " differs from the manifest")
+    place, write, bad, named = ROOT / "manifest.json", "--write" in sys.argv[1:], [], set()
+    listed = json.loads(place.read_bytes())
+    if listed["default"] not in [s["id"] for s in listed["sets"]]:
+        bad.append("the default of the manifest names no set")
+    told = dict(re.findall(r"^\| `([a-z-]+)\.wav` \| `([A-Z_]+)` \|", (ROOT / "docs/use.md").read_text(), re.M))
+    if (listed["schema"], listed["events"]) != (1, told):
+        bad.append("the schema or the events of the manifest are not those of docs/use.md")
+    for a_set in listed["sets"]:
+        if set(a_set["sounds"]) != set(told):
+            bad.append(f"{a_set['id']} does not have every event")
+        for event, files in a_set["sounds"].items():
+            if set(files) != set(FORMS):
+                bad.append(f"{a_set['id']} {event} does not have both qualities")
+            for kind, said in files.items():
+                folder, *form = FORMS.get(kind, ("",))
+                path = ROOT / said["path"]
+                named.add(said["path"])
+                if said["path"] != f"sounds/{a_set['id']}/{folder}/{event}.wav":
+                    bad.append(f"{said['path']} is not the place of {a_set['id']} {event} {kind}")
+                    continue
+                now = facts(path) if path.is_file() else None
+                if now is None:
+                    bad.append(f"{said['path']} is {'not a plain WAV file' if path.is_file() else 'missing'}")
+                elif [now["sample_rate"], now["bits"], now["channels"]] != form:
+                    bad.append(f"{said['path']} does not have the format of its quality")
+                elif write:
+                    said.update(now)
+                elif {k: said.get(k) for k in now} != now:
+                    bad.append(f"{said['path']} differs from the manifest")
+    here = {p.relative_to(ROOT).as_posix() for p in (ROOT / "sounds").rglob("*") if p.is_file()}
+    bad += [f"{path} is not in the manifest" for path in sorted(here - named)]
+    if bad:
+        print("\n".join(bad))
+        return 1
     if write:
-        with open(path, "w", encoding="utf-8", newline="\n") as o: json.dump(m, o, indent=2, ensure_ascii=False); o.write("\n")
-    print("\n".join(bad) if bad else "%d sound files %s" % (n, "written to the manifest" if write else "match"))
-    return bool(bad)
+        whole.write(place, json.dumps(listed, indent=2, ensure_ascii=False) + "\n")
+    print(f"{len(named)} sound files {'written to the manifest' if write else 'match'}")
+    return 0
 
 
 if __name__ == "__main__":

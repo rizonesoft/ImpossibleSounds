@@ -10,6 +10,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import rise, silk, four
 from dsp import SR, master, smooth
+from whole import write
 
 SETS = {"endless-rise": rise, "silk": silk, "four-notes": four}
 EVENTS = ["startup", "shutdown", "notify", "error", "recycle", "click"]
@@ -24,7 +25,7 @@ def write_master(path, st):
     v = np.clip(np.rint(x), -q, q).astype("<i4"); v[0] = v[-1] = 0
     raw = v.reshape(-1, 1).view(np.uint8).reshape(-1, 4)[:, :3].tobytes()
     head = struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", 36 + len(raw), b"WAVE", b"fmt ", 16, 1, 2, SR, SR * 6, 6, 24, b"data", len(raw))
-    open(path, "wb").write(head + raw + (b"\0" if len(raw) & 1 else b""))
+    write(path, head + raw + (b"\0" if len(raw) & 1 else b""))
 
 
 def to_os(st):
@@ -44,7 +45,7 @@ def write_os(path, y):
     rng = np.random.default_rng(2); q = 32767
     v = np.clip(np.rint(y * q + rng.random(len(y)) - rng.random(len(y))), -q, q).astype("<i2"); v[0] = v[-1] = 0
     raw = v.tobytes()
-    open(path, "wb").write(struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", 36 + len(raw), b"WAVE", b"fmt ", 16, 1, 1, 22050, 44100, 2, 16, b"data", len(raw)) + raw)
+    write(path, struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", 36 + len(raw), b"WAVE", b"fmt ", 16, 1, 1, 22050, 44100, 2, 16, b"data", len(raw)) + raw)
 
 
 def build(job):
@@ -63,5 +64,5 @@ if __name__ == "__main__":
     pick = sys.argv[2:]
     jobs = [(out, s, e) for s in SETS for e in EVENTS if not pick or s in pick or e in pick or s + "/" + e in pick]
     jobs.sort(key=lambda j: EVENTS.index(j[2]))                           # longest first
-    with ProcessPoolExecutor() as ex:
+    with ProcessPoolExecutor(2) as ex:
         for line in ex.map(build, jobs): print(line, flush=True)

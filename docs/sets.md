@@ -22,7 +22,7 @@ Glass, and one impossible staircase. The startup sound climbs twelve steps throu
 | Sound | What it says |
 | --- | --- |
 | Startup | Four chords, every voice always moving up |
-| Shutdown | The same stairs down, while the light fades |
+| Shutdown | Down the stairs again, while the light fades |
 | Notification | Three steps up; played again, it seems to carry on climbing |
 | Error | Two steps half an octave apart, which some hear rise and others hear fall |
 | Recycle Bin | Steps that tumble down and never land |
@@ -36,11 +36,11 @@ Cloth and silk strings. The Silk wallpaper of Impossible OS is read from left to
 | --- | --- |
 | Startup | The folds swell, and two strings open where they cross |
 | Shutdown | The picture from right to left |
-| Notification | Two strings opening from a third to a ninth |
+| Notification | Two strings a third apart, then two higher ones wide apart to the left and right |
 | Error | A thread snags and the strings close in |
 | Recycle Bin | The cloth slides off with a swish |
 | Click | A fingertip on silk |
 
 ## How do I change the default set?
 
-Set `default` in [`manifest.json`](../manifest.json) to the `id` of another set. The website and the README take it from there: run `python3 tools/readme.py --write` afterwards.
+Set `default` in [`manifest.json`](../manifest.json) to the `id` of another set. The website takes it from there. Run `python3 tools/readme.py --write` afterwards, and move the word "default" in the table of the [README](../README.md) and on this page; the tests say when one was forgotten.

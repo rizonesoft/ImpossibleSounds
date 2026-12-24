@@ -13,12 +13,14 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "source"))
+import whole     # noqa: E402
+
 PLACE = ROOT / "site/pictures.js"
 HEAD = "// Frequency pictures of each finished sound: one byte per point, top row is high notes. Drawn by tools/pictures.py.\nwindow.PICTURES="
 
 
 def draw(path, width, height):
-    sys.path.insert(0, str(ROOT / "source"))
     from look import logspec, read
     sound, rate = read(str(path))
     seconds = sound.shape[1] / rate
@@ -29,14 +31,20 @@ def draw(path, width, height):
 def same(old, new):
     if not old or {k: v for k, v in old.items() if k != "p"} != {k: v for k, v in new.items() if k != "p"}:
         return False
-    a, b = (base64.b64decode(p["p"]) for p in (old, new))
+    try:
+        a, b = (base64.b64decode(p["p"], validate=True) for p in (old, new))     # strict, as a browser is
+    except ValueError:
+        return False
     return len(a) == len(b) and all(abs(x - y) <= 1 for x, y in zip(a, b))
 
 
 def main():
     write = "--write" in sys.argv[1:]
     listed = json.loads((ROOT / "manifest.json").read_bytes())
-    have = json.loads(re.search(r"window\.PICTURES=(\{.*\});?\s*$", PLACE.read_text(), re.S)[1])
+    try:
+        have = json.loads(re.search(r"window\.PICTURES=(\{.*\});?\s*$", PLACE.read_text(), re.S)[1])
+    except (OSError, TypeError, ValueError):     # missing, cut off or not a list of pictures: --write draws all of them
+        have = {}
     old, made = [], {}
     for a_set in listed["sets"]:
         mine = made[a_set["id"]] = {}
@@ -52,7 +60,7 @@ def main():
                 old.append(f"{a_set['id']} {event}")
             mine[event] = drawn
     if write:
-        PLACE.write_text(HEAD + json.dumps(made, separators=(",", ":")) + ";\n")
+        whole.write(PLACE, HEAD + json.dumps(made, separators=(",", ":")) + ";\n")
         return 0
     names = lambda pictures: {f"{s} {e}" for s, events in pictures.items() for e in events}
     if old or names(have) != names(made):

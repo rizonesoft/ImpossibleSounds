@@ -138,7 +138,7 @@ def shutdown():
 
 
 def notify():
-    """The twist alone: two strings a third apart open into a ninth, and the lit fold flares behind them."""
+    """The twist alone: two strings a third apart, then two higher ones wide apart to the left and right, and the lit fold flares behind them."""
     rng = np.random.default_rng(203); L = 2.0; m = Mix(L); t = tline(L)
     x = np.interp(t, [0, .75], [.46, .80])
     m.add(cloth(x, rng, chord_a=AFTER, chord_b=AFTER, bow=.13, indigo=.3, low=57, shift=5) * ramp(t, .02, .30) * np.exp(-np.maximum(t - .30, 0) / .26) * 1.5)
