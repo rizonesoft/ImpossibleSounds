@@ -20,6 +20,8 @@ im = im.crop((0, int(h * .44), w, h)).resize((160, 72), Image.LANCZOS)
 a = np.asarray(im).astype(float) / 255
 r, g, b = a[..., 0], a[..., 1], a[..., 2]
 bright = np.clip(g - .22, 0, None)                    # the lit ribbon is the only place green rises
+if not bright.max() > 0 or not np.percentile(np.clip(b - .36, 0, None), 99.5) > 0:
+    sys.exit(f"{src} shows no lit ribbon or no indigo cloth: nothing is written")
 bright /= bright.max()
 bg = np.median(a[:6, :, 2])
 indigo = np.clip(b - .36, 0, None) * (1 - .75 * bright ** .5)

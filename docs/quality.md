@@ -18,8 +18,8 @@ The check reads this table, and a master may be half a LUFS away from it. The re
 | Peak | At least 9 dB under full scale |
 | First and last sample | Zero, so nothing pops |
 | Steady offset | Less than a ten-thousandth of the peak |
-| Header | A plain 44-byte WAV header with the true size |
-| Notes of the tune | Within a tenth of a semitone, in both qualities |
+| Header | A plain 44-byte WAV header with the true size; only whole chunks may follow the sound |
+| Notes | Within a tenth of a semitone, in both qualities, where a tune or a step is written down |
 
 The OS format is its master with left and right added up to one channel: the same length to a tenth of a millisecond, and the same loudness as that sum to a tenth of a dB. What left and right do not share is lost in the sum, so on two speakers the OS format may be up to 2 dB quieter than its master.
 

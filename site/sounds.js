@@ -30,9 +30,9 @@ const sized=new ResizeObserver(seen=>seen.forEach(x=>paint(x.target)));art.forEa
 // one sound is asked for, and the one after it; what is stopped before it arrived is given up and asked for again at the next press
 let ctx,gain,run=0,node=null;const kept=new Map,going=new Map,url=(s,e,q)=>`/sounds/${s}/${q}/${e}.wav`;
 const load=(s,e,q)=>{const u=url(s,e,q);if(!kept.has(u)){const c=new AbortController,late=setTimeout(()=>c.abort(),60000),mine=fetch(u,{signal:c.signal}).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).catch(x=>{if(kept.get(u)==mine)kept.delete(u);throw x}).finally(()=>{clearTimeout(late);if(going.get(u)==c)going.delete(u)});going.set(u,c);kept.set(u,mine)}return kept.get(u)};
-const STILL=matchMedia("(prefers-reduced-motion:reduce)"),quality=()=>$("q-os").checked?"os-format":"masters",level=()=>($("vol").value/80)**2,glide=(g,to)=>{const t=ctx.currentTime;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(to,t,.01)},
-// a sound is let go in a twentieth of a second: cut in the middle of a wave it would pop
-voice=vol=>{const g=ctx.createGain();g.gain.value=vol;g.connect(gain);return{g,on:[],stop(){glide(g,0);this.on.forEach(n=>n.stop(ctx.currentTime+.08))}}},wait=ms=>new Promise(r=>setTimeout(r,ms)),
+const STILL=matchMedia("(prefers-reduced-motion:reduce)"),quality=()=>$("q-os").checked?"os-format":"masters",level=()=>($("vol").value/80)**2,glide=(g,to)=>{const t=ctx.currentTime+.1;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(to,t,.01)},
+// a sound is let go in a twentieth of a second: cut in the middle of a wave it would pop. On a busy computer the page sees the clock of the sound late, so the glide begins a tenth of a second ahead and the end comes well after it
+voice=vol=>{const g=ctx.createGain();g.gain.value=vol;g.connect(gain);return{g,on:[],stop(){glide(g,0);this.on.forEach(n=>n.stop(ctx.currentTime+.4))}}},wait=ms=>new Promise(r=>setTimeout(r,ms)),
 awake=async()=>{if(ctx.state!="running")await Promise.race([ctx.resume(),wait(4000)]).catch(()=>{});return ctx.state=="running"},
 fail=(me,why)=>{if(me==run){stop();$("now").textContent=why}},LOST="That sound didn't load. Press it again.",HELD="The browser holds the sound back. Press again.";
 function drop(){going.forEach((c,u)=>{c.abort();kept.delete(u)});going.clear()}
@@ -42,7 +42,7 @@ function begin(){stop();if(!ctx){ctx=new(window.AudioContext||window.webkitAudio
  awake();glide(gain,level());$("stop").disabled=false;return run}
 // the sound in the quality that is chosen when it arrives, and a page that may play; nothing when the press is over
 async function fetched(me,s,e){for(;;){const q=quality();let buf;try{buf=await load(s,e,q)}catch{if(me==run&&q!=quality())continue;return fail(me,LOST)}
- if(me!=run)return;if(q!=quality())continue;if(!await awake())return fail(me,HELD);if(me==run)return buf;return}}
+ if(me!=run)return;if(!await awake())return fail(me,HELD);if(me!=run)return;if(q==quality())return buf}}
 async function play(list,gap=450){const me=begin();
  for(const [i,[s,e]] of list.entries()){$("now").textContent=(list.length>1?`${i+1} of ${list.length}: `:"")+`${SN[s]}, ${NAME[e].toLowerCase()}`;
   const buf=await fetched(me,s,e);if(!buf)return;if(list[i+1])load(...list[i+1],quality()).catch(()=>{});

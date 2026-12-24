@@ -19,6 +19,14 @@ ROOT = Path(__file__).resolve().parents[1]
 FORMS = {"master": ("masters", 48000, 24, 2), "os": ("os-format", 22050, 16, 1)}
 
 
+def ends_true(b, at):
+    """The chunks after the sound, such as the content credentials, fill the file to its last byte."""
+    while at + 8 <= len(b) and b[at:at + 4].isalnum():
+        size = struct.unpack("<I", b[at + 4:at + 8])[0]
+        at += 8 + size + (size & 1)
+    return at == len(b)
+
+
 def facts(path):
     """What the header says and the digest, or None when it is not a plain WAV file."""
     b = path.read_bytes()
@@ -26,7 +34,7 @@ def facts(path):
         return None
     riff, whole_size, wave, fmt, rest, kind, channels, rate, per_second, frame, bits, data, size = struct.unpack("<4sI4s4sIHHIIHH4sI", b[:44])
     if (riff, whole_size, wave, fmt, rest, kind, data) != (b"RIFF", len(b) - 8, b"WAVE", b"fmt ", 16, 1, b"data") or not rate or not channels \
-            or (frame, per_second) != (channels * bits // 8, rate * frame) or not frame or size % frame or 44 + size > len(b):
+            or (frame, per_second) != (channels * bits // 8, rate * frame) or not frame or size % frame or not ends_true(b, 44 + size + (size & 1)):
         return None
     return {"seconds": round(size / per_second, 3), "sample_rate": rate, "bits": bits, "channels": channels,
             "bytes": len(b), "sha256": hashlib.sha256(b).hexdigest()}

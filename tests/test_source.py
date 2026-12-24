@@ -1,4 +1,5 @@
 """The programs of source/ and tools/pictures.py: they write whole files or none, and name what is wrong with a sound."""
+import io
 import json
 import shutil
 import struct
@@ -15,12 +16,28 @@ import numpy as np
 from PIL import Image
 
 import whole
-from check import sound, table
+from check import header, sound, table
 from dsp import master as finish, true_peak
 from impossible_sounds import to_os, write_master, write_os
 from look import read
 
 CLICK = "sounds/silk/masters/click.wav"
+# A disk that is full after ten bytes of a new file; the same for a program that runs on its own.
+FULL = """
+import builtins, io
+class FullDisk(io.FileIO):
+    def write(self, data):
+        super().write(data[:10])
+        raise OSError(28, 'No space left on device')
+usual = builtins.open
+builtins.open = lambda path, *how, **more: FullDisk(path, *how) if str(path).endswith('.part') else usual(path, *how, **more)
+"""
+
+
+class FullDisk(io.FileIO):
+    def write(self, data):
+        super().write(data[:10])
+        raise OSError(28, "No space left on device")
 
 
 class Copy(unittest.TestCase):
@@ -49,10 +66,16 @@ class WholeFiles(Copy):
             with mock.patch.object(whole.os, name, side_effect=OSError(28, "No space left on device")), self.assertRaises(OSError):
                 whole.write(path, "new")
             self.assertEqual((path.read_text(), list(self.root.glob("a.txt?*"))), ("old", []), name)
-        (self.root / "a.txt.part").write_text("left by a run that was killed")
+        other = self.root / "other.txt"
+        other.write_text("not ours")
+        (self.root / "a.txt.part").symlink_to(other)     # left behind, and not a file of its own
         path.chmod(0o755)
         whole.write(path, "new")
         self.assertEqual((path.read_text(), path.stat().st_mode & 0o777, list(self.root.glob("a.txt?*"))), ("new", 0o755, []))
+        self.assertEqual(other.read_text(), "not ours")
+        (self.root / "a.txt.part").hardlink_to(other)
+        whole.write(path, "newer")
+        self.assertEqual((path.read_text(), other.read_text()), ("newer", "not ours"))
 
     def test_every_program_writes_that_way(self):
         Image.new("RGB", (320, 200), (40, 90, 200)).save(self.root / "cloth.png")
@@ -61,10 +84,11 @@ class WholeFiles(Copy):
                  ("source/silk_score.json", ["source/read_cloth.py", "cloth.png", "source/silk_score.json", "a test"]))
         for file, words in cases:
             old = (self.root / file).read_bytes()
-            done = self.run_here(*words, before="import os\ndef no(*_): raise OSError(28, 'No space left on device')\nos.replace = no")
-            self.assertIn("No space left on device", done.stderr, words)
-            self.assertEqual((self.root / file).read_bytes(), old, words)
-            self.assertEqual([p.name for p in self.root.rglob("*.part")], [], words)
+            for fault in (FULL, "import os\ndef no(*_): raise OSError(28, 'No space left on device')\nos.replace = no"):
+                done = self.run_here(*words, before=fault)
+                self.assertIn("No space left on device", done.stderr, words)
+                self.assertEqual((self.root / file).read_bytes(), old, words)
+                self.assertEqual([p.name for p in self.root.rglob("*.part")], [], words)
             self.assertEqual(self.run_here(*words).returncode, 0, words)
             self.assertNotEqual((self.root / file).read_bytes(), old, words)
         self.assertEqual(json.loads((self.root / "source/silk_score.json").read_bytes())["source"], "a test")
@@ -73,9 +97,18 @@ class WholeFiles(Copy):
         path, sound = self.root / CLICK, np.zeros((2, 480))
         old = path.read_bytes()
         for write, data in ((write_master, sound), (write_os, to_os(sound))):
-            with mock.patch.object(whole.os, "replace", side_effect=OSError(28, "No space left on device")), self.assertRaises(OSError):
-                write(str(path), data)
-            self.assertEqual(path.read_bytes(), old)
+            for fault in (mock.patch.object(whole.os, "replace", side_effect=OSError(28, "No space left on device")), mock.patch.object(whole, "open", FullDisk, create=True)):
+                with fault, self.assertRaises(OSError):
+                    write(str(path), data)
+                self.assertEqual((path.read_bytes(), list(path.parent.glob("*.part"))), (old, []))
+
+    def test_a_picture_without_a_score_leaves_the_old_one(self):
+        old = (self.root / "source/silk_score.json").read_bytes()
+        for colour in ((0, 0, 0), (0, 0, 200), (0, 200, 0)):     # nothing, no ribbon, no cloth
+            Image.new("RGB", (320, 200), colour).save(self.root / "cloth.png")
+            done = self.run_here("source/read_cloth.py", "cloth.png", "source/silk_score.json", "a test")
+            self.assertEqual((done.returncode, done.stderr), (1, "cloth.png shows no lit ribbon or no indigo cloth: nothing is written\n"), colour)
+            self.assertEqual((self.root / "source/silk_score.json").read_bytes(), old, colour)
 
 
 class Named(Copy):
@@ -119,11 +152,13 @@ class Named(Copy):
         cut = good[:-1]
         slow = good[:28] + struct.pack("<I", 1) + good[32:]
         half = good[:40] + struct.pack("<I", struct.unpack("<I", good[40:44])[0] - 1) + good[44:]
-        for bad in (cut, slow, half):
+        short = good[:40] + struct.pack("<I", struct.unpack("<I", good[40:44])[0] - 6) + good[44:]     # one frame less than there is
+        for bad in (cut, slow, half, short):
             (self.root / CLICK).write_bytes(bad)
             for words in ((), ("--write",)):
                 done = self.run_here("source/verify.py", *words)
                 self.assertEqual((done.returncode, done.stdout), (1, f"{CLICK} is not a plain WAV file\n"))
+            self.assertFalse(header(self.root / CLICK, 2, 48000, 24))
 
     def test_missing_cut_off_and_broken_pictures_are_named_and_drawn_again(self):
         path = self.root / "site/pictures.js"
@@ -179,12 +214,16 @@ class Measured(Copy):
         slow = np.stack([np.interp(np.arange(0, sound.shape[1] * 1.03) / 1.03, np.arange(sound.shape[1]), c) for c in sound])
         write_master(str(place / "masters/notify.wav"), slow)                                                        # too long, and half a semitone too low
         write_os(str(place / "os-format/notify.wav"), to_os(slow))
+        sound, _ = read(str(self.root / "sounds/endless-rise/masters/error.wav"))
+        sound[:, 9600:] = sound[:, :-9600].copy()                                                                    # the first step twice in place of half an octave
+        write_master(str(self.root / "sounds/endless-rise/masters/error.wav"), sound)
         (self.root / "sounds/silk/os-format/click.wav").unlink()
         status, named = self.check()
         self.assertEqual(status, 1)
         text = "\n".join(named)
         for what in ("four-notes/masters/recycle.wav: -23.0 LUFS, has to be -24", "four-notes/os-format/recycle.wav: 0.00 ms and -1.00 dB away", "four-notes/masters/notify.wav: 1.96 s long, may be 1.9",
-                     "four-notes/masters/notify.wav: the note at 0 s is -5", "silk/os-format/click.wav: missing"):
+                     "four-notes/masters/notify.wav: the note at 0 s is -5", "silk/os-format/click.wav: missing",
+                     "endless-rise/masters/error.wav: the note at 0.235 s is -59"):
             self.assertIn(what, text)
 
     def one(self, name, event):

@@ -1,13 +1,15 @@
 """Writes a whole file or none: beside its place first, then in its place. Whatever goes wrong, the old file
-stays as it was. A run that is killed leaves only <name>.part, which the next run writes over."""
+stays as it was. A run that is killed leaves only <name>.part, which the next run replaces."""
 import os
 
 
 def write(path, data):
     path = os.path.realpath(path)
     part = path + ".part"
+    if os.path.lexists(part):     # taken away and not opened: it may be a link to something else
+        os.unlink(part)
     try:
-        with open(part, "wb") as out:
+        with open(part, "xb") as out:
             out.write(data if isinstance(data, bytes) else data.encode())
             out.flush()
             os.fsync(out.fileno())

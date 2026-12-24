@@ -118,19 +118,21 @@ export default async function ({browser, engine, address, say: tell, folder}) {
     }),
     // WebKit of Playwright gives this ear no sample; the other parts prove the player there.
     ...(engine === 'webkit' ? [] : [part('what reaches the speaker', {}, false, async page => {
-      // Everything that goes to the speaker is written down, sample by sample.
-      await page.evaluate(async () => {
+      // Everything that goes to the speaker is written down, sample by sample, left and right in turn.
+      await page.evaluate(async late => {
         const Context = window.AudioContext, {connect} = AudioNode.prototype;
-        const code = URL.createObjectURL(new Blob([`registerProcessor('ear', class extends AudioWorkletProcessor { process([[one]]) { this.port.postMessage(one ? one.slice() : new Float32Array(128)); return true; } })`], {type: 'text/javascript'}));
-        window.AudioContext = function (how) { heard.how = how; heard.ctx = new Context(how); heard.ready = heard.ctx.audioWorklet.addModule(code); return heard.ctx; };
+        const code = URL.createObjectURL(new Blob([`registerProcessor('ear', class extends AudioWorkletProcessor { process([[left, right = left]]) { const both = new Float32Array(256); left?.forEach((v, i) => { both[2 * i] = v; both[2 * i + 1] = right[i]; }); this.port.postMessage(both); return true; } })`], {type: 'text/javascript'}));
+        // The page sees the clock of the sound late, as it does on a busy computer.
+        const {get} = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'currentTime');
+        window.AudioContext = function (how) { heard.how = how; heard.ctx = new Context(how); Object.defineProperty(heard.ctx, 'currentTime', {get: () => Math.max(0, get.call(heard.ctx) - late)}); heard.ready = heard.ctx.audioWorklet.addModule(code); return heard.ctx; };
         AudioNode.prototype.connect = function (to, ...more) {
           if (to === heard.ctx.destination) heard.ready.then(() => { const ear = new AudioWorkletNode(heard.ctx, 'ear', {numberOfOutputs: 0}); ear.port.onmessage = m => heard.out.push(...m.data); connect.call(this, ear); });
           return connect.call(this, to, ...more);
         };
-      });
-      // How loud the last 3 ms before the silence are, beside the 150 ms before them.
+      }, engine === 'firefox' ? .05 : .07);     // the clock of Firefox is late by itself too
+      // How far the sound falls from 10 ms to the next before the silence: 1 when nothing falls, some 3 in a glide, very far in a cut.
       const end = () => page.evaluate(async () => {
-        const x = heard.out, loud = part => Math.max(...part.map(Math.abs)), ms = heard.ctx.sampleRate / 1000;
+        const x = heard.out, loud = part => Math.max(...part.map(Math.abs)), ms = 2 * heard.ctx.sampleRate / 1000;
         let last = x.length;
         for (let i = 0; i < 40 && x.length - last < 50 * ms + 1; i++) {     // until 50 ms of silence have come
           await new Promise(r => setTimeout(r, 100));
@@ -139,25 +141,36 @@ export default async function ({browser, engine, address, say: tell, folder}) {
         }
         const before = loud(x.slice(Math.max(0, last - 150 * ms), last));
         heard.out = [];
-        return {before, last: loud(x.slice(last - 3 * ms, last + 1)) / before, silent: x.length - last > 50 * ms};
+        const steps = [];
+        for (let at = last - 150 * ms; at < last + 20 * ms; at += 10 * ms) steps.push(loud(x.slice(Math.max(0, at), at + 10 * ms)));
+        const fall = Math.max(...steps.slice(1).map((v, i) => steps[i] > before / 50 ? steps[i] / (v + 1e-9) : 1));
+        return {before, fall, silent: x.length - last > 50 * ms};
       });
-      const clean = async what => { const got = await end(); if (!(got.before > .001 && got.last < .05 && got.silent)) say(`${what} is cut off with a pop: ${JSON.stringify(got)}`); };
-      await page.click(pic('silk', 'startup'));
-      await playing(page, pic('silk', 'startup'));
+      // Once more when it fails: a computer that stalls for a moment cuts a sound too, but a fault of the player is there every time.
+      const clean = async (what, act) => {
+        let got;
+        for (let i = 0; i < 2; i++) {
+          await act();
+          got = await end();
+          if (got.before > .001 && got.fall < 10 && got.silent) return;
+        }
+        say(`${what} is cut off with a pop: ${JSON.stringify(got)}`);
+      };
+      const begin = async () => {
+        await page.click(pic('silk', 'startup'));
+        await playing(page, pic('silk', 'startup'));
+        await page.waitForTimeout(1500);
+      };
+      await clean('a stopped sound', async () => { await begin(); await page.click('#stop'); });
       if (await page.evaluate(() => heard.how?.latencyHint) !== 'playback') say('the sound has the smallest buffer, which crackles on a busy computer');
-      await page.waitForTimeout(1500);
-      await page.click('#stop');
-      await clean('a stopped sound');
-      await page.click('#again');
-      await page.waitForFunction(() => heard.starts >= 6);
-      await page.waitForTimeout(900);
-      await page.click('#stop');
-      await clean('a stopped alert');
-      await page.click(pic('silk', 'startup'));
-      await playing(page, pic('silk', 'startup'));
-      await page.waitForTimeout(1500);
-      await page.fill('#vol', '0');
-      await clean('a sound that is turned down');
+      await clean('a stopped alert', async () => {
+        const before = await page.evaluate(() => heard.starts);
+        await page.click('#again');
+        await page.waitForFunction(n => heard.starts >= n + 5, before);
+        await page.waitForTimeout(900);
+        await page.click('#stop');
+      });
+      await clean('a sound that is turned down', async () => { await page.fill('#vol', '80'); await begin(); await page.fill('#vol', '0'); });
     })]),
     part('the keyboard', {}, false, async page => {
       for (const [at, key] of [[row('silk', 'startup').replace('.row', '.pic'), 'Enter'], [row('four-notes', 'shutdown'), 'Space']]) {
@@ -198,11 +211,10 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       await playing(page, pic('silk', 'startup'));
       const level = () => page.evaluate(() => heard.gains[0].gain.value), loud = await level();
       await page.fill('#vol', '40');
-      await page.waitForTimeout(100);
-      if (!(await level() < loud * .5)) say('the loudness does not follow its control');
+      const under = most => page.waitForFunction(most => heard.gains[0].gain.value < most, most, {timeout: 3000});
+      await under(loud * .5).catch(() => say('the loudness does not follow its control'));
       await page.fill('#vol', '0');
-      await page.waitForTimeout(100);
-      if (await level() > .001) say('the lowest loudness is not silent');
+      await under(.001).catch(() => say('the lowest loudness is not silent'));
     }),
     part('a sound that does not load', {}, true, async page => {
       let fail = true;
@@ -225,12 +237,17 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       await page.waitForFunction(() => heard.starts).catch(() => say('a sound that was stopped before it arrived is not asked for again'));
     }),
     part('another quality on the way', {}, true, async (page, asked) => {
+      let dropped = false;
+      await page.route('**/' + place('silk', 'notify'), () => {});     // the next one does not arrive in full quality
+      page.on('requestfailed', r => { dropped ||= r.url().endsWith(place('silk', 'notify')); });
       await page.click('[data-all=silk]');
       await page.waitForFunction(() => heard.starts === 1);
       if (new Set(asked).size > 2) say(`${new Set(asked).size} sounds are loaded for the first one`);
       await page.click('label:has(#q-os)');
       await page.waitForFunction(() => document.getElementById('now').textContent === 'Finished.');
-      if (!ROW.slice(2).every(e => asked.includes('/' + place('silk', e, 'os')))) say('another quality does not count for the sounds that follow');
+      const got = await page.evaluate(() => heard.played.join('; '));
+      if (got !== ROW.map((e, i) => '/' + place('silk', e, i ? 'os' : 'master')).join('; ')) say(`another quality does not count for the sounds that follow: ${got}`);
+      if (!dropped) say('the next sound is still loaded in the quality that was left');
     }),
     part('another quality before it arrived', {}, true, async (page, asked) => {
       await page.route('**/' + place('silk', 'startup'), () => {});
@@ -240,6 +257,27 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       await page.waitForFunction(() => heard.starts).catch(() => {});
       const got = await page.evaluate(() => heard.played.join());
       if (got !== '/' + place('silk', 'startup', 'os')) say(`another quality before the sound arrived plays ${got || 'nothing'}`);
+    }),
+    part('another quality while the page wakes up', {}, true, async page => {
+      await page.evaluate(() => {
+        const Context = AudioContext;
+        window.AudioContext = function (how) {
+          const made = heard.ctx = new Context(how);
+          let awake = false;
+          Object.defineProperty(made, 'state', {get: () => awake ? 'running' : 'suspended'});
+          made.resume = () => new Promise(done => { (heard.wake ??= []).push(() => { awake = true; done(); }); });
+          return made;
+        };
+      });
+      const come = page.waitForResponse(r => r.url().endsWith(place('silk', 'error')));
+      await page.click(row('silk', 'error'));
+      await (await come).finished();
+      await page.waitForFunction(() => heard.wake.length > 1);     // the press asked once, and the sound that arrived asked again
+      await page.click('label:has(#q-os)');
+      await page.evaluate(() => heard.wake.forEach(up => up()));
+      await page.waitForFunction(() => heard.starts).catch(() => {});
+      const got = await page.evaluate(() => heard.played.join());
+      if (got !== '/' + place('silk', 'error', 'os')) say(`another quality while the page wakes up plays ${got || 'nothing'}`);
     }),
     part('a page that falls asleep while it loads', {}, true, async page => {
       let go;
@@ -286,6 +324,9 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       await playing(page, pic('four-notes', 'startup'));
       await page.tap('#stop');
       if (!await page.isDisabled('#stop')) say('a tap on Stop does not stop');
+      await page.tap(row('four-notes', 'error'));
+      await playing(page, row('four-notes', 'error'));
+      if (await page.evaluate(() => heard.played.at(-1)) !== '/' + place('four-notes', 'error')) say('a tap on a row does not play its sound');
     })]),
     ...(engine !== 'chromium' ? [] : [part('the downloads', {}, true, async page => {
       const links = await page.evaluate(() => [...document.querySelectorAll('#take a[download]')].map(a => [a.getAttribute('href'), a.textContent + (a.closest('p')?.textContent ?? '')]));

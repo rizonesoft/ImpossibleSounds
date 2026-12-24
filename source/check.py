@@ -12,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 from look import read
+from verify import ends_true
 
 HERE = Path(__file__).resolve().parents[1]
 FORMS = {"masters": (2, 48000, 24), "os-format": (1, 22050, 16)}
@@ -20,6 +21,7 @@ NAMES = "C C# D Eb E F F# G Ab A Bb B".split()
 TUNES = [("four-notes", "startup", .24, 450, 760, ((.02, 70), (.36, 75), (1.06, 77), (1.42, 74))),
          ("four-notes", "shutdown", .24, 450, 760, ((.02, 74), (.52, 77), (.84, 75), (1.42, 70))),
          ("four-notes", "notify", .10, 450, 760, ((0, 75), (.185, 77), (.295, 74))),
+         ("endless-rise", "error", .15, 250, 470, ((.035, 62), (.235, 68))),     # half an octave apart
          ("silk", "notify", .16, 430, 470, ((0, 69),)), ("silk", "notify", .16, 500, 560, ((0, 72),)),
          ("silk", "notify", .16, 660, 730, ((.16, 77),)), ("silk", "notify", .16, 750, 830, ((.16, 79),))]
 db = lambda ratio: 20 * np.log10(ratio + 1e-9)
@@ -35,7 +37,7 @@ def header(path, channels, rate, bits):
     b = path.read_bytes()
     r = struct.unpack("<4sI4s4sIHHIIHH4sI", b[:44])
     frame = channels * bits // 8
-    return r[:4] == (b"RIFF", len(b) - 8, b"WAVE", b"fmt ") and r[4:12] == (16, 1, channels, rate, rate * frame, frame, bits, b"data") and r[12] % frame == 0 and r[12] + 44 + (r[12] & 1) <= len(b)
+    return r[:4] == (b"RIFF", len(b) - 8, b"WAVE", b"fmt ") and r[4:12] == (16, 1, channels, rate, rate * frame, frame, bits, b"data") and r[12] % frame == 0 and ends_true(b, 44 + r[12] + (r[12] & 1))
 
 
 def loudness(x):
@@ -131,12 +133,15 @@ def main():
                 bad += wrong
                 if numbers:
                     print(f"{a_set['id']:13} {event:16} {numbers[0]:5.2f} {numbers[1]:6.1f} {numbers[2]:6.1f} {numbers[3]:6.2f} {numbers[4]:6.1f} {numbers[5]:6.2f}")
+    heard = {}
     for a_set, event, win, low, high, notes in TUNES:
         for kind in FORMS:
             path = root / a_set / kind / f"{event}.wav"
             if not path.is_file() or path.stat().st_size < 1000:
                 continue     # named above
-            x, rate = read(str(path))
+            if path not in heard:
+                heard[path] = read(str(path))
+            x, rate = heard[path]
             for at, wanted_note in notes:
                 off = 100 * (note(x, rate, at, low, high, win) - wanted_note)
                 if abs(off) > 10:

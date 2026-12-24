@@ -17,7 +17,9 @@ A rebuild gives the same sound every time. The rebuilt files are about 6 KB smal
 
 | File | What it does |
 | --- | --- |
-| [`source/dsp.py`](../source/dsp.py) | Filters, room, loudness and the WAV writer that all sets share |
+| [`source/dsp.py`](../source/dsp.py) | Filters, room and loudness that all sets share |
+| [`source/impossible_sounds.py`](../source/impossible_sounds.py) | Makes all sets and writes the WAV files |
+| [`source/whole.py`](../source/whole.py) | Writes a whole file or none |
 | [`source/four.py`](../source/four.py) | Four notes |
 | [`source/rise.py`](../source/rise.py) | The endless rise |
 | [`source/silk.py`](../source/silk.py) | Silk |
