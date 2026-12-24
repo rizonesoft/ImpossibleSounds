@@ -54,6 +54,10 @@ class Map(unittest.TestCase):
         gets = {n.removeprefix(".Default/"): r.get("sound") for r in self.mapped["events"] for n in r["windows"] + r["linux"]}
         self.assertEqual({n: gets[n] for n in KNOWN}, KNOWN)
 
+    def test_a_call_is_left_to_the_system(self):
+        """A theme that silences these mutes a ringing call and the test of the loudspeakers."""
+        self.assertEqual({r["event"] for r in self.mapped["events"] if "left" in r}, {"call", "call-tones", "speech", "camera", "speaker-test", "game"})
+
     def test_a_message_is_of_a_person_and_a_notification_of_a_program(self):
         """What the two mean stands here once more, so that neither the map nor the guide can say it the other way round."""
         def wrong(uses, guide):
@@ -174,6 +178,7 @@ class Page(unittest.TestCase):
         first, silent = self.good["events"][0], next(i for i, r in enumerate(self.good["events"]) if "silent" in r)
         cases = [
             (lambda m: m["events"][0].pop("sound"), "desktop-open needs a sound or the reason"), (lambda m: m["events"][0].update(silent="Because."), "desktop-open needs a sound or the reason"),
+            (lambda m: m["events"][0].update(left=True), "desktop-open is left to somebody else"), (lambda m: m["events"][silent].update(left=False), "is left to somebody else"),
             (lambda m: m["events"][silent].update(silent=" "), "needs a sound or the reason"), (lambda m: m["events"][silent].pop("silent"), "needs a sound or the reason"),
             (lambda m: m["events"][0].update(means=""), "desktop-open does not say what it means"), (lambda m: m["events"][0].pop("means"), "desktop-open does not say what it means"),
             (lambda m: m["events"][0].update(means="a | b"), "desktop-open does not say what it means"),

@@ -49,7 +49,7 @@ gsettings set org.gnome.desktop.sound input-feedback-sounds true
 
 ## Which sound plays when?
 
-[The list of events](events.md) says it, with the Linux name of each. Names that are silent on purpose stay silent. KDE plays `battery-caution` for a low battery, which the list has as silent, and the sound for a low battery when it is almost empty.
+[The list of events](events.md) says it, with the Linux name of each. Names that are silent on purpose stay silent. A call, the test of the loudspeakers, games and the camera keep the sounds of your system. KDE plays `battery-caution` for a low battery, which the list has as silent, and the sound for a low battery when it is almost empty.
 
 ## How do I take them out?
 

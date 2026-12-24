@@ -119,19 +119,23 @@ def names():
         by = {}
         for row in rows:
             for name in row["linux"]:
-                jobs.append((s, name, row.get("sound")))
+                jobs.append((s, name, "left" if "left" in row else row.get("sound")))
                 if "sound" in row:
                     by.setdefault(row["sound"], set()).add(samples(PLACE / f"impossible-{s}/stereo/{name}.wav"))
         need(all(len(v) == 1 for v in by.values()) and len(set().union(*by.values())) == len(by), f"{s}: names of one sound differ, or two sounds are the same")
     with ThreadPoolExecutor(6) as many:
         for (s, name, sound), (said, heard) in zip(jobs, many.map(lambda j: play(j[1], f"impossible-{j[0]}"), jobs)):
-            if sound:
+            if sound == "left":
+                theirs = next((p for p in (FREEDESKTOP / f"{name}.oga", FREEDESKTOP / f"{name}.wav") if p.exists()), None)
+                need("Sound disabled" not in said and (not theirs or len(heard) > 5000), f"{s}: {name} is left to the system, and answers {said!r} with {len(heard)} bytes")
+            elif sound:
                 need(same(heard, samples(PLACE / f"impossible-{s}/stereo/{name}.wav")), f"{s}: {name} plays {len(heard)} bytes that are not its file: {said}")
             else:
                 need("Sound disabled" in said and not heard, f"{s}: {name} has no sound on purpose, and answers {said!r} with {len(heard)} bytes")
-    played = sum(1 for j in jobs if j[2])
-    need(played > 100, f"only {played} names were played")
-    print(f"{played} names play the sound of their set, {len(jobs) - played} are silent on purpose")
+    left = sum(j[2] == "left" for j in jobs)
+    played = sum(bool(j[2]) for j in jobs) - left
+    need(played > 100 and left > 20, f"only {played} names were played and {left} left")
+    print(f"{played} names play the sound of their set, {left} are left to the system, {len(jobs) - played - left} are silent on purpose")
 
 
 def others():

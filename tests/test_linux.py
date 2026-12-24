@@ -48,6 +48,8 @@ def wrong_names(files):
         home, want = f"sounds/impossible-{s}/stereo/", {}
         for row in ROWS:
             for name in row["linux"]:
+                if "left" in row:
+                    continue
                 if "silent" in row:
                     want[f"{name}.disabled"] = None
                 elif row["sound"] in LISTED["events"]:

@@ -69,14 +69,16 @@ A desktop has many more events than sounds. This page says which sound each even
 
 ## Which events are silent, and why?
 
+**Left to the system** means that another program owns the sound, such as the ring of a call. A theme or a scheme never switches such a sound off. In `events.json` these rows have `"left": true`.
+
 <!-- made:silent -->
 - `computer-on`: The computer starts, before anybody has signed in. The desktop has its own sound a few seconds later, and one is enough.
 - `session-locked`: The screen is locked or unlocked. The person did it and sees it, many times a day.
 - `sleep`: The computer goes to sleep or wakes, or its lid is moved. Whoever closes a lid wants quiet, and whoever opens it sees that it is awake.
 - `network-changed`: The connection is lost or is there again. With a weak signal this happens again and again. What fails because of it has its own sound.
 - `battery-fine`: The battery is half empty or full, or the cable was pulled out. Nothing has to be done yet, and the sound for a low battery comes in time.
-- `call`: Somebody calls. A call needs a ring tone that the person knows from afar, and the program that takes calls brings it.
-- `call-tones`: A call is dialled, engaged, lost or ended. These are tones of the telephone, and the program that calls brings them.
+- `call`: Somebody calls. A call needs a ring tone that the person knows from afar, and the program that takes calls brings it. Left to the system.
+- `call-tones`: A call is dialled, engaged, lost or ended. These are tones of the telephone, and the program that calls brings them. Left to the system.
 - `message-sent`: A message or a mail is sent. The person just did it and sees it leave. When it fails, that is a failure and has its sound.
 - `window-in-front-calls`: The window in front needs the person. The person is looking at it.
 - `deleted`: Something is deleted for good. The question before it had its sound, and what follows was asked for.
@@ -90,10 +92,10 @@ A desktop has many more events than sounds. This page says which sound each even
 - `service`: A program signs in to a service or out of it. It happens by itself, and nothing has to be done.
 - `theme-changed`: The look or the set of sounds is changed. The person sees it, and hears the new set with the next event.
 - `web-page`: A page of the web is opened, or something on it is held back. These names are left over from a browser of long ago, and today's show it in their window.
-- `speech`: The computer listens, stops listening or did not understand. The microphone would hear it, so the program that listens decides.
-- `camera`: A camera finds its focus or counts down. The camera program counts in its own way. The picture itself has a sound.
-- `speaker-test`: A loudspeaker is tested. It needs a voice that names the loudspeaker, or a tone made for measuring.
-- `game`: Something happens in a game. Each game has its own sounds.
+- `speech`: The computer listens, stops listening or did not understand. The microphone would hear it, so the program that listens decides. Left to the system.
+- `camera`: A camera finds its focus or counts down. The camera program counts in its own way. The picture itself has a sound. Left to the system.
+- `speaker-test`: A loudspeaker is tested. It needs a voice that names the loudspeaker, or a tone made for measuring. Left to the system.
+- `game`: Something happens in a game. Each game has its own sounds. Left to the system.
 <!-- /made:silent -->
 
 ## What do other systems call these events?

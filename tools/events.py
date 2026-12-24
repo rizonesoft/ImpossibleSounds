@@ -5,6 +5,7 @@
     python3 tools/events.py --write    write the tables
 
 Every name in tests/names/ stands in one row. An event is playable (its sound is in manifest.json), planned (its sound is being made) or silent (with the reason).
+A silent one that is "left" belongs to somebody else, such as a call: a theme or a scheme leaves the sound of the system there and never switches it off.
 A map that is not whole is never written into the page.
 """
 import argparse
@@ -47,6 +48,8 @@ def faults(root):
             wrong.append(f"{key} does not say what it means")
         if ("sound" in row) == ("silent" in row) or not (says("sound") or says("silent")):
             wrong.append(f"{key} needs a sound or the reason why it is silent, and not both")
+        elif "left" in row and (row["left"] is not True or "sound" in row):
+            wrong.append(f"{key} is left to somebody else, so it has no sound, and it says true")
         elif "sound" in row and row["sound"] not in sounds:
             wrong.append(f"{key} gets {row['sound']}, which is neither in manifest.json nor planned")
         for system in ("windows", "linux"):
@@ -69,7 +72,7 @@ def tables(mapped, made):
     called = lambda r: "; ".join(f"{name} " + ", ".join(f"`{n.removeprefix('.Default/')}`" for n in r[key]) for name, key in (("Windows", "windows"), ("Linux", "linux")) if r[key])
     return {
         "heard": "\n".join(["| Event | When | Sound |", "| --- | --- | --- |", *(f"| `{r['event']}` | {r['means']} | `{r['sound']}`{'' if r['sound'] in made else ', not made yet'} |" for r in mapped["events"] if "sound" in r)]),
-        "silent": "\n".join(f"- `{r['event']}`: {r['means']}. {r['silent']}" for r in mapped["events"] if "silent" in r),
+        "silent": "\n".join(f"- `{r['event']}`: {r['means']}. {r['silent']}{' Left to the system.' if r.get('left') else ''}" for r in mapped["events"] if "silent" in r),
         "names": "\n".join(f"- `{r['event']}`: {called(r)}" for r in mapped["events"]),
     }
 

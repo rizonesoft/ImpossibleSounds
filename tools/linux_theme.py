@@ -4,7 +4,8 @@
     python3 tools/linux_theme.py --out build/linux    a new folder with what the archive of the release holds
 
 A theme has the names of the freedesktop sound naming specification, as events.json maps them. A name that has no sound on
-purpose is an empty <name>.disabled, so that no other theme answers for it. libcanberra, which plays the sounds of GNOME
+purpose is an empty <name>.disabled, so that no other theme answers for it; one that is left to somebody else, such as a
+call, is not there at all, and the desktop goes on as before. libcanberra, which plays the sounds of GNOME
 and KDE, reads no WAV of 24 bits: the files are the masters, rounded to 16. Names that share a sound are links to one file.
 """
 import argparse
@@ -67,6 +68,8 @@ def files(root=ROOT):
         for row in rows["events"]:
             for name in row["linux"]:
                 sound = row.get("sound")
+                if row.get("left"):
+                    continue
                 if sound is None:
                     found[f"{home}/stereo/{slug(name)}.disabled"] = b""
                 elif sound in first:
