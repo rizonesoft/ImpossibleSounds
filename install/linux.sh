@@ -32,12 +32,18 @@ gs() { gsettings "$@" 9<&-; }
 has_gnome() { command -v gsettings >/dev/null && gs get $gnome theme-name >/dev/null 2>&1; }
 kde() { command -v "k${1}config6" || command -v "k${1}config5"; }
 has_kde() { kde write >/dev/null; }
-by_hand() {     # did somebody choose the theme of GNOME? The value alone does not say it: the default can also be chosen
-    python3 -c 'from gi.repository import Gio; print("no" if Gio.Settings.new("org.gnome.desktop.sound").get_user_value("theme-name") is None else "yes")' 2>/dev/null 9<&- && return
-    command -v dconf >/dev/null && [ "${GSETTINGS_BACKEND:-dconf}" = dconf ] || { echo unknown; return; }
-    if [ -n "$(dconf read /org/gnome/desktop/sound/theme-name 2>/dev/null 9<&-)" ]; then echo yes; else echo no; fi
+by_hand() {     # did somebody choose the theme of GNOME? The value alone does not say it: the default can also be chosen. No answer, or a broken one, is "unknown"
+    python3 -c 'from gi.repository import Gio
+if "Memory" in type(Gio.SettingsBackend.get_default()).__name__: raise SystemExit(1)     # a library that does not see the store
+print("no" if Gio.Settings.new("org.gnome.desktop.sound").get_user_value("theme-name") is None else "yes")' 2>/dev/null 9<&- && return
+    if command -v dconf >/dev/null && [ "${GSETTINGS_BACKEND:-dconf}" = dconf ] && now=$(dconf read /org/gnome/desktop/sound/theme-name 2>/dev/null 9<&-); then
+        if [ -n "$now" ]; then echo yes; else echo no; fi
+    else echo unknown; fi
 }
-get_gnome() { case $(by_hand) in yes) echo "set $(gs get $gnome theme-name)" ;; no) echo default ;; *) echo unknown ;; esac; }
+# get_: the theme that is set now, which says whether it is ours. was_: what has to come back one day, and may be unknown.
+get_gnome() { echo "set $(gs get $gnome theme-name)"; }
+was_gnome() { case $(by_hand) in yes) get_gnome ;; no) echo default ;; *) echo unknown ;; esac; }
+was_kde() { get_kde; }
 get_kde() {
     now=$([ ! -f "$config" ] || awk '/^\[/ { on = ($0 == "[Sounds]") } on && sub(/^Theme=/, "set ") { print; exit }' "$config")
     echo "${now:-default}"
@@ -115,8 +121,9 @@ install() {
     {
         themes | sed 's/^/theme /'
         for desktop in gnome kde; do
-            now=$(! "has_$desktop" || "get_$desktop")
-            if [ -z "$now" ] || [ "$now" = unknown ] || mine "$now"; then now=$(said $desktop); fi
+            now=unknown
+            if "has_$desktop" && ! mine "$("get_$desktop")"; then now=$("was_$desktop"); fi
+            if [ "$now" = unknown ]; then now=$(said $desktop); fi
             [ -z "$now" ] || echo "$desktop $now"
         done
         said made | sed 's/^/made /'
@@ -139,7 +146,7 @@ install() {
     chosen=''
     for desktop in gnome kde; do
         "has_$desktop" || continue
-        if [ "$("get_$desktop")" = unknown ]; then echo "The choice of GNOME stays as it is: nothing here can tell what it was before. Take the package dconf-cli (on Fedora dconf) and run this again."; continue; fi
+        if ! mine "$("get_$desktop")" && [ "$("was_$desktop")" = unknown ]; then echo "The choice of GNOME stays as it is: nothing here can tell what it was before. Take the package dconf-cli (on Fedora dconf) and run this again."; continue; fi
         "set_$desktop" "set impossible-$1" || true
         case $("get_$desktop") in "set impossible-$1" | "set 'impossible-$1'") chosen="$chosen $desktop" ;; *) echo "The settings of $desktop did not take it: choose it there by its name." >&2 ;; esac
     done

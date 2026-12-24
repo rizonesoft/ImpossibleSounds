@@ -369,6 +369,30 @@ class Install(unittest.TestCase):
                 self.run_it("--remove")
                 self.assertEqual(self.tree(), before)
 
+    def test_an_answer_that_fails_is_no_answer(self):
+        self.tool("dconf", "exit 1")
+        (self.home / ".gnome").write_text("'Yaru'\n")
+        before = self.tree()
+        self.assertIn("The choice of GNOME stays as it is", self.run_it("silk"))
+        self.assertEqual(self.chosen()[0], "'Yaru'")
+        self.run_it("--remove")
+        self.assertEqual(self.tree(), before)
+
+    def test_what_was_written_down_comes_back_where_nobody_can_tell_any_more(self):
+        """Installed where dconf answers; another set and the way out where it does not."""
+        for chosen in (None, "'Yaru'", "'Ocean one'"):
+            with self.subTest(chosen):
+                if chosen:
+                    (self.home / ".gnome").write_text(chosen + "\n")
+                before = self.tree()
+                self.run_it("silk")
+                (self.tools / "dconf").rename(self.tools / "away")
+                self.assertNotIn("stays as it is", self.run_it("four-notes"))
+                self.whole("four-notes")
+                self.assertIn("what was chosen before is chosen again", self.run_it("--remove"))
+                (self.tools / "away").rename(self.tools / "dconf")
+                self.assertEqual(self.tree(), before)
+
     def test_the_library_of_gnome_is_asked_first(self):
         """It knows every store of settings; dconf only its own."""
         self.tool("python3", 'if [ -f "$HOME/.gnome" ]; then echo yes; else echo no; fi')
