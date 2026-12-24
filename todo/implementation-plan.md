@@ -35,7 +35,7 @@ Sections: 6 | Checklist items: 60
 | [x]    | D01 T01 §5 | Sounds for devices: connected, removed and failed               | none  | 12    |
 | [x]    | D01 T01 §6 | Sounds for power: low, critical and charging                    | none  | 8     |
 | [x]    | D01 T01 §7 | Sounds for people and time: message, reminder and alarm         | none  | 11    |
-| [ ]    | D01 T01 §8 | Sounds for answers: question, permission, screenshot and volume | none  | 10    |
+| [x]    | D01 T01 §8 | Sounds for answers: question, permission, screenshot and volume | none  | 10    |
 | [ ]    | D01 T01 §9 | Page for every event                                            | none  | 12    |
 
 ### Phase 3: Windows, Linux and Mac
@@ -56,6 +56,6 @@ Sections: 1 | Checklist items: 2
 | ------ | ----------- | ---------------------------------- | -------- | ----- |
 | [ ]    | D01 T01 §14 | Picture for shared links on GitHub | operator | 2     |
 
-Progress: 7/15 verified sections, 2 ready to run now.
+Progress: 8/15 verified sections, 2 ready to run now.
 
-Checklist: 72/118 items completed (includes Commit items).
+Checklist: 73/118 items completed (includes Commit items).

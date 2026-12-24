@@ -40,7 +40,7 @@ title: "TODO-01 -- Impossible Sounds"
 | 5 | §5 | Sounds for devices: connected, removed and failed | §2, §3, §4 | [x] |
 | 6 | §6 | Sounds for power: low, critical and charging | §5 | [x] |
 | 7 | §7 | Sounds for people and time: message, reminder and alarm | §6 | [x] |
-| 8 | §8 | Sounds for answers: question, permission, screenshot and volume | §7 | [ ] |
+| 8 | §8 | Sounds for answers: question, permission, screenshot and volume | §7 | [x] |
 | 9 | §9 | Page for every event | §5, §6, §7, §8 | [ ] |
 | 10 | §10 | Sound scheme for Windows 11 | §3, §4, §11 | [ ] |
 | 11 | §11 | Sound theme for Linux desktops | §3, §4 | [ ] |
@@ -325,9 +325,12 @@ A question that waits, a program that asks for permission, a picture of the scre
 - [x] Bring the four events in by the order in `docs/making.md`. Done when: `source/verify.py` counts 114 files, the 90 older files are held by `tests/older.sha256` with the digests of the last commit of §7, taken before anything is made again, and a changed bit in the alarm breaks it also after `source/verify.py --write`, `tests/test_events.py` finds nothing planned any more, the part of the downloads in `tools/browser/product.mjs` finds 19 sounds in the archive of a set and a quality and 114 files in that of all, the approved page has its six, and every count in `README.md`, the guides and the website is right. Cheaper substitute: files that the manifest does not name.
 - [x] Publish them for listening, once they are committed and pushed, on the operator's page "Impossible Sounds progress", which stays the one page and private. Done when: the page is read back as private to its owner with the new sounds first and large, in all three sets, with their commit, the older ones below, and its new files are those of the commit; and it is looked at in light and dark; each new sound was played there in a browser to its end; and the page asks the operator in one sentence to say what does not sound right, because no program can judge that (`docs/quality.md`). Cheaper substitute: a list of names.
 - [x] Release 1.1.0 with all 13 new sounds, as `docs/making.md` says: `CHANGELOG.md`, `version` in `family.json`, the tag. Done when: the archives of the public release, taken without signing in, have right checksums and the sounds of the tagged commit; `tests/older.sha256` holds all 114 files as they are in it; and the website and `README.md` name it. Cheaper substitute: new sounds that only a clone has.
-- [ ] Commit: `sounds: questions, permission, screenshot and volume`
+- [x] Commit: `sounds: questions, permission, screenshot and volume`
 
 **Test checkpoint:** `python3 source/check.py sounds`, `bosun run -- python3 source/verify.py --remake`, `python3 -m unittest tests.test_sounds tests.test_events tests.test_source` and the part of the downloads in `tools/browser/product.mjs` exit 0, and `question` in the place of `permission` makes the first fail.
+
+> **Verified:** 2026-12-24 | §8 | 919c62821764942dd477d0246db867bb9d8b7910
+> **Review:** `docs/reviews/d01-t01-s8.json`
 
 ## 9. Page for every event
 
