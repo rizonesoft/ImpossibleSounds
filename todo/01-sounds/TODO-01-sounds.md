@@ -324,7 +324,11 @@ A question that waits, a program that asks for permission, a picture of the scre
 
 ## 9. Page for every event
 
-The approved page was made for six sounds. It has to hold all of them without becoming a long list, and stay the page the operator likes.
+The approved page was made for six sounds. It has to hold all 19 without becoming a long list, and stay the page the operator likes.
+
+**Decided 2026-12-24:** the page opens as today, to the pixel, down to "Startup, side by side". Below it stand four closed groups (devices, power, people and time, answers), each one line with the names of its sounds; a press opens it, and inside each sound has the row that the six have: its use, three pictures, a sentence for each set, "Compare all three". Each set has a page of its own with all its sounds. The words of all sounds move from `site/sounds.js` into one file that the build reads, so a sound without its words stops the build. The pictures of the 13 new sounds are fetched when a group opens, so the page weighs at its opening what it weighs today.
+
+**Read 2026-12-24:** `site/pictures.js` holds all pictures and grows with every sound (0.4 MB with six in a set, some 1.5 MB with 19), and the page loads it whole. `site/sounds.js` holds the names, uses and sentences of six sounds, and a press on a sound that did not load asks for it again already. Keys of one letter or digit may only work where the focus is, or a person who speaks to the computer sets them off by accident (WCAG 2.1.4).
 
 **Phase:** 2
 **Needs:** none
@@ -333,22 +337,27 @@ The approved page was made for six sounds. It has to hold all of them without be
 **Job:** hear any sound of any set and take it away in two steps.
 **Treatment:** the approved page (operator, 2026-12-23): dark or light ground, one picture of the sound, quiet controls
 **Chrome:** family header, three sets side by side, one row of controls, one event over three sets, downloads
-**Threat model:** Linux (WSL and GitHub's runner), Python 3.13 or newer. One run writes at a time; a run killed at any point leaves the old files whole. Files of other repositories and answers of GitHub are input from outside and are checked before use. People who may push here are trusted, but slip.
+**Threat model:** Linux (WSL and GitHub's runner), Python 3.13 or newer; Chromium, Firefox and WebKit of today. One run writes at a time; a run killed at any point leaves the old files whole. The part of an address after `#` is input from anybody: only a set and a sound that the page has are taken from it, and it plays nothing. A picture or a sound may come late, broken or not at all. Files of other repositories and answers of GitHub are input from outside and are checked before use. People who may push here are trusted, but slip.
 
 **Build order:**
 
-1. Draw the page with all events in `design/SPEC.md` at 390 and 1280 pixels. Done when: the six first ones stay in front.
-2. Build it in `site/index.html`, `site/sounds.css` and `site/sounds.js`. Done when: the browser check passes.
+1. Write the groups, the addresses, the keys and the pages of the sets into `design/SPEC.md`, for 390 and 1280 pixels. Done when: the six first ones stay in front.
+2. Move the words into `site/words.json` with the page unchanged. Done when: the page of before and after are the same picture at 390 and 1280, light and dark.
+3. Build the groups, then the addresses and keys, then the pages of the sets. Done when: the browser check passes.
 
-- [ ] Group the sounds in `site/sounds.js`: the six first ones, devices, power, people and time, answers. Done when: the page opens as today and one press shows a group. Cheaper substitute: one list of all.
-- [ ] Give each of the 13 new sounds its name, its use and a sentence for each set in `site/sounds.js`; the page keeps its six until here (§5). Done when: a test names a sound of the manifest without them, each plays in all three sets and both qualities by a press, by "Compare all three", by keyboard and by touch, and a sound that did not load can be asked for again. Cheaper substitute: sounds that only the download has.
-- [ ] Compare the same event over the three sets with one key each in `site/sounds.js`. Done when: keys 1, 2 and 3 play the same event of each set, and Escape stops. Cheaper substitute: the mouse alone.
-- [ ] Loop the alarm in `site/sounds.js` until it is stopped. Done when: the browser check hears no gap longer than one sample block at the joint. Cheaper substitute: a loop with a pause.
-- [ ] Give each sound an address `/#<set>/<event>` and each set a page of its own under `site/`. Done when: a shared address opens and plays after a press, and the sitemap names the sets. Cheaper substitute: one address for all.
-- [ ] Prove it with `tools/browser/product.mjs` in Chromium, Firefox and WebKit, by keyboard and by touch. Done when: every sound plays in each, and axe finds no fault in light and dark. Cheaper substitute: Chromium alone.
+- [ ] Move the words into `site/words.json`: the groups, and for each sound its name, its use and a sentence for each set; `tools/website.py` reads it, and `site/sounds.js` gets it from the page. Done when: a build is refused with a sentence for a sound of the manifest that has no group, stands in two, or lacks its name, its use or a sentence of one set, for words of a sound that the manifest does not have, and for text with a tag in it being taken as a tag; and the page looks at 390 and 1280 pixels, light and dark, as before. Cheaper substitute: 13 more rows in the script.
+- [ ] Show the groups under the six with `site/index.html`, `site/sounds.css` and `site/sounds.js`. Done when: the page opens with all four closed and nothing else moved; one press, Enter or Space opens one, says so to a screen reader and shows a row for each of its sounds; Escape stops a sound that plays in it; and nothing overflows at 390 pixels. Cheaper substitute: one list of all.
+- [ ] Split the pictures in `tools/website.py`: those of the six in `pictures.js`, the others in one file for each set and group, fetched when they are needed. Done when: the page asks for none of them before a group opens and its own scripts weigh no more than 0.6 MB; a sound plays also while its picture is on its way or when it never comes, and the next opening asks for it again. Cheaper substitute: 1.5 MB for everybody.
+- [ ] Play every sound. Done when: each of the 57 plays in both qualities by a press in Chromium, Firefox and WebKit, "Compare all three" plays each new event over the three sets in their order, a sound that did not load is asked for again at the next press, and touch and keyboard each play one of every group. Cheaper substitute: sounds that only the download has.
+- [ ] Let the keys 1, 2 and 3 play the same event of the first, second and third set while the focus is on a sound, and move the focus with it. Done when: they do so in the six and in a group, do nothing anywhere else or with Ctrl, Alt or Meta held, and the page says in one line that they are there. Cheaper substitute: the mouse alone.
+- [ ] Let the alarm go round in `site/sounds.js` until it is stopped, once per set in "Compare all three". Done when: the browser check finds the second turn equal to the first one, sample by sample, and nothing between them; the line in its picture begins again with each turn; the page says that it goes on; and Stop, Escape and a second press each end it. Cheaper substitute: a loop with a pause.
+- [ ] Give each sound an address `/#<set>/<event>`. Done when: opening it opens its group, brings the sound into view with the focus on it, says that a press plays it and plays nothing; after a press on a sound the address is that of the sound, without a new entry in the history; the address of a set, of a sound that is not there, or of anything else leaves the page as it opens; and Back works. Cheaper substitute: one address for all.
+- [ ] Give each set a page of its own, `/sets/<set>/`, made by `tools/website.py`: its picture and idea, all 19 sounds in their groups with use, picture and sentence, its downloads, and the way to the other two. Done when: it plays as the first page does, its words are in the page also without a script, the first page links to it, it has a title and a description of its own, and the sitemap names all three. Cheaper substitute: a filter on the first page.
+- [ ] Prove it with `tools/browser/product.mjs` and `tools/common/browser/check.mjs` in Chromium, Firefox and WebKit. Done when: all of the above is tested there, axe finds no fault in light and dark with the groups closed and open, and each part names its fault when what it tests is taken away. Cheaper substitute: Chromium alone.
+- [ ] Show the page to the operator on "Impossible Sounds progress", with a group closed and open, in light and dark, with its commit. Done when: the page there is read back as private to its owner. Cheaper substitute: a link.
 - [ ] Commit: `site: every event of a desktop can be heard`
 
-**Test checkpoint:** `node tools/common/browser/check.mjs build/site --all` exits 0 and fails when one sound file is missing.
+**Test checkpoint:** `node tools/common/browser/check.mjs build/site --all` exits 0 in all three engines (WebKit on GitHub), `python3 -m unittest tests.test_site` exits 0, and the first fails when one sound file or one picture file is missing.
 
 ## 10. Sound scheme for Windows 11
 
