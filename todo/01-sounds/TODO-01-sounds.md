@@ -116,6 +116,8 @@ The button of `pages.yml` publishes without waiting for the tests on purpose, as
 
 Who installs or imports the sounds by hand needs one file with a version. A release on GitHub holds the archives, `SHA256SUMS` and the notes; the website offers the newest one. Importers go on naming a commit.
 
+**Decided 2026-12-24:** the ZIPs are made with `archive` of the site kit, which gives the same bytes for the same files and the same zlib; another zlib may pack otherwise, so the files are made once, on GitHub, and `SHA256SUMS` belongs to them. The website keeps its own ZIPs of each quality. The version is raised and tagged in one push (`git push origin main v1.0.0`), so the page may name a release some minutes before it is public. Impossible Icons and Fonts release from a tag too, and nothing of theirs is copied.
+
 **Phase:** 1
 **Needs:** none
 **Surface:** no
@@ -126,11 +128,12 @@ Who installs or imports the sounds by hand needs one file with a version. A rele
 1. Build the archives with `tools/release.py`. Done when: two builds give the same bytes.
 2. Publish with `.github/workflows/release.yml` on a version tag. Done when: the release and the website offer the same files.
 
-- [ ] Write `tools/release.py --out build/release`: one archive for all sets and one for each, each with the licences, and `SHA256SUMS` over all. Done when: two builds of one commit are equal byte by byte and every archive opens on Windows, Mac and Linux. Cheaper substitute: an archive GitHub makes of the whole repository.
-- [ ] Keep the version in `family.json` and the notes in `CHANGELOG.md`; refuse a tag that differs from it in `tools/release.py --check`. Done when: a wrong tag stops the release in a test. Cheaper substitute: a version typed by hand in three places.
-- [ ] Publish from `.github/workflows/release.yml` on a tag, after the tests, and read every file back. Done when: the digests of the published files equal `SHA256SUMS`. Cheaper substitute: an upload that is not read back.
-- [ ] Show version, date and downloads on the front page and in `README.md` through `tools/readme.py`. Done when: the page and the README name the newest release and a stale one is a fault of `tools/drift.py`. Cheaper substitute: a link to the list of releases.
-- [ ] Publish 1.0.0. Done when: it can be downloaded and `sha256sum -c SHA256SUMS` passes on it. Cheaper substitute: a draft.
+- [ ] Keep the version in `family.json` (`version`) and the notes in `CHANGELOG.md`, newest first, each as `## 1.0.0 (2026-12-24)` with at least one line. Refuse with exit 1 and a sentence in `python3 tools/release.py --check [tag]`: a tag that is not `v` and the version, notes whose newest entry is another version, has no text, no real date or an older number than the next one, and a tag whose commit is not on `main`. Done when: a test has each of them. Cheaper substitute: a version typed by hand in three places.
+- [ ] Write `python3 tools/release.py --out <new folder>`: `impossible-sounds-<version>.zip` with all sets, `impossible-sounds-<set>-<version>.zip` for each set with both qualities, each with `LICENSE.txt`, `manifest.json` and the paths of the repository, `SHA256SUMS` over all, and `notes.md` for the release. The sounds are looked at with `source/verify.py` first, and a folder that is not empty is refused. Done when: two builds of one commit are equal byte by byte, a test opens every archive with Python and finds the sounds of the manifest, no other file, no absolute path and no `..`, and `unzip -t`, `sha256sum -c` and Windows' own `Expand-Archive` take them. Cheaper substitute: an archive GitHub makes of the whole repository.
+- [ ] Publish from `.github/workflows/release.yml` when a tag `v*` is pushed: the check of the tag, then `tests.yml` at that commit, then the files into a draft, each read back from GitHub and compared with `SHA256SUMS`, and only then public. A run started again takes a draft that was left behind away and begins anew; a release that is public is never changed. Done when: the digests of the published files equal `SHA256SUMS`, a tag with a wrong version has ended before a draft was made, and a test holds the order of the jobs, the rights of each and the asked commit. Cheaper substitute: an upload that is not read back.
+- [ ] Show version, date and the release on the front page beside the downloads and in `README.md` through `tools/readme.py`, both from `family.json` and `CHANGELOG.md`; and give `family.json` a row `release` that compares them with the newest public release on GitHub. Done when: page and README name 1.0.0 with its date and a link that answers, and a test with another answer of GitHub sees the row changed, and one without an answer sees that nobody can say. Cheaper substitute: a link to the list of releases.
+- [ ] Say in `docs/making.md` how a release is made, and in `docs/use.md` how to check a download. Done when: the commands are the ones that made 1.0.0. Cheaper substitute: steps that only this section knows.
+- [ ] Publish 1.0.0. Done when: it can be downloaded without an account, `sha256sum -c SHA256SUMS` passes on it, and its sounds are the ones of its commit. Cheaper substitute: a draft.
 - [ ] Commit: `release: archives with a version and checksums`
 
 **Test checkpoint:** `python3 -m unittest tests.test_release` exits 0 and fails when one byte of an archive is changed.
