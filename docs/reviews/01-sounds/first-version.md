@@ -657,7 +657,7 @@ The operator heard the sounds as broken on 2026-12-24. The files are whole, and 
 | `sound files`: a deleted sound | exit 1, with its picture | nothing, exit 1 | a person puts it back: exit 0, clean |
 | `about`: another description | exit 1, both texts | nothing, exit 1 (`--about` is for a person) | put back: exit 0, clean |
 | `website`: the build of the live commit | exit 0 | not asked | clean |
-| `website`: one built page changed | exit 1, 1 of 75 files | not asked: a publication repairs it | built again: exit 0, clean |
+| `website`: one built page changed | exit 1, 1 of 75 files | nothing, exit 1: a publication repairs it | still named; built again: exit 0, clean |
 
 ## The workflows on GitHub
 
@@ -674,7 +674,7 @@ Two runs of Site were red before 93d70b2 and published nothing: 51491049988 (Fir
 
 ## Each repair undone on its own
 
-2026-12-24, on the code of the commit that brings this list: one line of a program was put back or taken out in a copy, and the one test named here was run. 50 lines of Python and 26 of the player, one at a time; every one was named by its test.
+2026-12-24, on the code of the commit that brings this list: one line of a program was put back or taken out in a copy, and the one test named here was run. 50 lines of Python and 27 of the player, one at a time; every one was named by its test.
 
 | Program | Lines | Tests that failed |
 | --- | --- | --- |
@@ -685,8 +685,8 @@ Two runs of Site were red before 93d70b2 and published nothing: 51491049988 (Fir
 | `source/read_cloth.py` | 4 | `test_a_picture_without_a_score_leaves_the_old_one`, `test_every_program_writes_that_way` |
 | `source/check.py` | 15 | `test_a_header_that_is_not_true_is_named`, `test_a_pop_at_the_very_end_is_named`, `test_a_table_without_a_sound_is_named`, `test_an_os_file_that_is_another_sound_is_named`, `test_each_limit_of_the_guide_is_measured`, `test_the_sounds_pass_and_what_is_wrong_with_one_is_named` |
 | `source/dsp.py` | 1 | `test_a_sound_with_a_high_peak_is_held_at_9_dB` |
-| `site/sounds.js`, `site/sounds.css` | 26 | `tools/browser/product.mjs`, the part of each, see below |
+| `site/sounds.js`, `site/sounds.css` | 27 | `tools/browser/product.mjs`, the part of each, see below |
 
-Of the player: the running number, what is dropped at Stop and at another quality, the fade, the late switch-off, the glide of the loudness, the large buffer, the page that sleeps before, while it loads and while it plays, the quality after waking, the next try after a lost sound and its message, one successor and no more, the still picture, the second press, Escape, the order and the end of a row, the names of "Compare all three" and "Play all six", the pressed mark, the five alerts, Stop at the top and at the bottom, a row by touch.
+Of the player: the running number, what is dropped at Stop and at another quality, the fade, the late switch-off, the glide of the loudness, the large buffer, the page that sleeps before, while it loads and while it plays, the quality after waking, the next try after a lost sound and its message, the refused answer, one successor and no more, the still picture, the second press, Escape, the order and the end of a row, the names of "Compare all three" and "Play all six", the pressed mark, the five alerts, Stop at the top and at the bottom, a row by touch.
 
-The first sitting missed three. The whole size in the header and the page that falls asleep while it plays have a test now. The third, a look at the status of an answer, changed nothing, because a page of an error is no sound either; it was taken out. A cut on the right side alone, planted in the player, is named as well: each side is measured for itself.
+The first sitting missed three. The whole size in the header and the page that falls asleep while it plays have a test now. The third, a look at the status of an answer, has one too: a refusal that carries a whole sound. A cut on the right side alone, planted in the player, is named as well: each side is measured for itself.

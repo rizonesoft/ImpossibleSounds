@@ -231,6 +231,14 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       await page.click(row('silk', 'error'));
       await page.waitForFunction(n => heard.starts > n, before).catch(() => say('a sound that did not load is not asked for again'));
     }),
+    part('an answer that says no', {}, true, async page => {
+      let asked = 0;     // a refusal is no sound, whatever comes with it
+      await page.route('**/' + place('silk', 'error'), r => asked++ ? r.continue() : r.fulfill({status: 500, contentType: 'audio/wav', body: read(place('silk', 'error'))}));
+      await page.click(row('silk', 'error'));
+      await page.waitForFunction(() => /didn't load/.test(document.getElementById('now').textContent)).catch(() => say('a refused sound plays'));
+      await page.click(row('silk', 'error'));
+      await page.waitForFunction(() => heard.starts).catch(() => say('a refused sound is not asked for again'));
+    }),
     part('a sound that never arrives', {}, true, async page => {
       let asked = 0;
       await page.route('**/' + place('silk', 'error'), r => { if (asked++) r.continue(); });
