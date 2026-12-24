@@ -19,7 +19,7 @@ from PIL import Image
 import impossible_sounds
 import verify
 import whole
-from check import STROKES, TUNES, header, loudness, sound, table
+from check import STROKES, TUNES, header, loudness, sound, table, told
 from dsp import master as finish, true_peak
 from impossible_sounds import to_os, write_master, write_os
 from look import read
@@ -423,9 +423,7 @@ class Strokes(Copy):
         folder = self.root / "sounds" / name
         write_master(str(folder / f"masters/{event}.wav"), sound)
         write_os(str(folder / f"os-format/{event}.wav"), to_os(sound))
-        done = self.run_here("source/check.py", "sounds")
-        self.assertEqual((done.returncode, done.stderr), (1, ""))
-        return [line for line in done.stdout.splitlines() if f"{name}/" in line and f"/{event}.wav: " in line]
+        return told(self.root / "sounds", name, event, impossible_sounds.plan())
 
     def test_no_two_sounds_of_a_set_have_the_same_shape(self):
         for name in impossible_sounds.SETS:

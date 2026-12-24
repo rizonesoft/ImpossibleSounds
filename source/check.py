@@ -148,6 +148,29 @@ def sound(folder, event, lufs, longest):
     return bad, (master.shape[1] / 48000, loud, db(np.abs(master).max()), level, other, lost)
 
 
+def told(root, a_set, event, events):
+    """What is wrong with the notes and the strokes of one sound, in both qualities."""
+    bad = []
+    for kind in FORMS:
+        path = root / a_set / kind / f"{event}.wav"
+        say = lambda what: bad.append(f"{a_set}/{kind}/{event}.wav: {what}")
+        if not path.is_file() or path.stat().st_size < 1000:
+            if event not in events:
+                say("missing, and it has a tune")
+            continue     # the others are named with the measures
+        x, rate = read(str(path))
+        for win, low, high, notes in [t[2:] for t in TUNES if t[:2] == (a_set, event)]:
+            for at, wanted_note in notes:
+                off = 100 * (note(x, rate, at, low, high, win) - wanted_note)
+                if abs(off) > 10:
+                    say(f"the note at {at} s is {off:+.0f} cents away from {NAMES[wanted_note % 12]}")
+        if (a_set, event) in STROKES:
+            at, right = strokes(x, rate), STROKES[a_set, event]
+            if len(at) != len(right) or max(abs(a - b) for a, b in zip(at, right)) > .02:
+                say(f"strokes at {', '.join(f'{a:.2f}' for a in at)} s, has to be {', '.join(f'{a:.2f}' for a in right)}")
+    return bad
+
+
 def main():
     root, wanted, bad = Path(sys.argv[1]), table(), []
     listed = json.loads((HERE / "manifest.json").read_bytes())
@@ -160,28 +183,8 @@ def main():
                 bad += wrong
                 if numbers:
                     print(f"{a_set['id']:13} {event:16} {numbers[0]:5.2f} {numbers[1]:6.1f} {numbers[2]:6.1f} {numbers[3]:6.2f} {numbers[4]:6.1f} {numbers[5]:6.2f}")
-    heard = {}
-    for a_set, event, win, low, high, notes in TUNES:
-        for kind in FORMS:
-            path = root / a_set / kind / f"{event}.wav"
-            if not path.is_file() or path.stat().st_size < 1000:
-                if event not in listed["events"]:
-                    bad.append(f"{a_set}/{kind}/{event}.wav: missing, and it has a tune")
-                continue     # the others are named above
-            if path not in heard:
-                heard[path] = read(str(path))
-            x, rate = heard[path]
-            for at, wanted_note in notes:
-                off = 100 * (note(x, rate, at, low, high, win) - wanted_note)
-                if abs(off) > 10:
-                    bad.append(f"{a_set}/{kind}/{event}.wav: the note at {at} s is {off:+.0f} cents away from {NAMES[wanted_note % 12]}")
-    for (a_set, event), wanted_at in STROKES.items():
-        for kind in FORMS:
-            path = root / a_set / kind / f"{event}.wav"
-            if path in heard or path.is_file() and path.stat().st_size >= 1000:
-                at = strokes(*(heard.get(path) or read(str(path))))
-                if len(at) != len(wanted_at) or max(abs(a - b) for a, b in zip(at, wanted_at)) > .02:
-                    bad.append(f"{a_set}/{kind}/{event}.wav: strokes at {', '.join(f'{a:.2f}' for a in at)} s, has to be {', '.join(f'{a:.2f}' for a in wanted_at)}")
+    for a_set, event in dict.fromkeys([(s, e) for s, e, *_ in TUNES] + list(STROKES)):
+        bad += told(root, a_set, event, listed["events"])
     print("\n".join(["PROBLEMS:", *bad]) if bad else "no problems")
     return int(bool(bad))
 
