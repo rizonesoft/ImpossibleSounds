@@ -33,6 +33,7 @@ function unzip(bytes) {
 export default async function ({browser, engine, address, say: tell, folder}) {
   const say = text => tell(`${engine}: ${text}`), read = path => readFileSync(join(folder, path));
   const listed = JSON.parse(read('manifest.json')), TITLE = Object.fromEntries(listed.sets.map(s => [s.id, s.title])), many = listed.sets.length, events = Object.keys(listed.events).length;
+  const release = JSON.parse(readFileSync(new URL('../../release.json', import.meta.url)));     // {} before the first one
   const place = (s, e, q = 'master') => listed.sets.find(a => a.id === s).sounds[e][q].path;
   // Each part has a page of its own, two at a time, and one that hangs names itself.
   const part = (name, options, short, work) => async () => {
@@ -348,6 +349,24 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       await playing(page, row('four-notes', 'error'));
       if (await page.evaluate(() => heard.played.at(-1)) !== '/' + place('four-notes', 'error')) say('a tap on a row does not play its sound');
     })]),
+    ...['light', 'dark'].flatMap(colorScheme => [390, 1280].map(width => part(`the release, ${colorScheme}, ${width}`, {colorScheme, viewport: {width, height: 844}}, true, async page => {
+      const shown = await page.locator('#release').count();
+      if (!release.version) { if (shown) say('the page names a release, and there is none'); return; }
+      if (!shown) return say('the page does not name the release');
+      const text = await page.textContent('#release'), link = page.locator('#release a');
+      if (!text.includes(release.version) || !text.includes(release.date) || await link.getAttribute('href') !== release.address) say(`the page says of the release: ${text}`);
+      if (await link.getAttribute('href') && !(await link.textContent()).includes('version')) say('the link to the release has no name of its own');
+      let reached = false;
+      for (const key of engine === 'webkit' ? ['Tab', 'Alt+Tab'] : ['Tab']) {     // Safari has a setting for which of the two goes to links
+        await page.focus('#take p a[download]');
+        for (let i = 0; i < 2; i++) await page.keyboard.press(key);
+        reached ||= await link.evaluate(a => a === document.activeElement);
+      }
+      if (!reached) say('the link to the release is not reached by keyboard after the ZIPs');
+      if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) say('the page is wider than the window');
+      const {width: wide} = await page.locator('#release').boundingBox();
+      if (wide > width) say(`the sentence of the release is ${wide} wide`);
+    }))),
     ...(engine !== 'chromium' ? [] : [part('the downloads', {}, true, async page => {
       const links = await page.evaluate(() => [...document.querySelectorAll('#take a[download]')].map(a => [a.getAttribute('href'), a.textContent + (a.closest('p')?.textContent ?? '')]));
       const offered = [...listed.sets.flatMap(s => ['full', 'os'].map(q => `/download/${s.id}-${q}.zip`)), '/download/impossible-sounds.zip'];

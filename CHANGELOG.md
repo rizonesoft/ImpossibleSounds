@@ -1,0 +1,13 @@
+# What changed
+
+A sound that is replaced, added or taken away gets a line here. Each version is [a release](https://github.com/rizonesoft/ImpossibleSounds/releases) with its archives and checksums.
+
+## 1.0.0 (2026-12-24)
+
+The first release: three complete sets of system sounds, each with startup, shutdown, notification, error, Recycle Bin and click.
+
+- **Four notes**, the default: felt piano, wood and humming.
+- **The endless rise**: glass, on a staircase that climbs and lands where it began.
+- **Silk**: cloth and silk strings, read from the Silk wallpaper.
+
+Every sound comes as a master (48 kHz, 24-bit, stereo) and in the OS format (22,050 Hz, 16-bit, mono). Each archive has its own `manifest.json`, and `SHA256SUMS` has the checksum of every archive.

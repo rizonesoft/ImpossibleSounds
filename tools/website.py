@@ -14,6 +14,7 @@ def build(site):
     root, own = site.root, site.root / "site"
     listed = json.loads((root / "manifest.json").read_bytes())
     licence = (root / "LICENSE").read_bytes()
+    now = json.loads((root / "release.json").read_bytes())     # {} before the first release
     whole, cards = {"LICENSE.txt": licence, "manifest.json": (root / "manifest.json").read_bytes()}, []
     if listed["default"] not in [slug(s["id"]) for s in listed["sets"]]:
         raise Refused("manifest.json: the default is not a set")
@@ -37,7 +38,8 @@ def build(site):
     title = next(s["title"] for s in listed["sets"] if s["id"] == listed["default"])
     take = ('<section class="band" id="take" style="padding-top:0"><h2>Take the sounds</h2><p class="soft">Six WAV files in each ZIP. Use them anywhere, also in a product you sell, and name Impossible Sounds as the source.</p>'
             f'<div class="take">{"".join(cards)}</div><p><a href="/download/impossible-sounds.zip" download>All {len(whole) - 2} files in one ZIP</a> ({len(site.files["download/impossible-sounds.zip"]) / 1e6:.0f} MB) '
-            'and <a href="/docs/use/">how to use them</a>.</p></section>')
+            'and <a href="/docs/use/">how to use them</a>.</p>'
+            + (f'<p id="release">To name a version that never changes, take <a href="{escape(now["address"])}">version {escape(now["version"])}</a> of <time>{escape(now["date"])}</time>, with checksums.</p>' if now else "") + '</section>')
     for name in ("sounds.css", "sounds.js", "pictures.js", "logo.svg", "silk-light.jpg", "silk-dark.jpg", "fonts/Indium-Regular.woff2", "fonts/Indium-SemiBold.woff2"):
         site.add(name, (own / name).read_bytes())
     site.add("fonts/OFL-indium.txt", (own / "fonts/OFL.txt").read_bytes())

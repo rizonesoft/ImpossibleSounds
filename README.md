@@ -40,6 +40,10 @@
 **3 sets, 18 sounds, 36 files.** Each sound comes as a master (48 kHz, 24-bit, stereo) and in the OS format (22,050 Hz, 16-bit, mono). The default set is Four notes.
 <!-- /made:counts -->
 
+<!-- made:release -->
+
+<!-- /made:release -->
+
 ## Which sets are there?
 
 | Set | Made of | Idea |

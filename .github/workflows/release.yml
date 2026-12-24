@@ -1,0 +1,76 @@
+name: Release
+
+# A pushed tag v1.0.0 becomes a release: the tag is checked, its commit tested, the archives built, put into a draft,
+# read back and only then made public. docs/making.md says how to make one and what to do when it fails.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+# One at a time, and none is broken off in the middle.
+concurrency:
+  group: release
+  queue: max
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: The tag is the version, and the notes have it
+        env:
+          TAG: ${{ github.ref_name }}
+        run: python3 tools/release.py --check "$TAG"
+      - name: The commit is on main
+        run: git merge-base --is-ancestor HEAD origin/main
+
+  tests:
+    needs: check
+    permissions:
+      contents: read
+    uses: ./.github/workflows/tests.yml
+    with:
+      commit: ${{ github.sha }}
+
+  publish:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python3 tools/release.py --out build/release
+      - name: A draft, read back, then public
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: python3 tools/release.py --publish "$TAG" --from build/release
+
+  # The page and the README name a release only when it is public: drift.yml writes release.json and publishes the page.
+  tell:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run drift.yml --repo "$GITHUB_REPOSITORY" --ref main

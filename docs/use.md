@@ -2,6 +2,28 @@
 
 Take a ZIP from [the website](https://sounds.impossibleos.co/#take), or the files in [`sounds/`](../sounds/). They are ordinary WAV files.
 
+## How do I check a download?
+
+[A release](https://github.com/rizonesoft/ImpossibleSounds/releases) has a version that never changes, and a file `SHA256SUMS` with the checksum of each ZIP. Put that file beside what you downloaded.
+
+On Linux, for the ZIPs that are there:
+
+```
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+On a Mac:
+
+```
+shasum -a 256 --check --ignore-missing SHA256SUMS
+```
+
+In PowerShell on Windows, True for each ZIP that is whole:
+
+```powershell
+Get-ChildItem *.zip | ForEach-Object { "$($_.Name) $((Get-Content SHA256SUMS) -contains "$((Get-FileHash $_).Hash.ToLower())  $($_.Name)")" }
+```
+
 ## Which quality do I need?
 
 | Folder | Format | Take it for |

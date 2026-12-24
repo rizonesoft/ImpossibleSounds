@@ -35,11 +35,29 @@ This makes the sounds again in a new folder, compares every sample with the publ
 | [`source/read_cloth.py`](../source/read_cloth.py) | Reads the folds of the wallpaper into [`source/silk_score.json`](../source/silk_score.json) |
 | [`source/look.py`](../source/look.py) | Draws a sound, for looking at it |
 | [`source/verify.py`](../source/verify.py) | Every file is the one `manifest.json` names, in its place, and `manifest.json` has the events of [the guide](use.md); with `--remake` also the sound that its generator makes |
+| [`tools/release.py`](../tools/release.py) | The version, the archives of a release and its publication |
 | [`source/check.py`](../source/check.py) | A second look at the finished files, written apart from the generator |
 
 ## How do I change a sound?
 
 Change the generator, never the WAV file. Rebuild, listen to it on [the page](https://sounds.impossibleos.co/) beside the other two sets, and run the checks. The pictures on the page are drawn from the sounds and are renewed with them: `python3 tools/pictures.py --write`.
+
+## How do I make a release?
+
+A release is a version with an archive of each set, an archive of everything, and checksums. A sound that is replaced, added or taken away gets one.
+
+1. Raise `version` in [`family.json`](../family.json), and write what changed at the top of [`CHANGELOG.md`](../CHANGELOG.md).
+2. Look at it: `python3 tools/release.py --check` and `python3 tools/release.py --out build/release`.
+3. Commit, then push the commit and its tag together:
+
+```
+git tag v1.0.0
+git push --atomic origin main v1.0.0
+```
+
+GitHub then checks the tag, tests its commit, builds the archives, puts them into a draft, reads every file back and only then makes the release public. The website and the README name it a few minutes later.
+
+**When it fails, nothing is public.** After a fault of the network, start the failed run again on GitHub: it takes its own draft away and begins anew. After a fault in the files, repair it, raise the version and tag that. Never move a tag, and never change a release that is public.
 
 ## Is the tune anybody else's?
 
