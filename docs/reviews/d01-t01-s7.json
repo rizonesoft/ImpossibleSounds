@@ -1,0 +1,98 @@
+{
+  "ref": "D01 T01 \u00a77",
+  "title": "Sounds for people and time: message, reminder and alarm",
+  "implementation_sha": "dd5f07403d18ae71fb2acf5b93c0c014b940581e",
+  "date": "2026-12-24",
+  "reviews": [
+    {
+      "round": 1,
+      "report": "docs/reviews/01-sounds/D01-T01-s7.md",
+      "verdict": "fixed",
+      "writer_model": "claude-opus-5-6"
+    }
+  ],
+  "checks": [
+    "GitHub Tests 51562611196 on 09cdfd6: Linux and Windows, 90 files remade, 136 tests",
+    "tools/browser/product.mjs, the alarm of the guide: Chromium and Firefox, 0 faults",
+    "python3 source/check.py sounds: no problems"
+  ],
+  "completion": {
+    "report": "docs/reviews/01-sounds/D01-T01-s7.md",
+    "verdict": "complete",
+    "candidate": "dd5f07403d18ae71fb2acf5b93c0c014b940581e",
+    "reviewer": "astra",
+    "model": "gpt-6.3-astra",
+    "filed": [],
+    "writer_model": "claude-opus-5-6"
+  },
+  "rounds_spent": 1,
+  "round_cap": 33,
+  "plan": {
+    "report": "docs/reviews/01-sounds/D01-T01-s7.md",
+    "candidate": "2de556e8d3218a77563f18ca1f88ed1c559d7fe6",
+    "reviewer": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "lenses": [
+      "plan"
+    ],
+    "writer_model": "claude-opus-5-6"
+  },
+  "schedule_sha": "2de556e8d3218a77563f18ca1f88ed1c559d7fe6",
+  "schedule": {
+    "policy": "three-pass",
+    "pass_cap": 33,
+    "blocking": [
+      "P1",
+      "P2"
+    ],
+    "finding_classes": true,
+    "recurrence_cap": 3,
+    "replan_cap": 2,
+    "threat_model": true,
+    "plan": {
+      "effort": "medium",
+      "lenses": [
+        "plan"
+      ]
+    },
+    "rounds": [
+      {
+        "effort": "medium",
+        "lenses": [
+          "adversarial",
+          "integration",
+          "source-defect",
+          "consistency",
+          "quality",
+          "optimization",
+          "design"
+        ]
+      }
+    ],
+    "completion": {
+      "effort": "low",
+      "lenses": [
+        "plan-delivery",
+        "record"
+      ]
+    },
+    "reconciliation": {
+      "effort": "low",
+      "lenses": [
+        "adversarial",
+        "integration",
+        "plan-delivery",
+        "record"
+      ]
+    },
+    "lenses": {
+      "thread-safety": "Which state is reached from two threads (UI, worker, callback, timer) without one lock or atomic owning it, and which lock order, wait, cancellation or teardown can deadlock or run after its owner is gone?",
+      "memory-safety": "Which pointer, reference, view, handle or iterator can outlive what it refers to, and which size, index or cast is trusted unchecked?"
+    }
+  },
+  "passes_spent": 3,
+  "pass_cap": 33,
+  "writer_model": "claude-opus-5-6",
+  "reconciliations": []
+}

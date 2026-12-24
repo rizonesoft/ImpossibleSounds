@@ -39,7 +39,7 @@ title: "TODO-01 -- Impossible Sounds"
 | 4 | §4 | Map of all events a desktop has | §1 | [x] |
 | 5 | §5 | Sounds for devices: connected, removed and failed | §2, §3, §4 | [x] |
 | 6 | §6 | Sounds for power: low, critical and charging | §5 | [x] |
-| 7 | §7 | Sounds for people and time: message, reminder and alarm | §6 | [ ] |
+| 7 | §7 | Sounds for people and time: message, reminder and alarm | §6 | [x] |
 | 8 | §8 | Sounds for answers: question, permission, screenshot and volume | §7 | [ ] |
 | 9 | §9 | Page for every event | §5, §6, §7, §8 | [ ] |
 | 10 | §10 | Sound scheme for Windows 11 | §3, §4 | [ ] |
@@ -291,9 +291,12 @@ A message, a reminder of the calendar, and an alarm or timer that goes on until 
 - [x] Say in `docs/use.md` how a program repeats the alarm and stops it, with an example for a website that has a button to start and one to stop, one alarm at a time, and a sentence when it cannot play. Done when: the text of the example itself is run in Chromium and Firefox, goes round twice with its beats in step to 20 ms at the turn, and stops; and a stop while the file is still loading, a second start, a file that is not there, a connection that hangs before or in the file, a browser that refuses to play and a new start after each of these do what the guide says; and in a running browser the second turn is heard on its beat to 20 ms, and one that is 60 ms late is named. Cheaper substitute: a sentence that nobody ran.
 - [x] Bring the three events in by the order in `docs/making.md`. Done when: `source/verify.py` counts 90 files, the 72 older files are held by `tests/older.sha256` with the digests of the commit before this section, and a changed bit in a power sound breaks it also after `source/verify.py --write`, `tests/test_events.py` finds the three playable, the part of the downloads in `tools/browser/product.mjs` finds 15 sounds in the archive of a set and a quality and 90 files in that of all, the approved page has its six, and every count in `README.md`, the guides and the website is right. Cheaper substitute: files that the manifest does not name.
 - [x] Publish them, once they are committed and pushed, on the operator's page "Impossible Sounds progress", which stays the one page and private. Done when: the page is read back as private to its owner with the new sounds first and large, in all three sets, with their commit, the older ones below, and its new files are those of the commit; and it is looked at in light and dark. The alarm of each set was played there past its turn and ended with Stop, in a browser, from the page's own files. Cheaper substitute: a list of names.
-- [ ] Commit: `sounds: messages, reminders and the alarm`
+- [x] Commit: `sounds: messages, reminders and the alarm`
 
 **Test checkpoint:** `python3 source/check.py sounds`, `bosun run -- python3 source/verify.py --remake`, `python3 -m unittest tests.test_sounds tests.test_events tests.test_source` and the parts of the downloads and of the example in `tools/browser/product.mjs` exit 0, and an alarm that is one frame longer makes the first fail. `source/verify.py` names sounds and manifest that do not agree, `tools/drift.py` also the pictures, the guides and the counts, and a test ends the order of `docs/making.md` in the middle and begins it again.
+
+> **Verified:** 2026-12-24 | §7 | dd5f07403d18ae71fb2acf5b93c0c014b940581e
+> **Review:** `docs/reviews/d01-t01-s7.json`
 
 ## 8. Sounds for answers: question, permission, screenshot and volume
 
