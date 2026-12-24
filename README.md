@@ -41,7 +41,7 @@
 <!-- /made:counts -->
 
 <!-- made:release -->
-
+**Newest release:** [1.0.0](https://github.com/rizonesoft/ImpossibleSounds/releases/tag/v1.0.0) of 2026-12-24, with an archive of each set and checksums. [What changed](CHANGELOG.md)
 <!-- /made:release -->
 
 ## Which sets are there?
