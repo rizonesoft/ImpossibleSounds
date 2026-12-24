@@ -319,20 +319,18 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       if (asked.length || await page.evaluate(() => heard.starts)) say('an address plays or loads a sound');
       const long = await page.evaluate(() => history.length); await page.click(pic('silk', 'charging')); await playing(page, pic('silk', 'charging'));
       if (await page.evaluate(() => location.hash) !== '#silk/charging' || await page.evaluate(() => history.length) !== long) say(`after a press the address is ${page.url()}, with ${await page.evaluate(() => history.length) - long} new entries`);
-      for (const no of ['silk', 'silk/nothing', 'nobody/alarm', '%', '%3Cimg%20src=x%20onerror=alert(1)%3E', 'constructor/alarm', 'groups', '']) {
+      for (const no of ['silk', 'silk/nothing', 'nobody/alarm', '%', '%3Cimg%20src=x%20onerror=alert(1)%3E', 'constructor/alarm', 'groups', 'people', '']) {
         await go(`/#${no}`); await page.waitForTimeout(150);
         if (await page.evaluate(() => document.querySelector('details[open]') || document.activeElement.dataset?.e || !/^Tap any picture/.test(document.getElementById('now').textContent))) say(`the address /#${no} changes the page`);
       }
       await go('/'); const first = await page.evaluate(() => document.getElementById('now').textContent);     // the same on the open page, after addresses that opened two groups
-      for (const no of ['nobody/alarm', 'silk/nothing', '%', 'groups', 'main', '']) {
+      for (const no of ['nobody/alarm', 'silk/nothing', '%', 'groups', 'main', 'people', 'devices', '']) {
         for (const [s, e] of [['silk', 'volume'], ['silk', 'alarm']]) { await page.evaluate(to => { location.hash = to; }, `#${s}/${e}`); await there(s, e, 'a changed address'); }
         await page.evaluate(to => { location.hash = to; }, `#${no}`); await page.waitForTimeout(300);
         if (await page.evaluate(first => document.querySelector('details[open]') || document.activeElement.dataset?.e || document.getElementById('now').textContent !== first, first)) say(`the address /#${no} on the open page leaves what the one before it opened`);
       }
       await page.click('#devices > summary'); await page.evaluate(() => { location.hash = '#silk/alarm'; }); await there('silk', 'alarm', 'a changed address'); await page.evaluate(() => { location.hash = '#nobody'; }); await page.waitForTimeout(300);
       if (await page.evaluate(() => [...document.querySelectorAll('details[open]')].map(d => d.id).join()) !== 'devices') say('an address that names nothing closes a group that the person opened');
-      await page.click('#devices > summary'); await page.evaluate(() => { location.hash = '#silk/alarm'; }); await there('silk', 'alarm', 'a changed address'); await page.evaluate(() => { location.hash = '#people'; }); await page.waitForTimeout(300);
-      if (await page.evaluate(() => [...document.querySelectorAll('details[open]')].map(d => d.id).join()) !== 'people') say('the address of a group closes that group');
       await go('/sets/silk/'); await page.click('a[href="/#silk/alarm"]'); await there('silk', 'alarm', 'the link of a set'); await page.goBack({waitUntil: 'load'});
       if (new URL(page.url()).pathname !== '/sets/silk/') say(`Back from the first page leads to ${page.url()}`);
     })),
