@@ -380,3 +380,57 @@ OVERALL: needs-attention
 ## Writer note: what was done with round 9
 
 All four findings are true. 1 and 2 are the class that rounds 1, 6 and 8 had closed by case: an answer that can be read and contradicts itself. `tools/strict.py` reads both answers now: one document, and no name twice in one object. The filter of `jq` is gone. 3: up to 1000 runs of the commit are looked at. 4: the made-up `gh` gives only the branch, the fields and the number of runs that it is asked for. Taken back one at a time, each makes its test fail.
+
+## Round 10: astra (`gpt-6.3-astra` via `codex`)
+
+- Writer: claude
+- Writer model: claude-opus-5-6
+- Run: 2026-12-25T05:30:24Z
+- Candidate: dcf2b61c9450b1a50ba2e4fcde12fe4a3245f535
+- Effort: medium
+- Lenses: adversarial, integration, source-defect, consistency, quality, optimization
+- Lines: 38
+- Digest: 94ac13cc392cd91d
+
+## adversarial: needs-attention
+
+1. **P1.** Invalid JSON can authorize publication and release repairs. `tools/strict.py:19` accepts `NaN`, `Infinity` and `-Infinity`, despite the requirement to reject malformed external answers.
+
+   Path: An external `site.json` or GitHub release response contains a non-finite numeric literal alongside otherwise valid fields.
+
+   Evidence: ran `printf '{"commit":"%s","files":NaN}' "$(git rev-parse HEAD~2)" | python3 -B tools/strict.py`. It exited successfully and printed `0f716dba2baaac784101e7c96a387802138155ee`. The older-publication check at `.github/workflows/pages.yml:67-77` accepts that answer. I also ran `renew(ROOT, False)` with each of the three invalid literals in a newer release's `id`. All three returned `1` and recommended writing the release instead of returning `75`.
+
+2. **P1.** Contradictory publication flags can promote a prerelease. `tools/release.py:255-256,271-277` discards drafts and prereleases before checking for contradictions.
+
+   Path: GitHub returns two records for the same release ID and version with conflicting publication flags, including when records change during pagination.
+
+   Evidence: ran `python3 -B` with `drift.get` returning two records for ID `101`, tag `v1.3.2`, identical publication dates and opposite `prerelease` flags. `renew(ROOT, False)` returned `1` and recommended writing `1.3.2`. The write path at `tools/release.py:311` would publish the disputed version in `release.json`.
+
+## integration: approve
+
+## source-defect: approve
+
+## consistency: approve
+
+## quality: needs-attention
+
+3. **P2.** The manual publication tests bypass the workflow expression that activates their safeguard. `tests/test_drift.py:167-168` supplies `TESTED` independently of the workflow.
+
+   Path: A workflow edit adds `github.sha` as a fallback to `TESTED`, making manual dispatch appear already tested and allowing publication after failed tests.
+
+   Evidence: traced `.github/workflows/pages.yml:52-58` and `tests/test_drift.py:167-168,217-224`. Reproduce by changing the `TESTED` expression to match `COMMIT`. The fixture still supplies an empty `TESTED` for every manual case, so the refusal tests continue exercising the safeguard even though the deployed workflow skips it.
+
+## optimization: approve
+
+LENS adversarial: findings
+LENS integration: clean
+LENS source-defect: clean
+LENS consistency: clean
+LENS quality: findings
+LENS optimization: clean
+HIGHEST: P1
+OVERALL: needs-attention
+
+## Writer note: what was done with round 10
+
+All three findings are true. 1: a number that JSON does not have is refused by `tools/strict.py`. 2: every release that is out is compared, trials too, so one tag says one thing; a draft is not counted, because a draft may have the tag of a public release. 3: the line of the workflow that says which commit is tested is held by the test that depends on it.

@@ -428,6 +428,17 @@ class Newest(Folder):
         twice = json.dumps([said("v1.0.0")]).replace('"published_at"', '"published_at": "2025-01-01T00:00:00Z", "published_at"')
         with mock.patch.object(drift, "get", return_value=twice.encode()):
             self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
+        for word in (float("nan"), float("inf"), float("-inf")):     # Python reads these, and JSON has none
+            with mock.patch.object(drift, "get", return_value=json.dumps([said("v1.0.0", id=word)]).encode()):
+                self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
+
+    def test_a_tag_that_is_a_trial_and_is_none_is_no_answer(self):
+        many = [said("v1.0.0"), said("v2.0.0"), said("v2.0.0", prerelease=True)]
+        for order in (many, many[::-1]):
+            with mock.patch.object(drift, "get", return_value=json.dumps(order).encode()):
+                self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
+        with mock.patch.object(drift, "get", return_value=json.dumps([said("v1.0.0", None, draft=True), said("v1.0.0")]).encode()):     # a draft of it is nobody's business
+            self.assertEqual(release.newest("rizonesoft/ImpossibleSounds"), self.ONE)
 
     def test_a_version_that_is_there_twice(self):
         for other, right in (("2026-12-24T10:00:00Z", True), ("2025-11-25T10:00:00Z", False)):     # the pages moved while they were read, or the list contradicts itself

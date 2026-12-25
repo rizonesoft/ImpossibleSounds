@@ -204,7 +204,7 @@ class Which(Hub):
     def test_a_website_that_says_two_things_is_a_fault(self):
         one, none = json.dumps({"commit": self.commits[1]}), json.dumps({"commit": None})
         self.assertTrue(self.which(2, tested=[2, 1], status=200, page=one))
-        for page in (one + "\n" + none, none + "\n" + one, one + "\n" + one, one + "\n{", "", one.replace("{", '{"commit": "' + self.commits[3] + '", ')):
+        for page in (one + "\n" + none, none + "\n" + one, one + "\n" + one, one + "\n{", "", one.replace("{", '{"commit": "' + self.commits[3] + '", '), one.replace("}", ', "files": NaN}')):
             self.refused(2, tested=[2, 1], status=200, page=page)
 
     def test_a_commit_online_that_main_does_not_have_is_a_fault(self):
@@ -215,6 +215,7 @@ class Which(Hub):
         self.refused(1, tested=[1], online=4)
 
     def test_by_hand_only_a_commit_whose_last_tests_passed(self):
+        self.assertRegex(SITE, r"\n +TESTED: \$\{\{ inputs\.commit \|\| github\.event\.workflow_run\.head_sha \}\} ")     # empty by hand, as below
         run = lambda conclusion, hour, number=1, branch="main": {"headBranch": branch, "databaseId": number, "conclusion": conclusion, "updatedAt": f"2026-12-25T{hour:02}:00:00Z"}
         for runs in ([run("success", 1)], [run("success", 2, 9), run("failure", 2, 8)], [run("success", 3), run("failure", 1)], [run("failure", 1), run("success", 3)]):
             self.assertTrue(self.which(3, tested=[], runs=runs))

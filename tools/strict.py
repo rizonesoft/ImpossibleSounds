@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""JSON of somebody else that says one thing: one document, and no name twice in one object. Anything else is a ValueError.
+"""JSON of somebody else that says one thing: one document, no name twice in one object, and no number that JSON does not have. Anything else is a ValueError.
 
     python3 tools/strict.py < site.json        the commit that it names, or exit 1
 """
@@ -14,9 +14,13 @@ def once(pairs):
     return dict(pairs)
 
 
+def never(word):
+    raise ValueError(f"{word} is no JSON")
+
+
 def read(data):
     try:
-        return json.loads(data, object_pairs_hook=once)
+        return json.loads(data, object_pairs_hook=once, parse_constant=never)
     except RecursionError:
         raise ValueError("it is nested too deep") from None
 
