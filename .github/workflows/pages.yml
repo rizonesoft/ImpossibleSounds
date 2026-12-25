@@ -1,7 +1,7 @@
 name: Site
 
 # The website is built from a commit whose tests passed, tested in three browsers, published and read back. It is never
-# kept in git. By hand (workflow_dispatch) it publishes the newest commit without waiting for its tests.
+# kept in git. By hand (workflow_dispatch) it publishes the newest commit, when its last tests passed.
 on:
   workflow_run:
     workflows: [Tests]
@@ -13,6 +13,10 @@ on:
       commit:
         type: string
         required: true
+    outputs:
+      proven:
+        description: yes when every file of this commit was read back
+        value: ${{ jobs.proven.outputs.proven }}
 
 permissions:
   contents: read
@@ -46,13 +50,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           COMMIT: ${{ inputs.commit || github.event.workflow_run.head_sha || github.sha }}
+          TESTED: ${{ inputs.commit || github.event.workflow_run.head_sha }}     # who started this names a commit whose tests passed
         run: |
           git merge-base --is-ancestor "$COMMIT" HEAD
+          if [ -z "$TESTED" ]; then
+            last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow tests.yml --branch main --commit "$COMMIT" --json conclusion,updatedAt --jq 'sort_by(.updatedAt) | last | .conclusion')
+            if [ "$last" != success ]; then echo "::error::the last tests of $COMMIT have not passed, so it is not published. Start them first: gh workflow run tests.yml --ref main"; exit 1; fi
+          fi
+          # Nothing online is newer than the newest commit, so it is published whatever the website says: a damaged one is replaced.
+          if [ "$COMMIT" = "$(git rev-parse HEAD)" ]; then echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"; exit 0; fi
           tested=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs?branch=main&event=push&status=success&per_page=50" --jq '.workflow_runs[].head_sha')
-          status=0     # 22: the website answers and has no such file, so nothing is online; no answer at all is a fault
-          answer=$(curl --fail --silent --show-error --max-time 30 --retry 5 --retry-all-errors https://sounds.impossibleos.co/site.json) || status=$?
-          if [ "$status" != 0 ] && [ "$status" != 22 ]; then exit "$status"; fi
-          online=$(printf '%s' "$answer" | python3 -c 'import json, sys; print(json.load(sys.stdin)["commit"])') || online=
+          # 404: the website has no such file, so nothing is online. Anything else that names no commit is a fault: a newer one may be online.
+          status=$(curl --silent --show-error --max-time 30 --retry 5 --output "$RUNNER_TEMP/online" --write-out '%{http_code}' https://sounds.impossibleos.co/site.json)
+          online=
+          if [ "$status" != 404 ]; then
+            if [ "$status" = 200 ]; then online=$(jq -er '.commit | strings | select(test("^[0-9a-f]{40}$"))' "$RUNNER_TEMP/online") || online=; fi
+            if [ -z "$online" ]; then echo "::error::the website does not say which commit is online (status $status), so $COMMIT may be older"; exit 1; fi
+          fi
           for other in $tested $online; do
             if [ "$other" != "$COMMIT" ] && git merge-base --is-ancestor "$COMMIT" "$other" 2>/dev/null; then
               echo "::notice::nothing is tested in a browser or published here: $COMMIT gives way to $other, which is newer and tested"
@@ -84,10 +98,18 @@ jobs:
         run: tools/common/browser/install.sh chromium firefox webkit
       - name: A sound device, or the sounds of Firefox never begin
         run: sudo apt-get install --yes --quiet pulseaudio >/dev/null && pulseaudio --start --exit-idle-time=-1 && pactl info | grep Sink
+      - name: The check itself finds what it is for
+        run: node --test tests/product.test.mjs && ENGINES=chromium,firefox,webkit node --test tools/common/browser/check.test.mjs
       - name: The approved page opens the same as ever
         run: node tools/browser/approved.mjs build/site
       - name: Test what will be published
         run: node tools/common/browser/check.mjs build/site --all --every
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: traces
+          path: build/trace-*.zip
+          if-no-files-found: ignore
       - uses: actions/upload-pages-artifact@v5
         with:
           path: build/site
@@ -111,6 +133,8 @@ jobs:
     needs: [which, deploy]
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      proven: ${{ steps.back.outputs.proven }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -118,5 +142,10 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: github-pages
-      - name: Read every file back
-        run: mkdir -p build/site && tar -xf artifact.tar -C build/site && python3 tools/drift.py --built build/site --live-only --wait 900
+      - id: back
+        name: Read every file back
+        run: |
+          mkdir -p build/site
+          tar -xf artifact.tar -C build/site
+          python3 tools/drift.py --built build/site --live-only --wait 900
+          echo proven=yes >> "$GITHUB_OUTPUT"

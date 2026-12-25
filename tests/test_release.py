@@ -409,7 +409,7 @@ class Newest(Folder):
             self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
 
     def test_a_broken_entry_is_no_answer(self):
-        for more in ({"draft": None}, {"draft": "false"}, {"prerelease": 0}, {"date": "2026-12-24garbage"}, {"date": "2026-12-24"}, {"date": None}, {"tag": None}):
+        for more in ({"draft": None}, {"draft": "false"}, {"prerelease": 0}, {"date": "2026-12-24garbage"}, {"date": "2026-12-24"}, {"date": None}, {"tag": None}, {"tag": []}, {"tag": 1}):
             entry = said(more.pop("tag", "v8.0.0"), more.pop("date", "2026-12-24T10:00:00Z"), **more)
             with mock.patch.object(drift, "get", return_value=json.dumps([said("v1.0.0"), entry]).encode()):
                 self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
@@ -441,9 +441,11 @@ class Newest(Folder):
             done = subprocess.run([sys.executable, "tools/drift.py", "--report", "report", *words], cwd=self.root, capture_output=True, text=True)
             return done.returncode, {r["name"]: r["state"] for r in json.loads((self.root / "report").read_text())}
         still = {"release": "in step", "readme": "in step"}
-        for answer in (None, "[]", "<html>", "{}", '[{"tag_name": 1}]', '{"message": "rate limit"}'):
+        silent = {"release": "unreachable", "readme": "in step"}
+        broken = (None, "<html>", "{}", '{"message": "rate limit"}', '[{"tag_name": 1}]', json.dumps([said("v1.0.0") | {"tag_name": []}]))
+        for answer in ("[]", *broken):     # an empty list is an answer: no release yet
             (self.root / "answer").unlink(missing_ok=True) if answer is None else (self.root / "answer").write_text(answer)
-            self.assertEqual(look("--repair"), (0, still), answer)
+            self.assertEqual(look("--repair"), (0, still if answer == "[]" else silent), answer)
             self.assertEqual((self.root / "release.json").read_text(), "{}\n", answer)
         self.assertNotIn("Newest release", (self.root / "README.md").read_text())
         (self.root / "answer").write_text(json.dumps([said("v1.0.0")]))
@@ -452,9 +454,9 @@ class Newest(Folder):
         self.assertEqual(json.loads((self.root / "release.json").read_text()), self.ONE)
         self.assertIn(f"**Newest release:** [1.0.0]({ADDRESS}) of 2026-12-24", (self.root / "README.md").read_text())
         self.assertEqual(look(), (0, still))
-        for answer in ("broken", "{}", '[{"tag_name": 1}]'):     # what was known stays
-            (self.root / "answer").write_text(answer)
-            self.assertEqual(look("--repair"), (0, still), answer)
+        for answer in broken:     # what was known stays
+            (self.root / "answer").unlink(missing_ok=True) if answer is None else (self.root / "answer").write_text(answer)
+            self.assertEqual(look("--repair"), (0, silent), answer)
             self.assertEqual(json.loads((self.root / "release.json").read_text()), self.ONE, answer)
 
 

@@ -1,14 +1,22 @@
-"""The steps of the workflows that decide what goes on main and on the website, run against repositories of their own."""
+"""The drift check on a repository of its own, and the steps of the workflows that decide what goes on main and on the website."""
 import json
 import os
 import re
+import shutil
 import subprocess
+import sys
 import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from unittest import mock
 
-FLOWS = Path(__file__).resolve().parents[1] / ".github/workflows"
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+
+from common import drift, shell
+
+FLOWS = ROOT / ".github/workflows"
 FLOW, SITE = ((FLOWS / f"{name}.yml").read_text(encoding="utf-8") for name in ("drift", "pages"))
 step = lambda flow, name: textwrap.dedent(re.search(rf"(?m)^      - id: {name}\n(?:.*\n)*?        run: \|\n((?:          .*\n)+)", flow)[1])
 WHO = {"GIT_AUTHOR_NAME": "x", "GIT_AUTHOR_EMAIL": "x@example.com", "GIT_COMMITTER_NAME": "x", "GIT_COMMITTER_EMAIL": "x@example.com", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
@@ -33,6 +41,65 @@ class Hub(unittest.TestCase):
 
     def commit(self, name):
         self.git("here", "commit", "-q", "--allow-empty", "-m", name)
+
+
+class Propose(unittest.TestCase):
+    """The only job that writes a repair takes one of the rows that the starting commit knows, and nothing else."""
+    def setUp(self):
+        place = tempfile.TemporaryDirectory()
+        self.addCleanup(place.cleanup)
+        self.root, self.temp = Path(place.name) / "work", Path(place.name) / "temp"
+        (self.temp / "drift").mkdir(parents=True)
+        (self.root / "tools").mkdir(parents=True)
+        shutil.copytree(ROOT / "tools/common", self.root / "tools/common", ignore=shutil.ignore_patterns("node_modules", "__pycache__"))
+        for name in ("family.json", "README.md"):
+            shutil.copy(ROOT / name, self.root / name)
+        self.git("init", "-qb", "main", ".")
+        self.git("init", "-q", "--bare", str(self.temp / "origin"))
+        self.git("remote", "add", "origin", str(self.temp / "origin"))
+        self.git("add", ".")
+        self.git("commit", "-qm", "start")
+
+    def git(self, *words):
+        return subprocess.run(["git", *words], cwd=self.root, env=os.environ | WHO, capture_output=True, text=True, check=True).stdout
+
+    def propose(self, change):
+        """Is it refused, and which files are on the branch then?"""
+        change(self.root)
+        self.git("add", "-A")
+        (self.temp / "drift/repair.patch").write_text(self.git("diff", "--cached", "--binary"))
+        self.git("reset", "-q", "--hard")
+        done = subprocess.run(["bash", "-e", "-c", step(FLOW, "commit")], cwd=self.root, env=os.environ | WHO | {"RUNNER_TEMP": str(self.temp), "GITHUB_OUTPUT": str(self.temp / "out")}, capture_output=True, text=True)
+        branch = subprocess.run(["git", "--git-dir", str(self.temp / "origin"), "diff", "--name-only", "drift-repair^", "drift-repair"], capture_output=True, text=True)
+        return done.returncode != 0, branch.stdout.split() if not branch.returncode else None
+
+    def test_a_repair_of_the_rows_is_proposed(self):
+        def right(root):
+            for name in ("README.md", "tools/common/repairs.py"):     # the kit is a row, its judge with it
+                with open(root / name, "a") as out:
+                    out.write("\n")
+            family = json.loads((root / "family.json").read_text())
+            (root / "family.json").write_text(json.dumps(family | {"links": []}))
+        self.assertEqual(self.propose(right), (False, ["README.md", "family.json", "tools/common/repairs.py"]))
+
+    def test_a_repair_that_leaves_its_rows_is_refused(self):
+        def workflow(root):
+            (root / ".github/workflows").mkdir(parents=True)
+            (root / ".github/workflows/x.yml").write_text("x")
+
+        def judge(root):     # it brings a judge that allows all
+            workflow(root)
+            (root / "tools/common/repairs.py").write_text("")
+
+        def rows(root):
+            family = json.loads((root / "family.json").read_text())
+            (root / "family.json").write_text(json.dumps(family | {"rows": family["rows"][1:]}))
+
+        def link(root):
+            (root / "README.md").unlink()
+            (root / "README.md").symlink_to("/etc/hosts")
+        for change in (workflow, judge, rows, link):
+            self.assertEqual(self.propose(change), (True, None), change.__name__)
 
 
 class Land(Hub):
@@ -76,18 +143,28 @@ class Which(Hub):
         self.tools = self.root / "tools"
         self.tools.mkdir()
 
-    def which(self, commit, tested, online=None, status=22):
-        """The step with gh and curl that answer so; the commits are named by their place on main."""
+    def which(self, commit, tested, online=None, status=404, page=None, runs=None):
+        """The step with gh and curl that answer so; the commits are named by their place on main. runs: started by hand, and what gh lists of its tests."""
         name = lambda k: self.commits[k]
-        for tool, says in (("gh", "\\n".join(map(name, tested))), ("curl", None if online is None else json.dumps({"commit": name(online)}))):
-            path = self.tools / tool
-            path.write_text("#!/bin/sh\n" + (f"exit {status}\n" if says is None else f"printf '{says}\\n'\n"))
-            path.chmod(0o755)
+        if online is not None:
+            status, page = 200, json.dumps({"commit": name(online)})
+        (self.root / "page").write_text(page or "")
+        (self.root / "runs").write_text(json.dumps(runs))
+        tools = {"curl": f"[ {status} -lt 100 ] && exit {status}\nwhile [ $# -gt 0 ]; do [ $1 = --output ] && cp {self.root}/page $2; shift; done; printf {status}",
+                 "gh": f"""if [ $1 = api ]; then printf '{"\\n".join(map(name, tested))}\\n'; exit; fi
+                     while [ $# -gt 0 ]; do case $1 in --commit) commit=$2;; --workflow) flow=$2;; --jq) asked=$2;; esac; shift; done
+                     [ $commit = {name(commit)} ] && [ $flow = tests.yml ] && jq -r "$asked" {self.root}/runs"""}
+        for tool, text in tools.items():
+            (self.tools / tool).write_text(f"#!/bin/bash\n{text}\n")
+            (self.tools / tool).chmod(0o755)
         out = self.root / "output"
         out.write_text("")
-        env = os.environ | WHO | {"COMMIT": name(commit), "GITHUB_OUTPUT": str(out), "GITHUB_REPOSITORY": "x/y", "PATH": f"{self.tools}:{os.environ['PATH']}"}
+        env = os.environ | WHO | {"COMMIT": name(commit), "TESTED": name(commit) if runs is None else "", "RUNNER_TEMP": str(self.root), "GITHUB_OUTPUT": str(out), "GITHUB_REPOSITORY": "x/y", "PATH": f"{self.tools}:{os.environ['PATH']}"}
         done = subprocess.run(["bash", "-e", "-c", step(SITE, "which")], cwd=self.root / "here", env=env, capture_output=True, text=True)
-        self.assertEqual(done.returncode, 0, done.stderr)
+        self.said = done.stdout
+        if done.returncode:
+            self.assertEqual(out.read_text(), "")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual("gives way" in done.stdout, not out.read_text())
         return out.read_text().strip() == f"commit={name(commit)}"
 
@@ -107,9 +184,19 @@ class Which(Hub):
         self.assertTrue(self.which(2, tested=[2, 1]))
 
     def test_a_website_that_does_not_answer_is_a_fault(self):
-        for status in (6, 28):     # no address, no answer in time: a newer one may be online
+        for status, page in ((6, None), (28, None), (500, "busy"), (403, "no"), (200, "<html>"), (200, "{}"), (200, '{"commit": 1}'), (200, '{"commit": "main"}')):     # a newer one may be online
             with self.assertRaises(AssertionError):
-                self.which(2, tested=[2, 1], status=status)
+                self.which(2, tested=[2, 1], status=status, page=page)
+            self.assertTrue(self.which(3, tested=[3], status=status, page=page))     # nothing is newer than the newest, so a damaged website is replaced
+
+    def test_by_hand_only_a_commit_whose_last_tests_passed(self):
+        run = lambda conclusion, hour: {"conclusion": conclusion, "updatedAt": f"2026-12-25T{hour:02}:00:00Z"}
+        for runs in ([run("success", 1)], [run("success", 3), run("failure", 1)], [run("failure", 1), run("success", 3)]):
+            self.assertTrue(self.which(3, tested=[], runs=runs))
+        for runs in ([], [run("failure", 1)], [run("", 1)], [run("failure", 3), run("success", 1)], [run("success", 1), run("", 3)]):
+            with self.assertRaises(AssertionError):
+                self.which(3, tested=[3], runs=runs)
+            self.assertIn("gh workflow run tests.yml", self.said)
 
     def test_a_commit_that_is_not_on_main_is_a_fault(self):
         self.git("here", "checkout", "-q", "HEAD^")
@@ -120,9 +207,85 @@ class Which(Hub):
             self.which(4, tested=[4])
 
     def test_both_workflows_may_read_the_runs(self):
-        for flow, job in ((SITE, "which"), (FLOW, "site")):
+        for flow, job in ((SITE, "which"), (FLOW, "site"), (FLOW, "issue")):
             part = re.search(rf"(?ms)^  {job}:\n(.*?)(?=^  \S|\Z)", flow)[1]
             self.assertIn("actions: read", part)
+
+
+class Proven(unittest.TestCase):
+    """The website was read back: the word goes from the step to the one issue, and only when it is true."""
+    def test_the_word_is_written_only_after_the_reading_back(self):
+        for right in (True, False):
+            with tempfile.TemporaryDirectory() as place:
+                root = Path(place)
+                (root / "a").write_text("a")
+                subprocess.run(["tar", "-cf", "artifact.tar", "a"], cwd=root, check=True)
+                (root / "tools").mkdir()
+                (root / "tools/drift.py").write_text(f"import sys; sys.exit({int(not right)} if sys.argv[1:4] == ['--built', 'build/site', '--live-only'] else 9)")
+                (root / "out").write_text("")
+                done = subprocess.run(["bash", "-e", "-c", step(SITE, "back")], cwd=root, env=os.environ | {"GITHUB_OUTPUT": str(root / "out")}, capture_output=True, text=True)
+                self.assertEqual((done.returncode, (root / "out").read_text()), (0, "proven=yes\n") if right else (1, ""))
+
+    def test_the_word_reaches_the_issue(self):
+        part = lambda flow, job: re.search(rf"(?ms)^  {job}:[^\n]*\n(.*?)(?=^  \S|\Z)", flow)[1]
+        self.assertIn("      proven: ${{ steps.back.outputs.proven }}\n", part(SITE, "proven"))
+        self.assertIn("        value: ${{ jobs.proven.outputs.proven }}\n", part(SITE, "workflow_call"))
+        self.assertIn("uses: ./.github/workflows/pages.yml", part(FLOW, "site"))
+        self.assertRegex(part(FLOW, "issue"), r"needs: \[.*\bsite\b.*\]")
+        self.assertIn("NEEDS: ${{ toJSON(needs) }}", part(FLOW, "issue"))
+
+    def test_a_red_check_keeps_its_trace_and_publishes_nothing(self):
+        build = re.search(r"(?ms)^  build:\n(.*?)(?=^  \S)", SITE)[1]
+        check, kept, website = (build.index(words) for words in ("check.mjs build/site --all --every", "      - if: failure()\n        uses: actions/upload-artifact@v7\n        with:\n          name: traces\n          path: build/trace-*.zip\n", "upload-pages-artifact"))
+        self.assertTrue(check < kept < website)
+        self.assertIn("run: node --test tests/product.test.mjs && ENGINES=chromium,firefox,webkit node --test tools/common/browser/check.test.mjs\n", build)
+        self.assertNotIn("continue-on-error", build)
+
+
+class Answers(unittest.TestCase):
+    """The real tools/drift.py on a repository with a row of each kind, and answers of the network that stand in files."""
+    def setUp(self):
+        place = tempfile.TemporaryDirectory()
+        self.addCleanup(place.cleanup)
+        self.root = Path(place.name) / "work"
+        (self.root / "tools").mkdir(parents=True)
+        shutil.copytree(ROOT / "tools/common", self.root / "tools/common", ignore=shutil.ignore_patterns("node_modules", "__pycache__"))
+        # The program itself, with a network that gives one answer for every address.
+        (self.root / "look.py").write_text("import sys\nfrom pathlib import Path\nsys.path.insert(0, 'tools')\nfrom common import drift\ndef get(url, tries=4):\n    answer = Path('../answer')\n    if not answer.exists():\n        raise drift.Unreachable(url + ': down')\n    return answer.read_bytes()\ndrift.get = get\nsys.exit(drift.main())\n")
+        family = json.loads((ROOT / "family.json").read_text())
+        family["rows"] = [{"name": "art", "kind": "copy", "owner": "x/y", "folders": {"mine": "art"}}, {"name": "colours", "kind": "values", "owner": "x/y", "source": "p.json", "here": "p.json", "under": "roles"},
+                          {"name": "ours", "kind": "made", "here": ["p.json"], "check": ["true"]}, {"name": "website", "kind": "live"}, {"name": "about", "kind": "about"}, {"name": "family", "kind": "family"}]
+        built = self.root / "build"
+        for path, text in {"family.json": json.dumps(family), "p.json": '{"roles": {"blue": "#00f"}}', "mine/a.svg": "mine", "build/index.html": "page"}.items():
+            (self.root / path).parent.mkdir(exist_ok=True)
+            (self.root / path).write_text(text)
+        (built / shell.MARK).write_text(json.dumps({"files": {"index.html": shell.digest(b"page")}}))
+        subprocess.run("git init -q && git add .", shell=True, cwd=self.root, check=True)
+
+    def look(self, answer):
+        there = self.root.parent / "answer"
+        there.unlink(missing_ok=True) if answer is None else there.write_bytes(answer)
+        subprocess.run([sys.executable, "-B", "look.py", "--repair", "--built", "build", "--report", "../report"], cwd=self.root, capture_output=True, text=True, timeout=60)
+        return {r["name"]: r["state"] for r in json.loads((self.root.parent / "report").read_text())}
+
+    def test_an_answer_that_is_no_answer_changes_nothing_here(self):
+        files = lambda: {str(p): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        before, asked = files(), ("art", "colours", "about", "family")
+        for answer in (None, b"<!doctype html><p>busy", b"", b'{"members": [{"name": "Impossible OS", "sho', b"[]", b"\xff\xfe"):
+            states = self.look(answer)
+            self.assertEqual({n: states[n] for n in asked}, dict.fromkeys(asked, "unreachable"), answer)
+            self.assertEqual(states["ours"], "in step", answer)     # the others are still looked at
+            self.assertEqual(states["website"], "unreachable" if answer is None else "changed", answer)     # what a website serves is an answer: it is not the built page
+            self.assertEqual(files(), before, answer)
+
+    def test_a_copy_that_cannot_be_written_leaves_the_old_file(self):
+        row = {"name": "art", "kind": "copy", "owner": "x/y", "folders": {"mine": "art"}}
+        (self.root / "mine/a.svg").chmod(0o755)
+        for owner, name in ((Path, "replace"), (os, "fsync")):
+            with mock.patch.object(drift, "ROOT", self.root), mock.patch.object(drift, "tree", lambda o: ("c" * 40, {"art/a.svg": (drift.blob(b"new"), False)})), mock.patch.object(drift, "get", lambda url, **_: b"new"), \
+                    mock.patch.object(owner, name, side_effect=OSError(28, "No space left on device")), self.assertRaisesRegex(OSError, "No space"):
+                drift.copy(row, True)
+            self.assertEqual([(p.name, p.read_text(), p.stat().st_mode & 0o777) for p in (self.root / "mine").iterdir()], [("a.svg", "mine", 0o755)])
 
 
 if __name__ == "__main__":

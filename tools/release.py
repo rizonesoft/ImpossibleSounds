@@ -254,7 +254,7 @@ def newest(repository):
         while more:
             address = f"https://api.github.com/repos/{repository}/releases?per_page=100&page={page}"
             said = json.loads(drift.get(address) or b"")
-            if not isinstance(said, list) or any(type(r[key]) is not bool for r in said for key in ("draft", "prerelease")):
+            if not isinstance(said, list) or any(type(r["draft"]) is not bool or type(r["prerelease"]) is not bool or type(r["tag_name"]) is not str for r in said):
                 raise ValueError
             found += [r for r in said if not r["draft"] and not r["prerelease"] and r["tag_name"][:1] == "v" and VERSION.fullmatch(r["tag_name"][1:])]
             page, more = page + 1, len(said) == 100
@@ -271,8 +271,8 @@ def renew(root, write):
     try:
         want = newest(facts(root)["repository"])
     except drift.Unreachable as error:
-        print(f"nobody can say now which release is the newest: {error}")     # in step until GitHub says otherwise
-        return 0
+        print(f"nobody can say now which release is the newest: {error}")
+        return os.EX_TEMPFAIL     # the row is unreachable then, and release.json stays
     text, place = json.dumps(want, indent=2) + "\n", root / "release.json"
     if place.exists() and place.read_text(encoding="utf-8") == text:
         return 0

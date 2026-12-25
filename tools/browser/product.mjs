@@ -1,5 +1,6 @@
 /* What only this website does: every sound loads in both qualities, and every control of design/SPEC.md does its work. */
 import {createHash} from 'node:crypto';
+import {AsyncLocalStorage} from 'node:async_hooks';
 import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {join} from 'node:path';
@@ -34,7 +35,8 @@ function unzip(bytes) {
 }
 
 export default async function ({browser, engine, address, say: tell, folder}) {
-  const say = text => tell(`${engine}: ${text}`), read = path => readFileSync(join(folder, path));
+  // Two parts run at once, and each fault is told with the context of its own part: its page and its trace are the ones that are kept.
+  const within = new AsyncLocalStorage(), say = text => tell(`${engine}: ${text}`, within.getStore()), read = path => readFileSync(join(folder, path));
   const listed = JSON.parse(read('manifest.json')), TITLE = Object.fromEntries(listed.sets.map(s => [s.id, s.title])), many = listed.sets.length, events = Object.keys(listed.events).length;
   const [release, map] = ['release', 'events'].map(name => JSON.parse(readFileSync(new URL(`../../${name}.json`, import.meta.url))));     // {} before the first one
   const words = JSON.parse(readFileSync(new URL('../../site/words.json', import.meta.url))), GROUPS = words.groups.slice(1).map(g => [g.id, Object.keys(g.events)]), ALL = words.groups.flatMap(g => Object.keys(g.events)), SETS = words.sets.map(s => s.id), ROW = words.all, WORDS = Object.assign({}, ...words.groups.map(g => g.events));
@@ -42,17 +44,21 @@ export default async function ({browser, engine, address, say: tell, folder}) {
   const place = (s, e, q = 'master') => listed.sets.find(a => a.id === s).sounds[e][q].path;
   // Each part has a page of its own, two at a time, and one that hangs names itself.
   const part = (name, {at = '/', ...options}, short, work) => async () => {
-    const mine = text => tell(`${engine}: ${name}: ${text}`), context = await browser.newContext({viewport: {width: 1280, height: 900}, ...options}), page = await context.newPage();
+    const context = await browser.newContext({viewport: {width: 1280, height: 900}, ...options});
+    await within.run(context, () => run(context, name, at, short, work));
+    await context.close();
+  };
+  const run = async (context, name, at, short, work) => {
+    const mine = text => tell(`${engine}: ${name}: ${text}`, context), page = await context.newPage();
     page.setDefaultTimeout(20000);
-    page.on('pageerror', e => say(`${name}: ${e.message}`));
+    page.on('pageerror', e => mine(e.message));
     await page.addInitScript(listen, short);
     const asked = [];
     page.on('request', r => r.url().endsWith('.wav') && asked.push(new URL(r.url()).pathname));
     try {
       await page.goto(address + at, {waitUntil: 'load'});
       await work(page, asked, mine);
-    } catch (e) { say(`${name}: ${e.message.split('\n')[0]}`); }
-    await context.close();
+    } catch (e) { mine(e.message.split('\n')[0]); }
   };
   // "Take this WAV" is pressed, and what the browser has saved is the file of the manifest under its own name
   const given = async (page, say, s, e, q) => {
