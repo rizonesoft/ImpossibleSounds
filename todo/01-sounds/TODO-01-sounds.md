@@ -47,7 +47,7 @@ title: "TODO-01 -- Impossible Sounds"
 | 12 | §12 | Alert sounds for the Mac | §3, §4, §11 | [x] |
 | 13 | §13 | Rows of the family list and proof of every importer | §1 | [ ] |
 | 14 | §14 | Picture for shared links on GitHub | -- | [ ] |
-| 15 | §15 | Site kit that writes whole files and survives bad answers | §1 | [ ] |
+| 15 | §15 | Site kit that writes whole files and survives bad answers | §1 | [x] |
 | 16 | §16 | Site kit that takes no answer that says two things | §15 | [ ] |
 | 17 | §17 | Site kit that takes no part of an answer and says why | §16 | [ ] |
 | 18 | §18 | Older website online again in one step | -- | [ ] |
@@ -561,9 +561,12 @@ GitHub has no way for a program to set the picture that is shown when somebody s
 - [x] Let the job `which` ask what is online only for a commit that is not the newest of `main`, and take nothing but a 404 for "nothing is online". Done when: tests in `tests/test_drift.py` find a fault for another status, no answer and a `site.json` that names no commit, and the newest commit published in all three cases, so a damaged website is replaced. Cheaper substitute: every fault taken for an empty website, as today.
 - [x] Let `.github/workflows/pages.yml` run `tools/common/browser/check.test.mjs` in three browsers and keep `build/trace-*.zip` of a red check. Done when: the run of the commit on GitHub shows the step green, and a run of the same job with a planted fault ends red, publishes nothing, names the fault in its summary and keeps an archive whose traces open and hold the failing step. Cheaper substitute: the kit's test on one computer.
 - [x] Let each part of `tools/browser/product.mjs` name its own context when it tells a fault. Done when: `tests/product.test.mjs` runs the module with a made-up browser, and an error of a page, a part that breaks off and a fault that a part tells each come with the context of their own part while two run at once. Cheaper substitute: the last context that was opened.
-- [ ] Commit: `site kit: whole files, and an answer that is no answer`
+- [x] Commit: `site kit: whole files, and an answer that is no answer`
 
 **Test checkpoint:** `python3 -m unittest tests.test_site tests.test_drift tests.test_release` and `node --test tests/product.test.mjs` exit 0, and `tests.test_site` fails when `tools/common/drift.py` writes `family.json` in place. The Site run of the pushed commit on GitHub is green in Chromium, Firefox and WebKit.
+
+> **Verified:** 2026-12-25 | §15 | 3362ce777b00efb1191b6921e9823c74b5dcee1c
+> **Review:** `docs/reviews/d01-t01-s15.json`
 
 ## 16. Site kit that takes no answer that says two things
 
@@ -612,6 +615,7 @@ Two smaller things of `tools/common/drift.py`, named by the plan review of §16 
 - [ ] Take the kit whose `told()` in `tools/common/drift.py` names what stood twice or was no JSON. Done when: a test in `tests/test_drift.py` finds the name in `left`, cut to a length and written as it can be. Cheaper substitute: one sentence for all.
 - [ ] Take the kit whose `copy()` in `tools/common/drift.py` takes its half back, or names what it wrote, when a later file cannot be written. Done when: a test in `tests/test_drift.py` lets the second replacement fail and finds the report and the folder say the same. Cheaper substitute: the test with one file, as today.
 - [ ] Take the kit whose `tree()` in `tools/common/drift.py` refuses a path that no file system here can hold, before it lists the folders above it. Done when: a test in `tests/test_drift.py` offers a name of 256 bytes and a path of 5000, finds the row unreachable and every local file as it was. Cheaper substitute: an error in the middle of the repair.
+- [ ] Take the kit whose `tools/common/issue.py` says rightly who uses `--repaired`, or has it no more. Done when: its first lines and `.github/workflows/drift.yml`, which reads the report itself, do not contradict each other. Cheaper substitute: a note here.
 - [ ] Measure `made()` in `tools/common/drift.py` with four rows that are made again in one run. Done when: `docs/reviews/01-sounds/D01-T01-s17.md` names the seconds and the bytes that the four copies of the folder take, and Impossible Icons, which keeps one copy for each row on purpose (1798218763228410-536f5c), was asked again if they take more than a minute. Cheaper substitute: a guess.
 - [ ] Commit: `site kit: a part of an answer is no answer`
 

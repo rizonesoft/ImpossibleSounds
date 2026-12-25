@@ -16,16 +16,16 @@ Sections: 1 | Checklist items: 10
 
 ### Phase 1: Releases and family
 
-Sections: 6 | Checklist items: 45
+Sections: 6 | Checklist items: 46
 
 | Status | Reference   | Deliverable                                               | Needs       | Items |
 | ------ | ----------- | --------------------------------------------------------- | ----------- | ----- |
 | [x]    | D01 T01 §2  | Every sound remade from its generator and compared        | none        | 8     |
 | [x]    | D01 T01 §3  | Releases with a version and checksums                     | none        | 7     |
 | [ ]    | D01 T01 §13 | Rows of the family list and proof of every importer       | third-party | 5     |
-| [ ]    | D01 T01 §15 | Site kit that writes whole files and survives bad answers | none        | 13    |
+| [x]    | D01 T01 §15 | Site kit that writes whole files and survives bad answers | none        | 13    |
 | [ ]    | D01 T01 §16 | Site kit that takes no answer that says two things        | none        | 6     |
-| [ ]    | D01 T01 §17 | Site kit that takes no part of an answer and says why     | third-party | 6     |
+| [ ]    | D01 T01 §17 | Site kit that takes no part of an answer and says why     | third-party | 7     |
 
 ### Phase 2: More events
 
@@ -59,6 +59,6 @@ Sections: 2 | Checklist items: 5
 | [ ]    | D01 T01 §14 | Picture for shared links on GitHub     | operator       | 2     |
 | [ ]    | D01 T01 §18 | Older website online again in one step | owner-decision | 3     |
 
-Progress: 12/18 verified sections, 1 ready to run now.
+Progress: 13/18 verified sections, 1 ready to run now.
 
-Checklist: 125/143 items completed (includes Commit items).
+Checklist: 126/144 items completed (includes Commit items).
