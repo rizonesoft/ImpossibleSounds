@@ -482,6 +482,8 @@ class Newest(Folder):
             code.write(text.replace("\ndef blob(data):", "\nget = given\n\n\ndef blob(data):"))
         (self.root / "release.json").write_text("{}\n")
         subprocess.run([sys.executable, "tools/readme.py", "--write"], cwd=self.root, check=True)
+        for words in (("init", "-q"), ("add", "-A")):     # only what git has as it is may be made again
+            subprocess.run(["git", *words], cwd=self.root, check=True)
 
         def look(*words):
             (self.root / "report").unlink(missing_ok=True)
