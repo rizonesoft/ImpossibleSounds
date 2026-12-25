@@ -111,3 +111,93 @@ OVERALL: needs-attention
 ## Writer note: what was done with round 2
 
 All six findings are true. 1 and 2 come from classes that round 1 had patched by case, so the class is closed now: no answer empties a `release.json` that names a release, and what is online has to be a commit of `main` or it is a fault. 3: a context that cannot be closed is told by its own part. 4: the number of the run decides between two of the same second. 5: a refusal is asked for its status and its empty output apart. 6: every part has to tell a fault in its own context. A damaged `release.json` is still written anew, with a test.
+
+## Round 3: none
+
+- Writer: claude
+- Writer model: claude-opus-5-6
+- Run: 2026-12-25T04:51:39Z
+- Candidate: eaa34e477dd7e0abe436eb3fa3b023947b7e8077
+- Effort: medium
+- Lenses: adversarial, integration, source-defect, consistency, quality, optimization
+- Skipped: astra (exited 1)
+- Skipped: fallback (exited 1)
+- Lines: 1
+- Digest: 0555d87060386853
+
+No reviewer returned a review. This round is not an approval.
+
+## Round 4: none
+
+- Writer: claude
+- Writer model: claude-opus-5-6
+- Run: 2026-12-25T04:53:45Z
+- Candidate: eaa34e477dd7e0abe436eb3fa3b023947b7e8077
+- Effort: medium
+- Lenses: adversarial, integration, source-defect, consistency, quality, optimization
+- Skipped: astra (exited 1)
+- Skipped: fallback (exited 1)
+- Lines: 1
+- Digest: 0555d87060386853
+
+No reviewer returned a review. This round is not an approval.
+
+## Round 5: astra (`gpt-6.3-astra` via `codex`)
+
+- Writer: claude
+- Writer model: claude-opus-5-6
+- Run: 2026-12-25T04:57:37Z
+- Candidate: eaa34e477dd7e0abe436eb3fa3b023947b7e8077
+- Effort: medium
+- Lenses: adversarial, integration, source-defect, consistency, quality, optimization
+- Lines: 42
+- Digest: 43090e1e47ae1cfa
+
+## adversarial: needs-attention
+
+1. **P1.** An incomplete release list can downgrade the published release. `tools/release.py:282-295` protects against an empty result but accepts an older nonempty result.
+   - Path: Scheduled drift repair receives a valid but incomplete GitHub response containing `v1.0.0` while `release.json` records `2.0.0`.
+   - Evidence: ran `PYTHONPATH=tools python3 -B` with mocked `known_of`, `drift.get` and `whole.write`. `renew(ROOT, True)` returned `0` and requested a write of version `1.0.0`. Refuse a regression in the known public version and return 75.
+
+2. **P2.** Repeated full release pages exhaust the drift job. `tools/release.py:252-260` continues indefinitely whenever the response contains exactly 100 entries and retains every qualifying entry.
+   - Path: The external endpoint repeatedly returns the same full page despite the increasing page parameter.
+   - Evidence: traced `tools/release.py:254-260`. Each iteration appends the same releases and leaves `more` true. No duplicate-page or progress check terminates the loop. The workflow eventually reaches its timeout without completing the drift report.
+
+## integration: needs-attention
+
+3. **P2.** Context teardown failures still select another page and trace. `tools/browser/product.mjs:48` supplies the correct context after closure fails, but the kit has already removed that context from its lookup.
+   - Path: Playwright rejects context closure while another product check remains open.
+   - Evidence: ran `node --input-type=module` with the candidate's `watched()` implementation and two mock contexts. Rejecting closure of `/first` produced `FAIL first: close failed on /second at 1280 light`. `tools/common/browser/check.mjs:36,42-44` also selects the remaining context's trace. The owner needs to retain the originating context's diagnostic information through teardown.
+
+## source-defect: needs-attention
+
+4. **P2.** Release field validation covers only the winning publication date. `tools/release.py:257-265` accepts a malformed `published_at` on another qualifying public release, contrary to `todo/01-sounds/TODO-01-sounds.md:543`.
+   - Path: GitHub returns a valid `v1.0.0` alongside `v0.9.0` whose `published_at` is a list.
+   - Evidence: ran `PYTHONPATH=tools python3 -B` with that mocked response. `newest('x/y')` returned version `1.0.0` without raising `Unreachable`. Validate each qualifying public release before selecting the highest version.
+
+## consistency: approve
+
+## quality: needs-attention
+
+5. **P2.** The teardown regression test misses the actual consumer failure. `tests/product.test.mjs:30,60-63` records the supplied context ID directly, bypassing the kit's context lookup and trace selection.
+   - Path: The teardown failure in finding 3 occurs with two concurrent product checks.
+   - Evidence: ran `node tests/product.test.mjs`. All four tests passed, while the same candidate's `watched()` implementation attributed the failed closure to `/second`. Exercise the actual diagnostic consumer in the regression test.
+
+6. **P3.** The publication selector tests accept an output missing its key. `tests/test_drift.py:166` uses `removeprefix("commit=")` without requiring that prefix. Reproduce by replacing the successful output with the bare SHA. The helper still returns the expected SHA, although GitHub Actions would receive no valid `commit` output.
+
+## optimization: approve
+
+LENS adversarial: findings
+LENS integration: findings
+LENS source-defect: findings
+LENS consistency: clean
+LENS quality: findings
+LENS optimization: clean
+HIGHEST: P1
+OVERALL: needs-attention
+
+## Writer note: what was done with round 5
+
+Rounds 3 and 4 are no reviews: Codex could not start on the busy computer, because a server that it requires had ten seconds to answer. All six findings of round 5 are true.
+
+1, 2 and 4 are the third time that a release answer was believed too soon, so the reading is made anew: every entry is judged whole before one is chosen, the same page twice or a list without an end is no answer, and a version that was public never goes back to an older one or to none. 3 and 5 are in the kit's own `watched()` and are asked of Impossible Icons (1798174732049440-4ad4f6); `tools/browser/product.mjs` gives the right context. 6: the output has to be the whole line.

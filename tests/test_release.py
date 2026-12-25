@@ -408,13 +408,21 @@ class Newest(Folder):
         with mock.patch.object(drift, "get", side_effect=[json.dumps(pages[0]).encode(), None]):
             self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
 
+        with mock.patch.object(drift, "get", side_effect=lambda url: json.dumps(pages[0]).encode()) as asked:     # the same page for ever
+            self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
+        self.assertEqual(asked.call_count, 2)
+        with mock.patch.object(drift, "get", side_effect=lambda url: json.dumps(pages[0][1:] + [said("v3" + url.rpartition("=")[2], prerelease=True)]).encode()) as asked:     # always another one
+            self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
+        self.assertEqual(asked.call_count, 100)
+
     def test_a_broken_entry_is_no_answer(self):
         with mock.patch.object(drift, "get", return_value=b"[" * 100000 + b"]" * 100000):
             self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
         for more in ({"draft": None}, {"draft": "false"}, {"prerelease": 0}, {"date": "2026-12-24garbage"}, {"date": "2026-12-24"}, {"date": None}, {"tag": None}, {"tag": []}, {"tag": 1}, {"tag": ""}):
-            entry = said(more.pop("tag", "v8.0.0"), more.pop("date", "2026-12-24T10:00:00Z"), **more)
-            with mock.patch.object(drift, "get", return_value=json.dumps([said("v1.0.0"), entry]).encode()):
-                self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
+            tag, date = more.pop("tag", "v8.0.0"), more.pop("date", "2026-12-24T10:00:00Z")
+            for other in ("v1.0.0", "v9.0.0"):     # the broken one is the newest, or an older one
+                with mock.patch.object(drift, "get", return_value=json.dumps([said(other), said(tag, date, **more)]).encode()):
+                    self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
 
     def test_a_link_is_not_written_through(self):
         self.say()
@@ -426,7 +434,7 @@ class Newest(Folder):
 
     def test_a_damaged_file_is_written_anew(self):
         self.say()
-        for damaged in (b'{"version": "1.0', b"\xff\xfe", b"[]", b""):
+        for damaged in (b'{"version": "1.0', b"\xff\xfe", b"[]", b"", b'{"version": "x"}'):
             (self.root / "release.json").write_bytes(damaged)
             with mock.patch.object(drift, "get", return_value=json.dumps([said("v1.0.0")]).encode()):
                 self.assertEqual((release.renew(self.root, False), release.renew(self.root, True)), (1, 0))
@@ -464,7 +472,7 @@ class Newest(Folder):
         self.assertEqual(json.loads((self.root / "release.json").read_text()), self.ONE)
         self.assertIn(f"**Newest release:** [1.0.0]({ADDRESS}) of 2026-12-24", (self.root / "README.md").read_text())
         self.assertEqual(look(), (0, still))
-        for answer in ("[]", json.dumps([said("nightly")]), *broken):     # what was known stays, also when the list has it no more
+        for answer in ("[]", json.dumps([said("nightly")]), json.dumps([said("v0.9.0")]), *broken):     # what was known stays, also when the list has it no more
             (self.root / "answer").unlink(missing_ok=True) if answer is None else (self.root / "answer").write_text(answer)
             self.assertEqual(look("--repair"), (0, silent), answer)
             self.assertEqual(json.loads((self.root / "release.json").read_text()), self.ONE, answer)

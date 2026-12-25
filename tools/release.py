@@ -247,33 +247,44 @@ def here(root):
     return commit_of(root)
 
 
+def public(release):
+    """(version, date) of a release that people can take, None for a draft, a trial or another tag. Raises when it is not whole."""
+    if type(release["draft"]) is not bool or type(release["prerelease"]) is not bool or type(release["tag_name"]) is not str or not release["tag_name"]:
+        raise ValueError
+    if release["draft"] or release["prerelease"] or release["tag_name"][0] != "v" or not VERSION.fullmatch(release["tag_name"][1:]):
+        return None
+    return release["tag_name"][1:], datetime.datetime.strptime(release["published_at"], "%Y-%m-%dT%H:%M:%SZ").date().isoformat()
+
+
 def newest(repository):
-    """What release.json has to say: {} before the first release. Raises Unreachable when nobody can say."""
-    found, page, more = [], 1, True
+    """What release.json has to say: {} before the first release. Raises Unreachable when nobody can say, also when one entry is not whole."""
+    found, last = [], None
     try:
-        while more:
+        for page in range(1, 101):
             address = f"https://api.github.com/repos/{repository}/releases?per_page=100&page={page}"
             said = json.loads(drift.get(address) or b"")
-            if not isinstance(said, list) or any(type(r["draft"]) is not bool or type(r["prerelease"]) is not bool or type(r["tag_name"]) is not str or not r["tag_name"] for r in said):
+            if not isinstance(said, list) or said and said == last:     # the same page again: the list has no end
                 raise ValueError
-            found += [r for r in said if not r["draft"] and not r["prerelease"] and r["tag_name"][:1] == "v" and VERSION.fullmatch(r["tag_name"][1:])]
-            page, more = page + 1, len(said) == 100
-        best = max(found, key=lambda r: order(r["tag_name"][1:]), default=None)
-        if best is None:
-            return {}
-        date = datetime.datetime.strptime(best["published_at"], "%Y-%m-%dT%H:%M:%SZ").date().isoformat()
+            found, last = found + [one for one in map(public, said) if one], said
+            if len(said) < 100:
+                break
+        else:
+            raise ValueError
     except (ValueError, TypeError, KeyError, IndexError, RecursionError) as error:
         raise drift.Unreachable(f"{address}: a broken answer ({type(error).__name__})") from None
-    return {"version": best["tag_name"][1:], "date": date, "address": f"https://github.com/{repository}/releases/tag/{best['tag_name']}"}
+    if not found:
+        return {}
+    version, date = max(found, key=lambda one: order(one[0]))
+    return {"version": version, "date": date, "address": f"https://github.com/{repository}/releases/tag/v{version}"}
 
 
 def known_of(place):
     """What release.json says: {} when it is not there, says nothing or is damaged, and is then written anew."""
     try:
         said = json.loads(place.read_bytes())
-    except (FileNotFoundError, ValueError):
+        return said if VERSION.fullmatch(said["version"]) else {}
+    except (FileNotFoundError, ValueError, TypeError, KeyError):
         return {}
-    return said if isinstance(said, dict) else {}
 
 
 def renew(root, write):
@@ -281,8 +292,8 @@ def renew(root, write):
     try:
         known = known_of(place)
         want = newest(facts(root)["repository"])
-        if known and not want:     # a public release does not go away by itself: what is known is never emptied by an answer
-            raise drift.Unreachable(f"GitHub lists no release, and {known.get('version')} was one")
+        if known and (not want or order(want["version"]) < order(known["version"])):     # a public release does not go away by itself, so such a list is not whole
+            raise drift.Unreachable(f"GitHub lists {want.get('version', 'no release')} as the newest, and {known['version']} was public already")
     except drift.Unreachable as error:
         print(f"nobody can say now which release is the newest: {error}")
         return os.EX_TEMPFAIL     # the row is unreachable then, and release.json stays

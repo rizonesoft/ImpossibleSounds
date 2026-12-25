@@ -163,7 +163,9 @@ class Which(Hub):
         env = os.environ | WHO | {"COMMIT": name(commit), "TESTED": name(commit) if runs is None else "", "RUNNER_TEMP": str(self.root), "GITHUB_OUTPUT": str(out), "GITHUB_REPOSITORY": "x/y", "PATH": f"{self.tools}:{os.environ['PATH']}"}
         done = subprocess.run(["bash", "-e", "-c", step(SITE, "which")], cwd=self.root / "here", env=env, capture_output=True, text=True)
         self.said = done.stdout
-        return done.returncode, out.read_text().strip().removeprefix("commit=")
+        chosen = out.read_text()
+        self.assertRegex(chosen, r"\A(commit=[0-9a-f]{40}\n)?\Z")
+        return done.returncode, chosen.strip().removeprefix("commit=")
 
     def which(self, commit, *more, **given):
         """Is it published? If not, it gives way to another one."""
