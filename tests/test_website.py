@@ -169,26 +169,27 @@ class Pages(unittest.TestCase):
         self.assertEqual(got, drawn)
 
     def test_a_full_disk_and_a_refused_replacement_leave_the_old_website(self):
-        files = {shell.MARK: b"{}", "index.html": b"new", "sounds.js": b"new"}
-        write, rename, sent = Path.write_bytes, Path.rename, []
+        def site(pages):     # as it is built here: only such a folder is replaced
+            return pages | {shell.MARK: json.dumps({"repository": "x/y", "files": {name: shell.digest(page) for name, page in pages.items()}}).encode()}
+        old, new = site({"index.html": b"old"}), site({"index.html": b"new", "sounds.js": b"new"})
+        write, sent = Path.write_bytes, []
 
         def full(self, content):
             sent.append(self)
             if len(sent) == 2:
                 raise OSError(28, "No space left on device")
             return write(self, content)
-
-        def held(self, to):
-            if self.name == "new":
-                raise PermissionError(13, "Permission denied")
-            return rename(self, to)
-        for name, fault in (("write_bytes", full), ("rename", held)):
+        for owner, name, fault in ((Path, "write_bytes", full), (shell, "exchange", mock.Mock(side_effect=PermissionError(13, "Permission denied")))):
             with self.subTest(name), tempfile.TemporaryDirectory() as place:
                 out = Path(place) / "site"
-                shell.write({shell.MARK: b"{}", "index.html": b"old"}, out)
-                with mock.patch.object(Path, name, fault), self.assertRaises(OSError):
-                    shell.write(files, out)
-                self.assertEqual({p.name: p.read_bytes() for p in out.iterdir()}, {shell.MARK: b"{}", "index.html": b"old"})
+                held = lambda: {p.name: p.read_bytes() for p in out.iterdir()}
+                shell.write(old, out)
+                with mock.patch.object(owner, name, fault), self.assertRaises(OSError) as told:
+                    shell.write(new, out)
+                self.assertIn(told.exception.errno, (28, 13))     # this fault, and no refusal before it
+                self.assertEqual((held(), [p.name for p in Path(place).iterdir()]), (old, ["site"]))
+                shell.write(new, out)     # and the next one goes through
+                self.assertEqual(held(), new)
 
 
 if __name__ == "__main__":
