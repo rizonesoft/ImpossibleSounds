@@ -254,7 +254,7 @@ def newest(repository):
         while more:
             address = f"https://api.github.com/repos/{repository}/releases?per_page=100&page={page}"
             said = json.loads(drift.get(address) or b"")
-            if not isinstance(said, list) or any(type(r["draft"]) is not bool or type(r["prerelease"]) is not bool or type(r["tag_name"]) is not str for r in said):
+            if not isinstance(said, list) or any(type(r["draft"]) is not bool or type(r["prerelease"]) is not bool or type(r["tag_name"]) is not str or not r["tag_name"] for r in said):
                 raise ValueError
             found += [r for r in said if not r["draft"] and not r["prerelease"] and r["tag_name"][:1] == "v" and VERSION.fullmatch(r["tag_name"][1:])]
             page, more = page + 1, len(said) == 100
@@ -267,14 +267,27 @@ def newest(repository):
     return {"version": best["tag_name"][1:], "date": date, "address": f"https://github.com/{repository}/releases/tag/{best['tag_name']}"}
 
 
-def renew(root, write):
+def known_of(place):
+    """What release.json says: {} when it is not there, says nothing or is damaged, and is then written anew."""
     try:
+        said = json.loads(place.read_bytes())
+    except (FileNotFoundError, ValueError):
+        return {}
+    return said if isinstance(said, dict) else {}
+
+
+def renew(root, write):
+    place = root / "release.json"
+    try:
+        known = known_of(place)
         want = newest(facts(root)["repository"])
+        if known and not want:     # a public release does not go away by itself: what is known is never emptied by an answer
+            raise drift.Unreachable(f"GitHub lists no release, and {known.get('version')} was one")
     except drift.Unreachable as error:
         print(f"nobody can say now which release is the newest: {error}")
         return os.EX_TEMPFAIL     # the row is unreachable then, and release.json stays
-    text, place = json.dumps(want, indent=2) + "\n", root / "release.json"
-    if place.exists() and place.read_text(encoding="utf-8") == text:
+    text = json.dumps(want, indent=2) + "\n"
+    if place.exists() and place.read_bytes() == text.encode():
         return 0
     if not write:
         print(f"release.json is not the newest release, {want.get('version', 'none')}: python3 tools/release.py --newest --write")

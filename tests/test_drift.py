@@ -144,7 +144,7 @@ class Which(Hub):
         self.tools = self.root / "tools"
         self.tools.mkdir()
 
-    def which(self, commit, tested, online=None, status=404, page=None, runs=None):
+    def ask(self, commit, tested, online=None, status=404, page=None, runs=None):
         """The step with gh and curl that answer so; the commits are named by their place on main. runs: started by hand, and what gh lists of its tests."""
         name = lambda k: self.commits[k]
         if online is not None:
@@ -163,11 +163,17 @@ class Which(Hub):
         env = os.environ | WHO | {"COMMIT": name(commit), "TESTED": name(commit) if runs is None else "", "RUNNER_TEMP": str(self.root), "GITHUB_OUTPUT": str(out), "GITHUB_REPOSITORY": "x/y", "PATH": f"{self.tools}:{os.environ['PATH']}"}
         done = subprocess.run(["bash", "-e", "-c", step(SITE, "which")], cwd=self.root / "here", env=env, capture_output=True, text=True)
         self.said = done.stdout
-        if done.returncode:
-            self.assertEqual(out.read_text(), "")
-        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertEqual("gives way" in done.stdout, not out.read_text())
-        return out.read_text().strip() == f"commit={name(commit)}"
+        return done.returncode, out.read_text().strip().removeprefix("commit=")
+
+    def which(self, commit, *more, **given):
+        """Is it published? If not, it gives way to another one."""
+        status, chosen = self.ask(commit, *more, **given)
+        self.assertEqual((status, chosen), (0, "" if "gives way" in self.said else self.commits[commit]), self.said)
+        return bool(chosen)
+
+    def refused(self, commit, *more, **given):
+        status, chosen = self.ask(commit, *more, **given)
+        self.assertEqual((status != 0, chosen), (True, ""), self.said)
 
     def test_a_tested_commit_is_published_although_main_went_on(self):
         self.assertTrue(self.which(1, tested=[1, 0], online=0))
@@ -186,17 +192,22 @@ class Which(Hub):
 
     def test_a_website_that_does_not_answer_is_a_fault(self):
         for status, page in ((6, None), (28, None), (500, "busy"), (403, "no"), (200, "<html>"), (200, "{}"), (200, '{"commit": 1}'), (200, '{"commit": "main"}'), (200, json.dumps({"commit": "0" * 40}))):     # a newer one may be online
-            with self.assertRaises(AssertionError):
-                self.which(2, tested=[2, 1], status=status, page=page)
+            self.refused(2, tested=[2, 1], status=status, page=page)
             self.assertTrue(self.which(3, tested=[3], status=status, page=page))     # nothing is newer than the newest, so a damaged website is replaced
 
+    def test_a_commit_online_that_main_does_not_have_is_a_fault(self):
+        self.git("here", "checkout", "-q", "HEAD^")
+        self.commit("on a branch")
+        self.commits.append(self.git("here", "rev-parse", "HEAD"))
+        self.git("here", "checkout", "-q", self.commits[3])
+        self.refused(1, tested=[1], online=4)
+
     def test_by_hand_only_a_commit_whose_last_tests_passed(self):
-        run = lambda conclusion, hour: {"conclusion": conclusion, "updatedAt": f"2026-12-25T{hour:02}:00:00Z"}
-        for runs in ([run("success", 1)], [run("success", 3), run("failure", 1)], [run("failure", 1), run("success", 3)]):
+        run = lambda conclusion, hour, number=1: {"databaseId": number, "conclusion": conclusion, "updatedAt": f"2026-12-25T{hour:02}:00:00Z"}
+        for runs in ([run("success", 1)], [run("success", 2, 9), run("failure", 2, 8)], [run("success", 3), run("failure", 1)], [run("failure", 1), run("success", 3)]):
             self.assertTrue(self.which(3, tested=[], runs=runs))
-        for runs in ([], [run("failure", 1)], [run("", 1)], [run("failure", 3), run("success", 1)], [run("success", 1), run("", 3)]):
-            with self.assertRaises(AssertionError):
-                self.which(3, tested=[3], runs=runs)
+        for runs in ([], [run("failure", 2, 9), run("success", 2, 8)], [run("failure", 1)], [run("", 1)], [run("failure", 3), run("success", 1)], [run("success", 1), run("", 3)]):
+            self.refused(3, tested=[3], runs=runs)
             self.assertIn("gh workflow run tests.yml", self.said)
 
     def test_a_commit_that_is_not_on_main_is_a_fault(self):
@@ -204,8 +215,7 @@ class Which(Hub):
         self.commit("elsewhere")
         self.commits.append(self.git("here", "rev-parse", "HEAD"))
         self.git("here", "checkout", "-q", self.commits[3])
-        with self.assertRaises(AssertionError):
-            self.which(4, tested=[4])
+        self.refused(4, tested=[4])
 
     def test_both_workflows_may_read_the_runs(self):
         for flow, job in ((SITE, "which"), (FLOW, "site"), (FLOW, "issue")):

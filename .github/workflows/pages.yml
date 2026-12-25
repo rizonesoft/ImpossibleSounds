@@ -54,7 +54,7 @@ jobs:
         run: |
           git merge-base --is-ancestor "$COMMIT" HEAD
           if [ -z "$TESTED" ]; then
-            last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow tests.yml --branch main --commit "$COMMIT" --json conclusion,updatedAt --jq 'sort_by(.updatedAt) | last | .conclusion')
+            last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow tests.yml --branch main --commit "$COMMIT" --json conclusion,updatedAt,databaseId --jq 'sort_by(.updatedAt, .databaseId) | last | .conclusion')
             if [ "$last" != success ]; then echo "::error::the last tests of $COMMIT have not passed, so it is not published. Start them first: gh workflow run tests.yml --ref main"; exit 1; fi
           fi
           # Nothing online is newer than the newest commit, so it is published whatever the website says: a damaged one is replaced.
@@ -66,7 +66,7 @@ jobs:
           if [ "$status" != 404 ]; then
             if [ "$status" = 200 ]; then online=$(jq -er '.commit | strings | select(test("^[0-9a-f]{40}$"))' "$RUNNER_TEMP/online") || online=; fi
             if [ -z "$online" ]; then echo "::error::the website does not say which commit is online (status $status), so $COMMIT may be older"; exit 1; fi
-            if ! git cat-file -e "$online^{commit}"; then echo "::error::the website names $online, which main does not have, so $COMMIT may be older"; exit 1; fi
+            if ! git merge-base --is-ancestor "$online" HEAD; then echo "::error::the website names $online, which main does not have, so $COMMIT may be older"; exit 1; fi
           fi
           for other in $tested $online; do
             if [ "$other" != "$COMMIT" ] && git merge-base --is-ancestor "$COMMIT" "$other" 2>/dev/null; then

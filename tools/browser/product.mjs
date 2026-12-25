@@ -45,7 +45,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
   // Each part has a page of its own, two at a time, and one that hangs names itself.
   const part = (name, {at = '/', ...options}, short, work) => async () => {
     const context = await browser.newContext({viewport: {width: 1280, height: 900}, ...options});
-    try { await within.run(context, () => run(context, name, at, short, work)); } finally { await context.close(); }
+    await within.run(context, async () => { await run(context, name, at, short, work); await context.close().catch(e => say(`${name}: ${e.message.split('\n')[0]}`)); });
   };
   const run = async (context, name, at, short, work) => {
     const mine = text => tell(`${engine}: ${name}: ${text}`, context), asked = [];

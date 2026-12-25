@@ -411,7 +411,7 @@ class Newest(Folder):
     def test_a_broken_entry_is_no_answer(self):
         with mock.patch.object(drift, "get", return_value=b"[" * 100000 + b"]" * 100000):
             self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
-        for more in ({"draft": None}, {"draft": "false"}, {"prerelease": 0}, {"date": "2026-12-24garbage"}, {"date": "2026-12-24"}, {"date": None}, {"tag": None}, {"tag": []}, {"tag": 1}):
+        for more in ({"draft": None}, {"draft": "false"}, {"prerelease": 0}, {"date": "2026-12-24garbage"}, {"date": "2026-12-24"}, {"date": None}, {"tag": None}, {"tag": []}, {"tag": 1}, {"tag": ""}):
             entry = said(more.pop("tag", "v8.0.0"), more.pop("date", "2026-12-24T10:00:00Z"), **more)
             with mock.patch.object(drift, "get", return_value=json.dumps([said("v1.0.0"), entry]).encode()):
                 self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
@@ -423,6 +423,14 @@ class Newest(Folder):
         with mock.patch.object(drift, "get", return_value=json.dumps([said("v1.0.0")]).encode()):
             self.assertEqual(release.renew(self.root, True), 0)
         self.assertEqual((json.loads((self.root / "release.json").read_text()), (self.root / "other").read_text()), (self.ONE, "mine"))
+
+    def test_a_damaged_file_is_written_anew(self):
+        self.say()
+        for damaged in (b'{"version": "1.0', b"\xff\xfe", b"[]", b""):
+            (self.root / "release.json").write_bytes(damaged)
+            with mock.patch.object(drift, "get", return_value=json.dumps([said("v1.0.0")]).encode()):
+                self.assertEqual((release.renew(self.root, False), release.renew(self.root, True)), (1, 0))
+            self.assertEqual(json.loads((self.root / "release.json").read_text()), self.ONE)
 
     def test_the_row_of_family_json(self):
         """The real tools/drift.py on a copy, with an answer of GitHub that stands in a file."""
@@ -456,7 +464,7 @@ class Newest(Folder):
         self.assertEqual(json.loads((self.root / "release.json").read_text()), self.ONE)
         self.assertIn(f"**Newest release:** [1.0.0]({ADDRESS}) of 2026-12-24", (self.root / "README.md").read_text())
         self.assertEqual(look(), (0, still))
-        for answer in broken:     # what was known stays
+        for answer in ("[]", json.dumps([said("nightly")]), *broken):     # what was known stays, also when the list has it no more
             (self.root / "answer").unlink(missing_ok=True) if answer is None else (self.root / "answer").write_text(answer)
             self.assertEqual(look("--repair"), (0, silent), answer)
             self.assertEqual(json.loads((self.root / "release.json").read_text()), self.ONE, answer)

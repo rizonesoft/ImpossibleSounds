@@ -5,11 +5,11 @@ import {fileURLToPath} from 'node:url';
 import product from '../tools/browser/product.mjs';
 
 /* Every page tells one error of its own while another part is at work. Then what is asked of it is answered by "evaluate" or breaks off. */
-async function told({evaluate, start = () => {}}) {
+async function told({evaluate, start = () => {}, close = () => {}}) {
   const all = [], open = new Set(), gone = []; let made = 0, most = 0;
   const later = () => new Promise(done => setTimeout(done, 1));
   const newContext = async () => {
-    const id = ++made, on = {}, context = {id, close: async () => { open.delete(id); gone.push(id); }};
+    const id = ++made, on = {}, context = {id, close: async () => { open.delete(id); gone.push(id); close(id); }};
     open.add(id); most = Math.max(most, open.size);
     const answer = async what => {
       await later();
@@ -50,9 +50,14 @@ test('a page that cannot be opened or prepared is told, and closed', async () =>
 });
 
 test('a fault that a part finds comes with the context of that part', async () => {
-  const {all} = await told({evaluate: id => ({pictures: `seen by ${id}`})});
-  const found = all.filter(([text]) => text.includes('seen by'));
-  assert.ok(found.length);
-  for (const [text, id] of found) assert.equal(Number(text.match(/seen by (\d+)/)[1]), id, text);
-  for (const [text, id] of all) assert.ok(id, `${text} names no context`);
+  const {all, every} = await told({evaluate: id => ({pictures: `seen by ${id}`})});
+  const found = all.filter(([text]) => text.includes('seen by')), rest = all.filter(([text]) => !text.includes('error of'));
+  assert.deepEqual(found.map(([text, id]) => [Number(text.match(/seen by (\d+)/)[1]), text.startsWith('chromium: pictures of the page')]), found.map(([, id]) => [id, true]));
+  assert.equal(found.length, 1);     // one part looks at the pictures
+  assert.deepEqual([...new Set(rest.map(([, id]) => id))].sort((a, b) => a - b), every);     // and every other one finds a fault of its own
+});
+
+test('a page that cannot be closed is told, and stops no other part', async () => {
+  const {all, every} = await told({close: id => { throw new Error(`no close of ${id}`); }});
+  assert.deepEqual(those(all, 'no close of'), every);
 });

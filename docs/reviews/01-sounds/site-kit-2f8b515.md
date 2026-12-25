@@ -53,3 +53,61 @@ OVERALL: needs-attention
 ## Writer note: what was done with round 1
 
 All six findings are true. 1: `git cat-file` refuses a commit that `main` does not have, before any comparison. 2: `RecursionError` is a broken answer. 3: opening and preparing a page is inside the part, which tells the fault with its context and closes it. 4: the program of the test has a process group that ends with it. 5: each look has a new report, and its exit code is held. 6: every context has to tell its faults. Taken back one at a time, 1, 2 and 3 make their tests fail.
+
+## Round 2: astra (`gpt-6.3-astra` via `codex`)
+
+- Writer: claude
+- Writer model: claude-opus-5-6
+- Run: 2026-12-25T04:43:18Z
+- Candidate: 7845be923cd9631fbf0660404a8ef961ad3bed41
+- Effort: medium
+- Lenses: adversarial, integration, source-defect, consistency, quality, optimization
+- Lines: 42
+- Digest: 3122424db2e7266a
+
+## adversarial: needs-attention
+
+1. **P1.** An empty release tag still erases the last known release. `tools/release.py:257-263,276-282` accepts an empty string as a valid tag, discards the entry during version selection and writes `{}`.
+   - **Path:** GitHub returns `[{"draft":false,"prerelease":false,"tag_name":""}]` during scheduled drift repair with a populated `release.json`.
+   - **Evidence:** ran `PYTHONPATH=tools python3 -B` with the response above, a mocked existing version and a mocked `whole.write`. `renew(ROOT, True)` returned `0` and called `whole.write` with `'{}\n'`. Reject empty tag names before version selection and return 75.
+
+2. **P1.** The live commit check accepts commits outside `main`. `.github/workflows/pages.yml:69-77` checks object existence but never establishes that the live commit belongs to the publication history. An unrelated commit passes the existence check and fails the descendant comparison, allowing publication.
+   - **Path:** An older Site run receives a damaged live marker naming a commit from the repository's repair branch, with no newer successful push run in the queried history.
+   - **Evidence:** ran `git cat-file -e 'origin/drift-repair^{commit}'`, which succeeded. Both `git merge-base --is-ancestor origin/drift-repair HEAD` and `git merge-base --is-ancestor e71788a origin/drift-repair` returned 1. The selector therefore emits the older candidate. Require the live commit to be an ancestor of the fetched `main` and distinguish comparison errors from negative results.
+
+## integration: needs-attention
+
+3. **P2.** Browser context teardown failures are attributed to another check. `tools/browser/product.mjs:47-48,910` lets a rejected `context.close()` escape the part and reject the concurrent worker group.
+   - **Path:** Playwright fails while saving a trace during context closure, for example when the runner runs out of disk space, while another part remains active.
+   - **Evidence:** traced `tools/common/browser/check.mjs:35-37,42-44,98-102`. The wrapper removes the originating context before awaiting `tracing.stop()`. Its rejection reaches the outer handler without a context, which selects the remaining page and its trace. Handle teardown errors within the originating part and preserve its identity.
+
+## source-defect: needs-attention
+
+4. **P2.** The manual publication selector cannot reliably identify the latest test when timestamps tie. `.github/workflows/pages.yml:57-58` orders solely by `updatedAt`, although the section requires the last tests to have passed.
+   - **Path:** Two test runs for the same commit receive updates within the same second, with the newer failed run listed before an older successful run.
+   - **Evidence:** ran `jq -r 'sort_by(.updatedAt) | last | .conclusion'` against a failure followed by a success with identical timestamps. It returned `success`. Include a deterministic run-order field and refuse ambiguous evidence.
+
+## consistency: approve
+
+## quality: needs-attention
+
+5. **P2.** Publication refusal tests accept the wrong failure. `tests/test_drift.py:166-169,187-190,197-200` wraps the entire helper in `assertRaises(AssertionError)`. The helper raises that same exception when a failed command incorrectly writes a publication output.
+   - **Path:** A workflow regression writes `commit=...` before rejecting an unavailable website or failed manual test.
+   - **Evidence:** traced `tests/test_drift.py:166-168`. The empty-output assertion fails first, satisfying the enclosing `assertRaises`. The test consequently accepts the publication output it is supposed to forbid. Return the exit status and output separately and assert both directly.
+
+6. **P3.** The explicit browser-fault test permits missing reports. `tests/product.test.mjs:52-57` requires only one `seen by` message and validates the identities of messages received. Suppress all but one matching report and the test can still pass. Compare the reporting contexts against the complete set expected to encounter that fault.
+
+## optimization: approve
+
+LENS adversarial: findings
+LENS integration: findings
+LENS source-defect: findings
+LENS consistency: clean
+LENS quality: findings
+LENS optimization: clean
+HIGHEST: P1
+OVERALL: needs-attention
+
+## Writer note: what was done with round 2
+
+All six findings are true. 1 and 2 come from classes that round 1 had patched by case, so the class is closed now: no answer empties a `release.json` that names a release, and what is online has to be a commit of `main` or it is a fault. 3: a context that cannot be closed is told by its own part. 4: the number of the run decides between two of the same second. 5: a refusal is asked for its status and its empty output apart. 6: every part has to tell a fault in its own context. A damaged `release.json` is still written anew, with a test.
