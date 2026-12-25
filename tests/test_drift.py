@@ -226,7 +226,7 @@ class Which(Hub):
 
     def test_by_hand_only_a_commit_whose_last_tests_passed(self):
         self.assertRegex(SITE, r"\n +TESTED: \$\{\{ inputs\.commit \|\| github\.event\.workflow_run\.head_sha \}\} ")     # empty by hand, as below
-        run = lambda conclusion, hour, number=1, branch="main": {"headBranch": branch, "databaseId": number, "conclusion": conclusion, "updatedAt": f"2026-12-25T{hour:02}:00:00Z"}
+        run = lambda conclusion, hour, number=None, branch="main": {"headBranch": branch, "databaseId": number or hour, "conclusion": conclusion, "updatedAt": f"2026-12-25T{hour:02}:00:00Z"}
         for runs in ([run("success", 1)], [run("success", 2, 9), run("failure", 2, 8)], [run("success", 3), run("failure", 1)], [run("failure", 1), run("success", 3)]):
             self.assertTrue(self.which(3, tested=[], runs=runs))
         for runs in ([run("success", 1, 2)] * 30 + [run("failure", 3, 1)], [run("success", 1, 9), run("failure", 3, 1)], [run("success", 3, 9, "other"), run("failure", 1)],
@@ -234,10 +234,14 @@ class Which(Hub):
             self.refused(3, tested=[3], runs=runs)
             self.assertIn("gh workflow run tests.yml", self.said)
         # A run that is not whole may be the last one, so nobody can say how the last one ended.
-        for broken in ({"updatedAt": None}, {"updatedAt": ""}, {"updatedAt": 3}, {"updatedAt": "2026-12-25"}, {"databaseId": None}, {"databaseId": "2"}, {"conclusion": None}, {"conclusion": True}):
+        for broken in ({"updatedAt": None}, {"updatedAt": ""}, {"updatedAt": 3}, {"updatedAt": "2026-12-25"}, {"updatedAt": "2026-00-40T99:00:00Z"}, {"updatedAt": "2026-02-30T01:00:00Z"}, {"databaseId": None}, {"databaseId": "2"}, {"conclusion": None}, {"conclusion": True}):
             for runs in ([run("success", 3), run("failure", 1, 2) | broken], [run("failure", 1, 2) | broken, run("success", 3)], [run("success", 3) | broken]):
                 self.refused(3, tested=[3], runs=runs)
                 self.assertIn("cannot be read", self.said)
+        two = [run("failure", 1, 7), run("success", 1, 7)]     # one run that ended in two ways
+        for runs in (two, two[::-1], [run("failure", 1, 7), run("success", 3, 7)]):
+            self.refused(3, tested=[3], runs=runs)
+            self.assertIn("cannot be read", self.said)
 
     def test_a_commit_that_is_not_on_main_is_a_fault(self):
         self.git("here", "checkout", "-q", "HEAD^")
@@ -301,6 +305,10 @@ class Proven(unittest.TestCase):
                         subprocess.run(["bash", "-e", "-c", step(SITE, "summary")], cwd=root, env=env, check=True, capture_output=True)
                         said = (root / "summary").read_text() if (root / "summary").exists() else ""
                         self.assertEqual((fault in said, env["TRACES"] in said, "npx playwright show-trace" in said), (log,) * 3, said)
+                    (root / "build/check.log").write_text(fault + "\n")     # a browser that does not start leaves none
+                    subprocess.run(["bash", "-e", "-c", step(SITE, "summary")], cwd=root, env=env | {"TRACES": ""}, check=True, capture_output=True)
+                    said = (root / "summary").read_text()
+                    self.assertEqual((fault in said, "No trace was kept" in said, "show-trace" in said), (True, True, False), said)
 
 
 class Answers(unittest.TestCase):
