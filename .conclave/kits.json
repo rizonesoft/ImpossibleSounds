@@ -438,7 +438,7 @@
     },
     "scripts/review-dispatch.py": {
       "kit": "reviewer",
-      "sha256": "a9f3681a70f7d3cd1cd074f0522a941c9236b07ab1f6e49b4433cdb16265f089"
+      "sha256": "ed1466fb347632a53ae98b3ebf79a60d420068c0fea7b3f4de83831a1aa1356c"
     },
     "scripts/review-prompt.py": {
       "kit": "reviewer",
@@ -450,7 +450,7 @@
     },
     "scripts/review_pin.py": {
       "kit": "reviewer",
-      "sha256": "ad3663f010735f69f9a526522e2c0b83de46893338d9c1778278e9a213a3325c"
+      "sha256": "13328d239762ac4e8b97084dd5b2671d8c3550ceefa83e2a993bd67f69db3efa"
     },
     "scripts/run-kit-tests.py": {
       "kit": "todo",
@@ -518,7 +518,7 @@
     },
     "scripts/tests/test_three_pass.py": {
       "kit": "reviewer",
-      "sha256": "0c13fe30ccd4a8ce7993c5a3cef348ab472d93baca437ffaad9c514fc885bec5"
+      "sha256": "181c48dc0c94829cf518127c3c94ad2bcf7c2b63ec43de7a9c770105245cc661"
     },
     "scripts/tests/test_unattended.py": {
       "kit": "unattended",
@@ -603,7 +603,7 @@
         "codex"
       ],
       "host": null,
-      "sdk_commit": "faa7795f7bf8daab705c57bbd1697255b513e028"
+      "sdk_commit": "14fa6c369325c6855d958faabcd482d717238f98"
     },
     "todo": {
       "agents": [
