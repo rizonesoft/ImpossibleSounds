@@ -424,6 +424,11 @@ class Newest(Folder):
                 with mock.patch.object(drift, "get", return_value=json.dumps([said(other), said(tag, date, **more)]).encode()):
                     self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
 
+    def test_an_entry_that_says_two_things_is_no_answer(self):
+        twice = json.dumps([said("v1.0.0")]).replace('"published_at"', '"published_at": "2025-01-01T00:00:00Z", "published_at"')
+        with mock.patch.object(drift, "get", return_value=twice.encode()):
+            self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
+
     def test_a_version_that_is_there_twice(self):
         for other, right in (("2026-12-24T10:00:00Z", True), ("2025-11-25T10:00:00Z", False)):     # the pages moved while they were read, or the list contradicts itself
             for many in ([said("v1.0.0"), said("v1.0.0", other)], [said("v1.0.0", other), said("v1.0.0")]):

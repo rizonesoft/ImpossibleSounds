@@ -143,6 +143,8 @@ class Which(Hub):
             self.commits.append(self.git("here", "rev-parse", "HEAD"))
         self.tools = self.root / "tools"
         self.tools.mkdir()
+        (self.root / "here/tools").mkdir()
+        shutil.copy(ROOT / "tools/strict.py", self.root / "here/tools")
 
     def ask(self, commit, tested, online=None, status=404, page=None, runs=None):
         """The step with gh and curl that answer so; the commits are named by their place on main. runs: started by hand, and what gh lists of its tests."""
@@ -153,8 +155,10 @@ class Which(Hub):
         (self.root / "runs").write_text(json.dumps(runs))
         tools = {"curl": f"[ {status} -lt 100 ] && exit {status}\nwhile [ $# -gt 0 ]; do [ $1 = --output ] && cp {self.root}/page $2; shift; done; printf {status}",
                  "gh": f"""if [ $1 = api ]; then printf '{"\\n".join(map(name, tested))}\\n'; exit; fi
-                     while [ $# -gt 0 ]; do case $1 in --commit) commit=$2;; --workflow) flow=$2;; --jq) asked=$2;; esac; shift; done
-                     [ $commit = {name(commit)} ] && [ $flow = tests.yml ] && jq -r "$asked" {self.root}/runs"""}
+                     while [ $# -gt 0 ]; do case $1 in --commit) commit=$2;; --workflow) flow=$2;; --jq) asked=$2;; --branch) branch=$2;; --limit) limit=$2;; --json) fields=$2;; esac; shift; done
+                     [ $commit = {name(commit)} ] && [ $flow = tests.yml ] &&
+                     jq --arg branch "$branch" --arg fields "$fields" --argjson limit "${{limit:-20}}" '[.[] | select($branch == "" or .headBranch == $branch)][:$limit]
+                         | map(with_entries(select(.key as $k | $fields | split(",") | index($k))))' {self.root}/runs | jq -r "$asked\""""}
         for tool, text in tools.items():
             (self.tools / tool).write_text(f"#!/bin/bash\n{text}\n")
             (self.tools / tool).chmod(0o755)
@@ -200,7 +204,7 @@ class Which(Hub):
     def test_a_website_that_says_two_things_is_a_fault(self):
         one, none = json.dumps({"commit": self.commits[1]}), json.dumps({"commit": None})
         self.assertTrue(self.which(2, tested=[2, 1], status=200, page=one))
-        for page in (one + "\n" + none, none + "\n" + one, one + "\n" + one, one + "\n{", ""):
+        for page in (one + "\n" + none, none + "\n" + one, one + "\n" + one, one + "\n{", "", one.replace("{", '{"commit": "' + self.commits[3] + '", ')):
             self.refused(2, tested=[2, 1], status=200, page=page)
 
     def test_a_commit_online_that_main_does_not_have_is_a_fault(self):
@@ -211,10 +215,11 @@ class Which(Hub):
         self.refused(1, tested=[1], online=4)
 
     def test_by_hand_only_a_commit_whose_last_tests_passed(self):
-        run = lambda conclusion, hour, number=1: {"databaseId": number, "conclusion": conclusion, "updatedAt": f"2026-12-25T{hour:02}:00:00Z"}
+        run = lambda conclusion, hour, number=1, branch="main": {"headBranch": branch, "databaseId": number, "conclusion": conclusion, "updatedAt": f"2026-12-25T{hour:02}:00:00Z"}
         for runs in ([run("success", 1)], [run("success", 2, 9), run("failure", 2, 8)], [run("success", 3), run("failure", 1)], [run("failure", 1), run("success", 3)]):
             self.assertTrue(self.which(3, tested=[], runs=runs))
-        for runs in ([], [run("failure", 2, 9), run("success", 2, 8)], [run("failure", 1)], [run("", 1)], [run("failure", 3), run("success", 1)], [run("success", 1), run("", 3)]):
+        for runs in ([run("success", 1, 2)] * 30 + [run("failure", 3, 1)], [run("success", 1, 9), run("failure", 3, 1)], [run("success", 3, 9, "other"), run("failure", 1)],
+                     [], [run("failure", 2, 9), run("success", 2, 8)], [run("failure", 1)], [run("", 1)], [run("failure", 3), run("success", 1)], [run("success", 1), run("", 3)]):
             self.refused(3, tested=[3], runs=runs)
             self.assertIn("gh workflow run tests.yml", self.said)
 

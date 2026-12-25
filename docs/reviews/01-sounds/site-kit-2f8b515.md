@@ -320,3 +320,63 @@ OVERALL: needs-attention
 ## Writer note: what was done with round 8
 
 Round 7 is no review, for the reason of rounds 3 and 4. All three findings of round 8 are true. 1: `site.json` has to be one document. 2 is in the kit's `made()`, needs GitHub to fall silent between two calls of one row, and is repaired by the next look: asked of Impossible Icons (1798176011206526-0dfbd2). 3: every test of a fault has to see as many parts as there are without one.
+
+## Round 9: astra (`gpt-6.3-astra` via `codex`)
+
+- Writer: claude
+- Writer model: claude-opus-5-6
+- Run: 2026-12-25T05:25:24Z
+- Candidate: fe6a80787ef1d6b85b71935f4dde7ba7667091a9
+- Effort: medium
+- Lenses: adversarial, integration, source-defect, consistency, quality, optimization
+- Lines: 44
+- Digest: 80d374adc3186465
+
+## adversarial: needs-attention
+
+1. **P1.** Contradictory commit fields can authorize an older publication. `.github/workflows/pages.yml:67` requires one JSON document but accepts duplicate `commit` keys within that document. The last value wins.
+
+   Path: An older publication receives a malformed external `site.json` naming both the current deployment and an older ancestor.
+
+   Evidence: ran `printf '{"commit":"%s","commit":"%s"}' "$(git rev-parse HEAD)" "$(git rev-parse HEAD~2)" | jq -ers 'select(length == 1) | .[0].commit | strings | select(test("^[0-9a-f]{40}$"))'`. It returned `d04dd588ff2b27f60e64e8767ddc566766eb3b4d` successfully. With no newer successful push in the returned history, lines 69-77 authorize publication of `HEAD~1`.
+
+2. **P1.** Conflicting publication dates inside one release bypass the contradiction check. `tools/release.py:267` discards duplicate JSON keys before line 275 checks for conflicting dates.
+
+   Path: GitHub's external release response contains two `published_at` fields for the same release. Drift can replace the known publication date with the contradictory value.
+
+   Evidence: ran `python3 -B` with `drift.get` returning a single `v1.3.1` record containing `published_at` values `2026-12-25T00:00:00Z` and `2025-01-01T00:00:00Z`, then called `renew(ROOT, False)`. It returned `1` and recommended `--write` instead of returning `75`. Line 310 would write the conflicting date.
+
+## integration: needs-attention
+
+3. **P2.** Manual publication can select a stale successful run after a failed rerun. `.github/workflows/pages.yml:57` sorts only the runs returned by the default `gh run list` limit.
+
+   Path: A commit has more than 20 test runs, and an older run is rerun and fails after the newer runs passed. Its original run falls outside the fetched history.
+
+   Evidence: ran `gh run list --help`, which reports `Maximum number of runs to fetch (default 20)`. Traced lines 57-58. The selector sorts by update time only after fetching the limited history, so an omitted rerun cannot influence the decision.
+
+## source-defect: approve
+
+## consistency: approve
+
+## quality: needs-attention
+
+4. **P2.** The manual publication fixture supplies evidence the real command might never fetch. `tests/test_drift.py:155-157` gives `jq` every supplied run and ignores the branch, requested JSON fields and pagination arguments.
+
+   Path: A workflow regression removes `--branch main` or omits `updatedAt` from `--json`, or the latest rerun falls outside the default result limit.
+
+   Evidence: traced `tests/test_drift.py:155-157,213-219`. Remove `--branch main` or `updatedAt` from the workflow's requested fields. The fake command still returns the same complete fixture, so the publication tests continue to accept the broken selector.
+
+## optimization: approve
+
+LENS adversarial: findings
+LENS integration: findings
+LENS source-defect: clean
+LENS consistency: clean
+LENS quality: findings
+LENS optimization: clean
+HIGHEST: P1
+OVERALL: needs-attention
+
+## Writer note: what was done with round 9
+
+All four findings are true. 1 and 2 are the class that rounds 1, 6 and 8 had closed by case: an answer that can be read and contradicts itself. `tools/strict.py` reads both answers now: one document, and no name twice in one object. The filter of `jq` is gone. 3: up to 1000 runs of the commit are looked at. 4: the made-up `gh` gives only the branch, the fields and the number of runs that it is asked for. Taken back one at a time, each makes its test fail.

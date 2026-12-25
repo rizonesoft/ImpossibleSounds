@@ -23,6 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "source"))
 import whole     # noqa: E402
+import strict     # noqa: E402
 import linux_theme     # noqa: E402
 import mac_sounds     # noqa: E402
 import windows_scheme     # noqa: E402
@@ -264,7 +265,7 @@ def newest(repository):
     try:
         for page in range(1, 101):
             address = f"https://api.github.com/repos/{repository}/releases?per_page=100&page={page}"
-            said = json.loads(drift.get(address) or b"")
+            said = strict.read(drift.get(address) or b"")
             if not isinstance(said, list) or said and said == last:     # the same page again: the list has no end
                 raise ValueError
             found, last = found + [one for one in map(public, said) if one], said
@@ -274,7 +275,7 @@ def newest(repository):
             raise ValueError
         if len(dict(found)) != len(set(found)):     # one version with two dates
             raise ValueError
-    except (ValueError, TypeError, KeyError, IndexError, RecursionError) as error:
+    except (ValueError, TypeError, KeyError, IndexError) as error:
         raise drift.Unreachable(f"{address}: a broken answer ({type(error).__name__})") from None
     if not found:
         return {}
