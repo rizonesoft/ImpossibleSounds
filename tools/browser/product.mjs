@@ -61,13 +61,18 @@ export default async function ({browser, engine, address, say: tell, folder}) {
     await file.delete();
   };
   const row = (s, e) => `.row[data-s=${s}][data-e=${e}]`, pic = (s, e) => `.pic[data-s=${s}][data-e=${e}]`;
-  // The list of qualities stands still in the window while the page moves under it: the press comes when the page is at rest, and one that goes somewhere else is named here.
+  // A press scrolls the page, also by the address that it writes. The next one comes when the page is at rest, and says where it went: Firefox lost one in hundreds that came earlier.
+  const press = async (page, at) => {
+    await page.locator(at).scrollIntoViewIfNeeded();
+    await page.evaluate(() => new Promise(done => {
+      let y = -1, still = 0; const look = () => { still = scrollY === y ? still + 1 : 0; y = scrollY; still > 5 ? done() : requestAnimationFrame(look); }; look();
+      window.pressed = 'nothing'; addEventListener('mousedown', e => { window.pressed = e.target.outerHTML.slice(0, 90); }, {capture: true, once: true});
+    }));
+    await page.click(at); return page.evaluate(() => window.pressed);
+  };
   const choose = async (page, q) => {
-    const at = `label:has(#q-${q})`; await page.locator(at).scrollIntoViewIfNeeded();
-    await page.evaluate(() => new Promise(done => { let y = -1, still = 0; const look = () => { still = scrollY === y ? still + 1 : 0; y = scrollY; still > 5 ? done() : requestAnimationFrame(look); }; look(); addEventListener('mousedown', e => { window.pressed = e.target.outerHTML.slice(0, 90); }, {capture: true, once: true}); }));
-    await page.click(at);
-    const [on, hit] = await page.evaluate(q => [document.getElementById(`q-${q}`).checked, window.pressed], q);
-    if (!on) say(`the press on the quality ${q} went to ${hit}`);
+    const hit = await press(page, `label:has(#q-${q})`);
+    if (!await page.evaluate(q => document.getElementById(`q-${q}`).checked, q)) say(`the press on the quality ${q} went to ${hit}`);
   };
   const now = page => page.textContent('#now'), stopped = page => page.waitForFunction(() => document.getElementById('stop').disabled);
   const playing = (page, at) => page.waitForFunction(at => document.querySelector(at).getAttribute('aria-pressed') === 'true', at);
@@ -202,8 +207,8 @@ export default async function ({browser, engine, address, say: tell, folder}) {
         await choose(page, q);
         for (const e of ALL) {
           const want = '/' + place(s, e, q === 'os' ? 'os' : 'master'), n = await page.evaluate(() => heard.starts);
-          await page.click(pic(s, e));
-          await page.waitForFunction(n => heard.starts > n, n);
+          const hit = await press(page, pic(s, e));
+          await page.waitForFunction(n => heard.starts > n, n).catch(() => say(`${s} ${e} does not play, and the press went to ${hit}`));
           const got = await page.evaluate(() => heard.played.at(-1));
           if (got !== want) say(`${s} ${e} plays ${got}`);
           await stopped(page);
@@ -400,7 +405,7 @@ export default async function ({browser, engine, address, say: tell, folder}) {
       for (const q of ['os', 'full']) {
         await choose(page, q);
         for (const e of ALL) {
-          const n = await page.evaluate(() => heard.starts); await page.click(`.cell ${pic(s, e)}`); await page.waitForFunction(n => heard.starts > n, n);
+          const n = await page.evaluate(() => heard.starts); const hit = await press(page, `.cell ${pic(s, e)}`); await page.waitForFunction(n => heard.starts > n, n).catch(() => say(`${e} does not play, and the press went to ${hit}`));
           const got = await page.evaluate(() => `${heard.played.at(-1)} ${location.pathname}${location.hash}`);
           if (got !== `/${place(s, e, q === 'os' ? 'os' : 'master')} /sets/${s}/#${e}`) say(`${e} gives ${got}`); await stopped(page);
         }
