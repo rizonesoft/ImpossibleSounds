@@ -217,8 +217,8 @@ class Named(Copy):
         look = "import json, sys; sys.path.insert(0, 'tools'); from common import drift; row = next(r for r in drift.facts()['rows'] if r['name'] == 'sound files'); print(json.dumps(drift.made(row, True)))"
         faults, repaired, left = json.loads(subprocess.run([sys.executable, "-c", look], cwd=self.root, capture_output=True, text=True, check=True).stdout)
         self.assertEqual((repaired, left), ([], faults))
-        self.assertIn("extra.wav is not in the manifest", faults[0])
-        self.assertIn("click.wav is missing", faults[0])
+        for said in ("extra.wav is not in the manifest", "click.wav is missing"):     # each a fault of its own
+            self.assertEqual(len([fault for fault in faults if said in fault]), 1, faults)
         self.assertTrue(extra.exists())
 
 
