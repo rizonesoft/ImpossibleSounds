@@ -49,6 +49,8 @@ title: "TODO-01 -- Impossible Sounds"
 | 14 | §14 | Picture for shared links on GitHub | -- | [ ] |
 | 15 | §15 | Site kit that writes whole files and survives bad answers | §1 | [ ] |
 | 16 | §16 | Site kit that takes no answer that says two things | §15 | [ ] |
+| 17 | §17 | Site kit that takes no part of an answer and says why | §16 | [ ] |
+| 18 | §18 | Older website online again in one step | -- | [ ] |
 
 ## 1. Outside review of the first version
 
@@ -571,7 +573,7 @@ GitHub has no way for a program to set the picture that is shown when somebody s
 
 `tools/common/drift.py` reads the answers of other repositories with `json.loads`, which takes the last of two values of one name, so an ambiguous list of the family is "in step" or is taken. A name with half a pair of surrogates breaks the report off, and all rows lose their result. Both were seen here on 2026-12-25 with the kit at `3e10919f9f014798f5051920fe85dfb0821852c6` and are asked of Impossible Icons, whose kit it is (1798215072848040-cc2ca7). So are three more (1798215344905280-bf5e98): a list of files that has a file under a file breaks off a repair that is half done, an entry whose type is a list makes its row "changed", and the word `null` is taken for a file that is gone. This section takes the repaired kit.
 
-**Corrected 2026-12-25:** Impossible Icons repaired all five in one commit, `34c5347` (its answers 1798218762827474-c7c8ea and 1798218763228410-536f5c), so the Need `third-party` is gone and step 1 names the commit. After the first plan review the threat model names a full disk and a refused replacement again, as §15 does, and each test gives every address its own right answer and spoils one of them, so that no row is refused for another reason.
+**Corrected 2026-12-25:** Impossible Icons repaired all five in one commit, `34c5347` (its answers 1798218762827474-c7c8ea and 1798218763228410-536f5c), so the Need `third-party` is gone and step 1 names the commit. After the first plan review the threat model names a full disk and a refused replacement again, as §15 does, and each test gives every address its own right answer and spoils one of them, so that no row is refused for another reason. After the second one an item is added for `.github/workflows/drift.yml`, which gave the names of repaired files to git as patterns, one in a line; two lists that contradict each other are tried in both orders; a long name is named by its first 60 characters; and what is left for the owner of the kit stands in §17.
 
 **Phase:** 1
 **Needs:** none
@@ -583,13 +585,55 @@ GitHub has no way for a program to set the picture that is shown when somebody s
 1. Take `tools/common/` of Impossible Icons at exactly `34c5347`, and no other row with it. Done when: `git ls-tree -r` names the same modes, digests and paths in both repositories.
 2. Prove it with the real `tools/drift.py` in `tests/test_drift.py`. Done when: each test below fails with the kit at `3e10919` and passes with the new one.
 
-- [ ] Take the kit whose `tools/common/drift.py` calls an answer with a name that stands twice, or a number that JSON does not have, unreachable. Done when: a test in `tests/test_drift.py` gives every row its right answer and finds all in step, then spoils the answer of `copy`, `values`, `family` and `about` one at a time with a name twice at the top, a name twice further in, NaN and Infinity, and finds only that row unreachable and every local file as it was; with the kit at `3e10919` each spoiled row is in step. Cheaper substitute: a test of the owner alone.
-- [ ] Take the kit whose `tools/common/drift.py` writes its report whatever a name holds. Done when: a test in `tests/test_drift.py` gives a member whose name holds half a pair of surrogates, runs `drift.py --repair --report <file>` and reads a report in which the row `family` stands once, is changed, has nothing repaired and names the member in `left` with the half pair written as an escape, every other row is in step, and `family.json` is as it was. Cheaper substitute: a report that leaves the row out.
-- [ ] Take the kit whose `tools/common/drift.py` calls a list of files unreachable when a path lies under a file of the same list or a type is no word. Done when: a test in `tests/test_drift.py` offers a newer file and a file under it, with the right bytes for each address, and another list whose type is a list or an object; the row `copy` is unreachable, no file is asked for and every local file is as it was, where the kit at `3e10919` writes the first file. Cheaper substitute: a list that is refused after its first file was written.
-- [ ] Take the kit whose `tools/common/drift.py` tells the word `null` from a file that is not there. Done when: a test in `tests/test_drift.py` finds `values`, `family` and `about` unreachable for `null` and for no answer, and `values` changed with "its source is gone" and nothing repaired for a 404. Cheaper substitute: one sentence for both.
+- [x] Take the kit whose `tools/common/drift.py` calls an answer with a name that stands twice, or a number that JSON does not have, unreachable. Done when: a test in `tests/test_drift.py` gives every row its right answer and finds all in step, then spoils the answer of `copy`, `values`, `family` and `about` one at a time with a name twice at the top, a name twice further in, NaN and Infinity, and finds only that row unreachable and every local file as it was; with the kit at `3e10919` each spoiled row is in step. Two different lists of `copy` and of `family`, in both orders, change or delete no file and end with 0. Cheaper substitute: a test of the owner alone.
+- [x] Take the kit whose `tools/common/drift.py` writes its report whatever a name holds. Done when: a test in `tests/test_drift.py` gives a member whose name holds half a pair of surrogates, runs `drift.py --repair --report <file>` and reads a report in which the row `family` stands once, is changed, has nothing repaired the member stands in `left` with the first 60 characters of its name and a half pair there written as an escape, the program ends with 1, every other row is in step, and `family.json` is as it was. Cheaper substitute: a report that leaves the row out.
+- [x] Take the kit whose `tools/common/drift.py` calls a list of files unreachable when a path lies under a file of the same list or a type is no word. Done when: a test in `tests/test_drift.py` offers a newer file and a file under it, with the right bytes for each address, and another list whose type is a list or an object; the row `copy` is unreachable, no file is asked for and every local file is as it was, where the kit at `3e10919` writes the first file. Cheaper substitute: a list that is refused after its first file was written.
+- [x] Take the kit whose `tools/common/drift.py` tells the word `null` from a file that is not there. Done when: a test in `tests/test_drift.py` finds `values`, `family` and `about` unreachable for `null` and for no answer, and `values` changed with "its source is gone" and nothing repaired for a 404. Cheaper substitute: one sentence for both.
+- [x] Let the step `sources` in `.github/workflows/drift.yml` stage each file of the report by its own name. Done when: a test in `tests/test_drift.py` runs the step with names that are a pattern, a git word, two lines and a quotation, and finds exactly the named file staged beside others that were changed. Cheaper substitute: refusing such names.
 - [ ] Commit: `site kit: an answer that says two things is no answer`
 
-**Test checkpoint:** `python3 -m unittest tests.test_site tests.test_drift` exits 0, with the tests of a full disk and a refused replacement among them (`test_a_copy_that_cannot_be_written_leaves_the_old_file`, `test_a_list_of_members_that_is_not_whole_is_not_taken`), and the four new tests fail with `tools/common/drift.py` of 3e10919.
+**Test checkpoint:** `python3 -m unittest tests.test_site tests.test_drift` exits 0, with the tests of a full disk and a refused replacement among them (`test_a_copy_that_cannot_be_written_leaves_the_old_file`, `test_a_list_of_members_that_is_not_whole_is_not_taken`), and the tests of the first four items fail with `tools/common/drift.py` of 3e10919.
+
+## 17. Site kit that takes no part of an answer and says why
+
+Two smaller things of `tools/common/drift.py`, named by the plan review of §16 and asked of Impossible Icons, whose kit it is (1798220883365210-2c1f02). `fetch()` takes status 206, a part of an answer, although it never asks for one; a list of files that is a part could delete files here. And a refused answer does not say which name stood twice. This section waits for its answer and takes the kit.
+
+**Phase:** 1
+**Needs:** third-party
+**Surface:** no
+**Threat model:** Linux (WSL and GitHub's runner), Python 3.13 or newer. One run writes at a time; a run killed at any point, a full disk or a refused replacement leaves each old file whole. Files of other repositories and answers of GitHub are input from outside, may be cut off, malformed, ambiguous, partial or missing, and are checked before use.
+
+**Build order:**
+
+1. Take `tools/common/` of Impossible Icons at the commit of its answer. Done when: `git ls-tree -r` names the same modes, digests and paths in both repositories.
+2. Prove it in `tests/test_drift.py`. Done when: each test below fails with the kit at `34c5347` and passes with the new one.
+
+- [ ] Take the kit whose `fetch()` in `tools/common/drift.py` takes no status but 200. Done when: a test in `tests/test_drift.py` lets a server of its own answer 206 with whole JSON, and finds the row unreachable and every local file as it was. Cheaper substitute: a look at the length alone.
+- [ ] Take the kit whose `told()` in `tools/common/drift.py` names what stood twice or was no JSON. Done when: a test in `tests/test_drift.py` finds the name in `left`, cut to a length and written as it can be. Cheaper substitute: one sentence for all.
+- [ ] Measure `made()` in `tools/common/drift.py` with four rows that are made again in one run. Done when: `docs/reviews/01-sounds/D01-T01-s17.md` names the seconds and the bytes that the four copies of the folder take, and Impossible Icons, which keeps one copy for each row on purpose (1798218763228410-536f5c), was asked again if they take more than a minute. Cheaper substitute: a guess.
+- [ ] Commit: `site kit: a part of an answer is no answer`
+
+**Test checkpoint:** `python3 -m unittest tests.test_site tests.test_drift` exits 0, and the two new tests fail with `tools/common/drift.py` of 34c5347.
+
+## 18. Older website online again in one step
+
+A wrong website is taken back today with `git revert`, the tests and a new build, about half an hour. The completion review of §15 named hosts that put an older one back in one step. The operator decides whether that is wanted here: it needs a second way to publish, beside the rule that only the newest tested commit goes online.
+
+**Phase:** 99
+**Needs:** owner-decision
+**Surface:** no
+**Threat model:** Linux (WSL and GitHub's runner), Python 3.13 or newer. One run publishes at a time. Answers of GitHub are input from outside and are checked before use. People who may push here are trusted, but slip.
+
+**Build order:**
+
+1. Write the decision of the operator into this section. Done when: it says yes or no, with its date.
+2. With a yes, put an older proven website back by hand. Done when: the test checkpoint passes.
+
+- [ ] Let `.github/workflows/pages.yml`, started by hand with a commit, publish the kept artifact of its last good run. Done when: a run puts an older commit online without a build and reads every file of it back, and a commit that was never proven is refused with a sentence. Cheaper substitute: a new build of the old commit.
+- [ ] Keep it online until a newer commit is tested. Done when: tests in `tests/test_drift.py` find that `drift.yml` does not take the older website for drift until then. Cheaper substitute: a website that is undone within six hours.
+- [ ] Commit: `site: an older website goes online again in one step`
+
+**Test checkpoint:** `python3 -m unittest tests.test_drift` exits 0, and `python3 tools/drift.py --built build/site --live-only` with a build of the older commit exits 0 after the run.
 
 ## Verification
 
