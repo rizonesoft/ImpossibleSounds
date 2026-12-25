@@ -103,6 +103,30 @@ class Propose(unittest.TestCase):
             self.assertEqual(self.propose(change), (True, None), change.__name__)
 
 
+class Sources(unittest.TestCase):
+    """What the job that looks puts into the repair: the files that the report names, and no other."""
+    def test_a_name_is_a_name_and_no_pattern(self):
+        for name in ("mine/[ab].svg", "mine/*.svg", ":(top)mine/a.svg", "mine/a.svg\nmine/b.svg", '"mine/a.svg"', None):     # None: nothing was repaired
+            with tempfile.TemporaryDirectory() as place:
+                root = Path(place)
+                shutil.copytree(ROOT / "tools/common", root / "tools/common", ignore=shutil.ignore_patterns("node_modules", "__pycache__"))
+                files = [root / one for one in {"mine/a.svg", "mine/b.svg", name or "mine/a.svg"}]
+                for file in files:
+                    file.parent.mkdir(parents=True, exist_ok=True)
+                    file.write_text("old")
+                (root / "tools/drift.py").write_text(f"import json, sys\nopen(sys.argv[3], 'w').write(json.dumps([{{'name': 'art', 'state': 'changed', 'faults': ['x'], 'repaired': {[name] if name else []}, 'left': []}}]))\n")
+                (root / ".gitignore").write_text("/build/\n__pycache__/\n")
+                env = os.environ | WHO | {"GITHUB_OUTPUT": str(root / "build-output")}
+                git = lambda *words: subprocess.run(["git", *words], cwd=root, env=env, check=True, capture_output=True, text=True).stdout
+                git("init", "-q")
+                git("add", "-A")
+                git("commit", "-qm", "first")
+                for file in files:
+                    file.write_text("new")
+                done = subprocess.run(["bash", "-e", "-c", step(FLOW, "sources")], cwd=root, env=env, capture_output=True, text=True)
+                self.assertEqual((done.returncode, git("diff", "--cached", "--name-only", "-z").split("\0")[:-1]), (0, [name] if name else []), (name, done.stderr))
+
+
 class Land(Hub):
     def land(self):
         out = self.root / "output"
@@ -311,7 +335,7 @@ class Proven(unittest.TestCase):
                     self.assertEqual((fault in said, "No trace was kept" in said, "show-trace" in said), (True, True, False), said)
 
 
-class Answers(unittest.TestCase):
+class Rows(unittest.TestCase):
     """The real tools/drift.py on a repository with a row of each kind, and answers of the network that stand in files."""
     def setUp(self):
         place = tempfile.TemporaryDirectory()
@@ -331,6 +355,12 @@ class Answers(unittest.TestCase):
         (built / shell.MARK).write_text(json.dumps({"files": {"index.html": shell.digest(b"page")}}))
         subprocess.run("git init -q && git add .", shell=True, cwd=self.root, check=True)
 
+    def files(self):
+        return {str(p.relative_to(self.root)): (p.read_bytes(), p.stat().st_mode) for p in self.root.rglob("*") if p.is_file()}
+
+
+class Answers(Rows):
+    """One answer for every address."""
     def look(self, answer):
         there = self.root.parent / "answer"
         there.unlink(missing_ok=True) if answer is None else there.write_bytes(answer)
@@ -379,6 +409,96 @@ class Answers(unittest.TestCase):
                     mock.patch.object(owner, name, side_effect=OSError(28, "No space left on device")), self.assertRaisesRegex(OSError, "No space"):
                 drift.copy(row, True)
             self.assertEqual([(p.name, p.read_text(), p.stat().st_mode & 0o777) for p in (self.root / "mine").iterdir()], [("a.svg", "mine", 0o755)])
+
+
+class Spoiled(Rows):
+    """Every address has its own right answer, and one of them is spoiled: so a row is refused for nothing else."""
+    TREE, ART, COLOURS, FAMILY, HUB = "https://api.github.com/repos/x/y/git/trees/main?recursive=1", "https://raw.githubusercontent.com/x/y/" + "c" * 40 + "/art/", "https://raw.githubusercontent.com/x/y/main/p.json", \
+        f"https://raw.githubusercontent.com/{drift.SDK}/main/site/family.json", "https://api.github.com/repos/"
+
+    def setUp(self):
+        super().setUp()
+        (self.root / "look.py").write_text("""import json, sys
+from pathlib import Path
+sys.path.insert(0, 'tools')
+from common import drift
+def get(url, tries=4):
+    url = url.split('?drift=')[0]
+    with open('../asked', 'a') as asked:
+        asked.write(url + '\\n')
+    answers = json.loads(Path('../answers').read_text())
+    if url not in answers:
+        raise drift.Unreachable(url + ': down')
+    return None if answers[url] is None else answers[url].encode()     # None: 404
+drift.get = get
+sys.exit(drift.main())
+""")
+        facts = json.loads((self.root / "family.json").read_text())
+        self.box, self.links, home = self.HUB + facts["repository"], facts["links"], facts["about"]["homepage"]
+        self.right = {self.TREE: self.listed(("art/a.svg", "mine")), self.COLOURS: '{"roles": {"blue": "#00f"}}', self.FAMILY: json.dumps({"members": self.links}), self.box: json.dumps(facts["about"]),
+                      home + "/": "page", f"{home}/{shell.MARK}": (self.root / "build" / shell.MARK).read_text()}
+        self.kinds = {"art": self.TREE, "colours": self.COLOURS, "family": self.FAMILY, "about": self.box}
+        subprocess.run(["git", "add", "."], cwd=self.root, check=True)
+        self.before = self.files()
+
+    def listed(self, *files, **more):
+        return json.dumps({"sha": "c" * 40, "truncated": False, "tree": [{"path": path, "mode": "100644", "type": "blob", "sha": drift.blob(text.encode())} | more for path, text in files]})
+
+    def look(self, **spoiled):
+        """The report by row, after one address each got another answer. Nothing here may change, whatever it was."""
+        answers = self.right | spoiled.pop("more", {}) | {self.kinds[row]: said for row, said in spoiled.items()}
+        there, report = self.root.parent, self.root.parent / "report"
+        (there / "answers").write_text(json.dumps({url: said for url, said in answers.items() if said is not Ellipsis}))     # ...: no answer
+        for old in (report, there / "asked"):
+            old.unlink(missing_ok=True)
+        done = subprocess.run([sys.executable, "-B", "look.py", "--repair", "--built", "build", "--report", str(report)], cwd=self.root, capture_output=True, text=True, timeout=60)
+        self.assertTrue(report.exists(), done.stderr)
+        rows = json.loads(report.read_text(encoding="utf-8"))
+        self.assertEqual(sorted(r["name"] for r in rows), ["about", "art", "colours", "family", "ours", "website"])
+        self.code = done.returncode
+        self.assertEqual(self.files(), self.before, spoiled)
+        return {r["name"]: r for r in rows}
+
+    def only(self, row, state, **spoiled):
+        rows = self.look(**spoiled)
+        self.assertEqual({name: r["state"] for name, r in rows.items()}, dict.fromkeys(rows, "in step") | {row: state}, spoiled)
+        self.assertEqual(self.code, int(state == "changed"), spoiled)     # 1: a person is needed
+        self.assertEqual((rows[row]["repaired"], bool(rows[row]["left"])), ([], True), spoiled)
+        return rows[row]
+
+    def test_right_answers_are_in_step(self):
+        self.assertEqual(({r["state"] for r in self.look().values()}, self.code), ({"in step"}, 0))
+
+    def test_an_answer_that_says_two_things_is_no_answer(self):
+        for row, url in self.kinds.items():
+            right = self.right[url]
+            name = next(iter(json.loads(right)))
+            for said in (f'{{"{name}": null, {right[1:]}', f'{right[:-1]}, "more": [{{"a": 1, "a": 2}}]}}', f'{right[:-1]}, "more": NaN}}', f'{right[:-1]}, "more": [-Infinity]}}'):
+                self.only(row, "unreachable", **{row: said})
+
+    def test_of_two_lists_neither_is_taken(self):
+        """The second one is right and the first one is not, and the other way round: taken, one of them would change or delete a file here."""
+        for row, name, other in (("art", "tree", self.listed(("art/a.svg", "newer"))), ("art", "tree", self.listed(("art/b.svg", "newer"))), ("family", "members", json.dumps({"members": self.links[::-1]}))):
+            right, other = (json.dumps(json.loads(said)[name]) for said in (self.right[self.kinds[row]], other))
+            head = '"sha": "' + "c" * 40 + '", "truncated": false, ' if row == "art" else ""
+            for first, second in ((right, other), (other, right)):
+                self.only(row, "unreachable", **{row: f'{{{head}"{name}": {first}, "{name}": {second}}}'}, more={self.ART + "a.svg": "newer", self.ART + "b.svg": "newer"})
+
+    def test_a_name_that_cannot_be_written_breaks_no_report(self):
+        said = json.dumps({"members": self.links + [self.links[0] | {"name": "half \ud800"}]})
+        self.assertIn("half \\\\ud800", json.dumps(self.only("family", "changed", family=said)["left"]))
+
+    def test_a_list_of_files_that_contradicts_itself_is_not_taken(self):
+        more = {self.ART + "a.svg": "newer", self.ART + "a.svg/b": "under it"}
+        for said in (self.listed(("art/a.svg", "newer"), ("art/a.svg/b", "under it")), *(self.listed(("art/a.svg", "newer"), type=kind) for kind in ([], ["blob"], {}, None, 1))):
+            self.only("art", "unreachable", art=said, more=more)
+            self.assertNotIn(self.ART, (self.root.parent / "asked").read_text())
+
+    def test_null_is_no_answer_and_a_file_that_is_gone_is_one(self):
+        for row in ("colours", "family", "about"):
+            for said in ("null", ...):
+                self.only(row, "unreachable", **{row: said})
+        self.assertEqual(self.only("colours", "changed", colours=None)["left"], ["its source is gone"])
 
 
 if __name__ == "__main__":

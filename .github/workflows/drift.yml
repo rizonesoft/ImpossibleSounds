@@ -46,8 +46,9 @@ jobs:
           mkdir -p build/drift
           python3 tools/drift.py --repair --report build/drift/sources.json || true
           test -s build/drift/sources.json
-          python3 tools/common/issue.py --repaired build/drift/sources.json > build/drift/paths     # only what a row names, never what else a program wrote
-          if [ -s build/drift/paths ]; then git add --pathspec-from-file=build/drift/paths; fi
+          # Only what a row names, never what else a program wrote; and each name as it is, because the owner of the files chose it.
+          jq --join-output '.[].repaired[] + "\u0000"' build/drift/sources.json > build/drift/paths
+          if [ -s build/drift/paths ]; then git --literal-pathspecs add --pathspec-from-file=build/drift/paths --pathspec-file-nul; fi
           git diff --cached --binary > build/drift/repair.patch
           if [ -s build/drift/repair.patch ]; then echo repaired=yes >> "$GITHUB_OUTPUT"; fi
       - name: Build
