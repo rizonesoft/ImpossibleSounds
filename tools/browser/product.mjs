@@ -44,8 +44,8 @@ export default async function ({browser, engine, address, say: tell, folder}) {
   const place = (s, e, q = 'master') => listed.sets.find(a => a.id === s).sounds[e][q].path;
   // Each part has a page of its own, two at a time, and one that hangs names itself.
   const part = (name, {at = '/', ...options}, short, work) => async () => {
-    const context = await browser.newContext({viewport: {width: 1280, height: 900}, ...options});
-    await within.run(context, async () => { await run(context, name, at, short, work); await context.close().catch(e => say(`${name}: ${e.message.split('\n')[0]}`)); });
+    const lost = e => say(`${name}: ${e.message.split('\n')[0]}`), context = await browser.newContext({viewport: {width: 1280, height: 900}, ...options}).catch(lost);
+    if (context) await within.run(context, async () => { await run(context, name, at, short, work); await context.close().catch(lost); });
   };
   const run = async (context, name, at, short, work) => {
     const mine = text => tell(`${engine}: ${name}: ${text}`, context), asked = [];

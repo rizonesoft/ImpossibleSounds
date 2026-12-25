@@ -253,6 +253,8 @@ def public(release):
         raise ValueError
     if release["draft"] or release["prerelease"] or release["tag_name"][0] != "v" or not VERSION.fullmatch(release["tag_name"][1:]):
         return None
+    if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", release["published_at"], re.ASCII):
+        raise ValueError
     return release["tag_name"][1:], datetime.datetime.strptime(release["published_at"], "%Y-%m-%dT%H:%M:%SZ").date().isoformat()
 
 
@@ -269,6 +271,8 @@ def newest(repository):
             if len(said) < 100:
                 break
         else:
+            raise ValueError
+        if len(dict(found)) != len(set(found)):     # one version with two dates
             raise ValueError
     except (ValueError, TypeError, KeyError, IndexError, RecursionError) as error:
         raise drift.Unreachable(f"{address}: a broken answer ({type(error).__name__})") from None

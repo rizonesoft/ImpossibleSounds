@@ -5,10 +5,11 @@ import {fileURLToPath} from 'node:url';
 import product from '../tools/browser/product.mjs';
 
 /* Every page tells one error of its own while another part is at work. Then what is asked of it is answered by "evaluate" or breaks off. */
-async function told({evaluate, start = () => {}, close = () => {}}) {
-  const all = [], open = new Set(), gone = []; let made = 0, most = 0;
+async function told({evaluate, start = () => {}, close = () => {}, refuse = () => false}) {
+  const all = [], open = new Set(), gone = []; let made = 0, most = 0, lost = 0;
   const later = () => new Promise(done => setTimeout(done, 1));
   const newContext = async () => {
+    if (refuse()) { lost++; await later(); throw new Error('no context'); }
     const id = ++made, on = {}, context = {id, close: async () => { open.delete(id); gone.push(id); close(id); }};
     open.add(id); most = Math.max(most, open.size);
     const answer = async what => {
@@ -29,7 +30,7 @@ async function told({evaluate, start = () => {}, close = () => {}}) {
   };
   await product({browser: {newContext}, engine: 'chromium', address: 'http://x', folder: fileURLToPath(new URL('..', import.meta.url)), say: (text, context) => all.push([text, context?.id])});
   assert.deepEqual([gone.length, open.size, most], [made, 0, 2]);
-  return {all, every: Array.from({length: made}, (_, i) => i + 1)};
+  return {all, lost, every: Array.from({length: made}, (_, i) => i + 1)};
 }
 /* The contexts that told such a fault, each of its own page. */
 const those = (all, what) => [...new Set(all.filter(([text]) => text.includes(what)).map(([text, id]) => { assert.equal(Number(text.match(/(\d+)$/)[1]), id, text); return id; }))].sort((a, b) => a - b);
@@ -60,4 +61,13 @@ test('a fault that a part finds comes with the context of that part', async () =
 test('a page that cannot be closed is told, and stops no other part', async () => {
   const {all, every} = await told({close: id => { throw new Error(`no close of ${id}`); }});
   assert.deepEqual(those(all, 'no close of'), every);
+});
+
+test('a page that never comes is told by its part, and the others go on', async () => {
+  let asked = 0;
+  const {all, lost, every} = await told({evaluate: id => { throw new Error(`broke off in ${id}`); }, refuse: () => ++asked % 3 === 0});
+  const names = all.filter(([text]) => text.endsWith(': no context'));
+  assert.ok(lost > 1 && every.length > lost);
+  assert.equal(new Set(names.map(([text]) => text)).size, lost);     // each names its own part
+  assert.deepEqual(those(all, 'error of'), every);
 });

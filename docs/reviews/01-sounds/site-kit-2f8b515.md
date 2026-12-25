@@ -201,3 +201,57 @@ OVERALL: needs-attention
 Rounds 3 and 4 are no reviews: Codex could not start on the busy computer, because a server that it requires had ten seconds to answer. All six findings of round 5 are true.
 
 1, 2 and 4 are the third time that a release answer was believed too soon, so the reading is made anew: every entry is judged whole before one is chosen, the same page twice or a list without an end is no answer, and a version that was public never goes back to an older one or to none. 3 and 5 are in the kit's own `watched()` and are asked of Impossible Icons (1798174732049440-4ad4f6); `tools/browser/product.mjs` gives the right context. 6: the output has to be the whole line.
+
+## Round 6: astra (`gpt-6.3-astra` via `codex`)
+
+- Writer: claude
+- Writer model: claude-opus-5-6
+- Run: 2026-12-25T05:03:43Z
+- Candidate: 194293556a8732ebfd524902dd54d67f1b94fb36
+- Effort: medium
+- Lenses: adversarial, integration, source-defect, consistency, quality, optimization
+- Lines: 38
+- Digest: ac3574adafd075da
+
+## adversarial: needs-attention
+
+1. **P1.** Conflicting release records can overwrite the published date. `tools/release.py:268,277-278` selects the first occurrence of the highest version without checking whether other occurrences contradict it.
+   - Path: Scheduled drift repair receives an inconsistent external response containing two `v1.3.1` releases with different publication dates.
+   - Evidence: ran `PYTHONPATH=tools python3 -B` with mocked `drift.get` and `whole.write`. Given dates `2025-11-25` and `2026-12-25`, `renew(ROOT, True)` returned 0 and requested a write of `2025-11-25`, replacing the recorded `2026-12-25`. Reversing the entries changed the result. Reject contradictory publication records with exit 75.
+
+## integration: needs-attention
+
+2. **P2.** Publication of an older tested commit requires tests absent from that commit. `.github/workflows/pages.yml:85-88,103` checks out the selected revision and unconditionally runs both newly introduced browser test files.
+   - Path: A successful Tests run for a pre-adoption commit triggers Site after the kit adoption reaches `main`, while the newer commit has yet to pass its tests.
+   - Evidence: ran `git cat-file -e e71788a:tests/product.test.mjs` and `git cat-file -e e71788a:tools/common/browser/check.test.mjs`. Both failed because the files are absent. The selector permits this revision, but the build cannot publish it.
+
+3. **P2.** Browser context creation failures still escape the concurrent worker group. `tools/browser/product.mjs:47-48,910` awaits `newContext()` outside the part's error handling.
+   - Path: Playwright rejects context creation or trace initialization while another product check is running.
+   - Evidence: ran `node --input-type=module` with the first `newContext()` rejecting and the second awaiting page setup. Observed `cannot start 2 [] []`, with no part-specific report and no completed closure. The rejection reaches `tools/common/browser/check.mjs:98-102`, which can attribute it to the other active page and begin teardown while that worker remains active.
+
+## source-defect: needs-attention
+
+4. **P2.** Malformed publication timestamps are accepted as valid release records. `tools/release.py:256` relies on `strptime`, which accepts unpadded date and time components. This falls short of the malformed external answer requirement in `todo/01-sounds/TODO-01-sounds.md:528,543`.
+   - Path: The external release endpoint returns `published_at` containing `2026-1-2T1:2:3Z` for the current release.
+   - Evidence: ran `PYTHONPATH=tools python3 -B` with that response and mocked `whole.write`. `renew(ROOT, True)` returned 0 and requested a write of `2026-01-02`. Require the complete timestamp representation before parsing its calendar values.
+
+## consistency: approve
+
+## quality: needs-attention
+
+5. **P3.** The release integration test can reuse a previous report. `tests/test_release.py:458-460` reads the same report across invocations without removing it first. Reproduce by making the drift command exit 0 before writing its report on the second consecutive malformed response. The previous `unreachable` result satisfies the assertions. `tests/test_drift.py:281-282` already removes the previous report for this reason.
+
+## optimization: approve
+
+LENS adversarial: findings
+LENS integration: findings
+LENS source-defect: findings
+LENS consistency: clean
+LENS quality: findings
+LENS optimization: clean
+HIGHEST: P1
+OVERALL: needs-attention
+
+## Writer note: what was done with round 6
+
+1: one version with two dates is no answer; the same entry twice is one, because the pages move while they are read. 3: a part whose page never comes says so, and the others go on. 4: the whole form of a date is asked for. 5: each look has a new report. Not taken: 2. Every commit from before the kit has its tests behind it and is published already, and a run of one that is started again gives way to the newer one that is online, so it never comes to those steps.

@@ -418,11 +418,20 @@ class Newest(Folder):
     def test_a_broken_entry_is_no_answer(self):
         with mock.patch.object(drift, "get", return_value=b"[" * 100000 + b"]" * 100000):
             self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
-        for more in ({"draft": None}, {"draft": "false"}, {"prerelease": 0}, {"date": "2026-12-24garbage"}, {"date": "2026-12-24"}, {"date": None}, {"tag": None}, {"tag": []}, {"tag": 1}, {"tag": ""}):
+        for more in ({"draft": None}, {"draft": "false"}, {"prerelease": 0}, {"date": "2026-12-24garbage"}, {"date": "2026-12-24"}, {"date": "2026-1-2T1:2:3Z"}, {"date": None}, {"tag": None}, {"tag": []}, {"tag": 1}, {"tag": ""}):
             tag, date = more.pop("tag", "v8.0.0"), more.pop("date", "2026-12-24T10:00:00Z")
             for other in ("v1.0.0", "v9.0.0"):     # the broken one is the newest, or an older one
                 with mock.patch.object(drift, "get", return_value=json.dumps([said(other), said(tag, date, **more)]).encode()):
                     self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
+
+    def test_a_version_that_is_there_twice(self):
+        for other, right in (("2026-12-24T10:00:00Z", True), ("2025-11-25T10:00:00Z", False)):     # the pages moved while they were read, or the list contradicts itself
+            for many in ([said("v1.0.0"), said("v1.0.0", other)], [said("v1.0.0", other), said("v1.0.0")]):
+                with mock.patch.object(drift, "get", return_value=json.dumps(many).encode()):
+                    if right:
+                        self.assertEqual(release.newest("rizonesoft/ImpossibleSounds"), self.ONE)
+                    else:
+                        self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
 
     def test_a_link_is_not_written_through(self):
         self.say()
@@ -456,6 +465,7 @@ class Newest(Folder):
         subprocess.run([sys.executable, "tools/readme.py", "--write"], cwd=self.root, check=True)
 
         def look(*words):
+            (self.root / "report").unlink(missing_ok=True)
             done = subprocess.run([sys.executable, "tools/drift.py", "--report", "report", *words], cwd=self.root, capture_output=True, text=True)
             return done.returncode, {r["name"]: r["state"] for r in json.loads((self.root / "report").read_text())}
         still = {"release": "in step", "readme": "in step"}
