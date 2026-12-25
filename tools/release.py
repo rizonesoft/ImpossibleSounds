@@ -248,16 +248,16 @@ def here(root):
     return commit_of(root)
 
 
-def published(release):
-    """(tag, is it a trial, when) of a release that is out, None for a draft. Raises when it is not whole."""
-    tag, date = release["tag_name"], release["published_at"]
-    if type(release["draft"]) is not bool or type(release["prerelease"]) is not bool or type(tag) is not str or not tag:
+def one(release):
+    """(number, tag, is it a trial, when) of a release; a draft has no time. Raises when it is not whole."""
+    number, tag, date = release["id"], release["tag_name"], release["published_at"]
+    if type(number) is not int or type(release["draft"]) is not bool or type(release["prerelease"]) is not bool or type(tag) is not str or not tag:
         raise ValueError
     if release["draft"]:
-        return None
+        return number, tag, release["prerelease"], None
     if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", date, re.ASCII):
         raise ValueError
-    return tag, release["prerelease"], datetime.datetime.strptime(date, "%Y-%m-%dT%H:%M:%SZ").date().isoformat()
+    return number, tag, release["prerelease"], datetime.datetime.strptime(date, "%Y-%m-%dT%H:%M:%SZ").date().isoformat()
 
 
 def newest(repository):
@@ -269,20 +269,21 @@ def newest(repository):
             said = strict.read(drift.get(address) or b"")
             if not isinstance(said, list) or said and said == last:     # the same page again: the list has no end
                 raise ValueError
-            found, last = found + [one for one in map(published, said) if one], said
+            found, last = found + [one(release) for release in said], said
             if len(said) < 100:
                 break
         else:
             raise ValueError
-        found = set(found)
-        if len({tag for tag, _, _ in found}) != len(found):     # one tag with two dates, or a trial and none
+        found = set(found)     # the pages move while they are read, so the same one may come twice
+        out = [(tag, trial, date) for _, tag, trial, date in found if date]
+        if len({number for number, *_ in found}) != len(found) or len({tag for tag, *_ in out}) != len(out):     # one release or one tag that is two things
             raise ValueError
     except (ValueError, TypeError, KeyError, IndexError) as error:
         raise drift.Unreachable(f"{address}: a broken answer ({type(error).__name__})") from None
-    versions = [(tag[1:], date) for tag, trial, date in found if not trial and tag[0] == "v" and VERSION.fullmatch(tag[1:])]
+    versions = [(tag[1:], date) for tag, trial, date in out if not trial and tag[0] == "v" and VERSION.fullmatch(tag[1:])]
     if not versions:
         return {}
-    version, date = max(versions, key=lambda one: order(one[0]))
+    version, date = max(versions, key=lambda version: order(version[0]))
     return {"version": version, "date": date, "address": f"https://github.com/{repository}/releases/tag/v{version}"}
 
 

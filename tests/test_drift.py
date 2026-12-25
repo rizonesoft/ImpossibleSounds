@@ -214,6 +214,16 @@ class Which(Hub):
         self.git("here", "checkout", "-q", self.commits[3])
         self.refused(1, tested=[1], online=4)
 
+    def test_what_is_online_beside_it_stays(self):
+        self.git("here", "checkout", "-q", "HEAD^")
+        self.commit("beside")
+        self.commits.append(self.git("here", "rev-parse", "HEAD"))
+        self.git("here", "checkout", "-q", self.commits[3])
+        self.git("here", "merge", "-q", "-m", "both", self.commits[4])
+        for commit, online in ((3, 4), (4, 3)):
+            self.assertFalse(self.which(commit, tested=[commit], online=online))
+        self.assertTrue(self.which(4, tested=[4], online=2))
+
     def test_by_hand_only_a_commit_whose_last_tests_passed(self):
         self.assertRegex(SITE, r"\n +TESTED: \$\{\{ inputs\.commit \|\| github\.event\.workflow_run\.head_sha \}\} ")     # empty by hand, as below
         run = lambda conclusion, hour, number=1, branch="main": {"headBranch": branch, "databaseId": number, "conclusion": conclusion, "updatedAt": f"2026-12-25T{hour:02}:00:00Z"}
@@ -246,7 +256,7 @@ class Proven(unittest.TestCase):
                 (root / "a").write_text("a")
                 subprocess.run(["tar", "-cf", "artifact.tar", "a"], cwd=root, check=True)
                 (root / "tools").mkdir()
-                (root / "tools/drift.py").write_text(f"import sys; sys.exit({int(not right)} if sys.argv[1:4] == ['--built', 'build/site', '--live-only'] else 9)")
+                (root / "tools/drift.py").write_text(f"import sys; sys.exit({int(not right)} if sys.argv[1:] == ['--built', 'build/site', '--live-only', '--wait', '900'] else 9)")
                 (root / "out").write_text("")
                 done = subprocess.run(["bash", "-e", "-c", step(SITE, "back")], cwd=root, env=os.environ | {"GITHUB_OUTPUT": str(root / "out")}, capture_output=True, text=True)
                 self.assertEqual((done.returncode, (root / "out").read_text()), (0, "proven=yes\n") if right else (1, ""))

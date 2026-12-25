@@ -68,7 +68,12 @@ jobs:
             if [ -z "$online" ]; then echo "::error::the website does not say which commit is online (status $status), so $COMMIT may be older"; exit 1; fi
             if ! git merge-base --is-ancestor "$online" HEAD; then echo "::error::the website names $online, which main does not have, so $COMMIT may be older"; exit 1; fi
           fi
-          for other in $tested $online; do
+          # What is online stays, unless this commit has it: one beside it is no older one.
+          if [ -n "$online" ] && ! git merge-base --is-ancestor "$online" "$COMMIT"; then
+            echo "::notice::nothing is tested in a browser or published here: $COMMIT gives way to $online, which is online and not part of it"
+            exit 0
+          fi
+          for other in $tested; do
             if [ "$other" != "$COMMIT" ] && git merge-base --is-ancestor "$COMMIT" "$other" 2>/dev/null; then
               echo "::notice::nothing is tested in a browser or published here: $COMMIT gives way to $other, which is newer and tested"
               exit 0

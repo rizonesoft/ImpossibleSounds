@@ -9,6 +9,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+import zlib
 import urllib.error
 import warnings
 import zipfile
@@ -388,7 +389,7 @@ class Calls(unittest.TestCase):
 
 
 def said(tag, date="2026-12-24T10:00:00Z", **more):
-    return {"tag_name": tag, "draft": False, "prerelease": False, "published_at": date} | more
+    return {"id": zlib.crc32(repr(tag).encode()), "tag_name": tag, "draft": False, "prerelease": False, "published_at": date} | more
 
 
 class Newest(Folder):
@@ -418,7 +419,7 @@ class Newest(Folder):
     def test_a_broken_entry_is_no_answer(self):
         with mock.patch.object(drift, "get", return_value=b"[" * 100000 + b"]" * 100000):
             self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
-        for more in ({"draft": None}, {"draft": "false"}, {"prerelease": 0}, {"date": "2026-12-24garbage"}, {"date": "2026-12-24"}, {"date": "2026-1-2T1:2:3Z"}, {"date": None}, {"tag": None}, {"tag": []}, {"tag": 1}, {"tag": ""}):
+        for more in ({"draft": None}, {"draft": "false"}, {"prerelease": 0}, {"date": "2026-12-24garbage"}, {"date": "2026-12-24"}, {"date": "2026-1-2T1:2:3Z"}, {"id": None}, {"id": "7"}, {"date": None}, {"tag": None}, {"tag": []}, {"tag": 1}, {"tag": ""}):
             tag, date = more.pop("tag", "v8.0.0"), more.pop("date", "2026-12-24T10:00:00Z")
             for other in ("v1.0.0", "v9.0.0"):     # the broken one is the newest, or an older one
                 with mock.patch.object(drift, "get", return_value=json.dumps([said(other), said(tag, date, **more)]).encode()):
@@ -434,10 +435,12 @@ class Newest(Folder):
 
     def test_a_tag_that_is_a_trial_and_is_none_is_no_answer(self):
         many = [said("v1.0.0"), said("v2.0.0"), said("v2.0.0", prerelease=True)]
-        for order in (many, many[::-1]):
+        many[2]["id"] = 8
+        two = [said("v2.0.0", id=101), said("v1.9.0", prerelease=True, id=101)]     # one release that is two
+        for order in (many, many[::-1], two, two[::-1]):
             with mock.patch.object(drift, "get", return_value=json.dumps(order).encode()):
                 self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
-        with mock.patch.object(drift, "get", return_value=json.dumps([said("v1.0.0", None, draft=True), said("v1.0.0")]).encode()):     # a draft of it is nobody's business
+        with mock.patch.object(drift, "get", return_value=json.dumps([said("v1.0.0", None, draft=True, id=7), said("v1.0.0")]).encode()):     # a draft of it is nobody's business
             self.assertEqual(release.newest("rizonesoft/ImpossibleSounds"), self.ONE)
 
     def test_a_version_that_is_there_twice(self):

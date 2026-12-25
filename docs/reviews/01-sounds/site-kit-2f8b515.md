@@ -434,3 +434,59 @@ OVERALL: needs-attention
 ## Writer note: what was done with round 10
 
 All three findings are true. 1: a number that JSON does not have is refused by `tools/strict.py`. 2: every release that is out is compared, trials too, so one tag says one thing; a draft is not counted, because a draft may have the tag of a public release. 3: the line of the workflow that says which commit is tested is held by the test that depends on it.
+
+## Round 11: astra (`gpt-6.3-astra` via `codex`)
+
+- Writer: claude
+- Writer model: claude-opus-5-6
+- Run: 2026-12-25T05:33:27Z
+- Candidate: 62b80bd66bb95cf7af5a905dcff04d931f248a6b
+- Effort: medium
+- Lenses: adversarial, integration, source-defect, consistency, quality, optimization
+- Lines: 38
+- Digest: 3b1652eccad72626
+
+## adversarial: needs-attention
+
+1. **P1.** Contradictory release identities still authorize a repair. `tools/release.py:251-260,272-282` discards the release ID before checking consistency. Two records identifying the same release can disagree about its tag and publication status.
+
+   Path: GitHub returns inconsistent release records across pages or a malformed external response.
+
+   Evidence: ran `python3 -B` with `drift.get` returning two records with ID `101`, one public `v1.3.2` and one prerelease `v1.3.1`. `renew(ROOT, False)` returned `1` and recommended writing `1.3.2`. The contradictory answer should return `75`.
+
+## integration: needs-attention
+
+2. **P1.** An incomparable live commit permits publication of an older candidate. `.github/workflows/pages.yml:69-77` establishes that the live commit belongs to main's history, then assumes that failure to prove the candidate is its ancestor permits publication. Merged histories invalidate that assumption.
+
+   Path: An external `site.json` names a merged sibling of an older publication candidate. Both commits belong to main's history.
+
+   Evidence: ran the workflow's ancestry and selection commands with `COMMIT=$(git rev-parse 6cbbd0d^1)`, `online=$(git rev-parse 6cbbd0d^2)` and `tested=$COMMIT`. Both commits are ancestors of HEAD, neither is an ancestor of the other, and the workflow emitted `commit=51f5b998a3da3aefa2f900b7dc516e8111eb67af`. Publication should require positive evidence that the live revision is an ancestor of the candidate.
+
+## source-defect: approve
+
+## consistency: approve
+
+## quality: needs-attention
+
+3. **P2.** The publication proof test permits removal of the strict readback mode. `tests/test_drift.py:246-250` checks only `sys.argv[1:4]`, ignoring `--wait 900`.
+
+   Path: A workflow edit removes `--wait 900` from `.github/workflows/pages.yml:151`. The kit then permits a different live commit when its file list matches.
+
+   Evidence: traced `tools/common/drift.py:251-253`. With zero wait, a differing `site.json` is explicitly forgiven when its files match. The fixture accepts the shortened command and still writes `proven=yes`, although the selected commit was never proven online.
+
+## optimization: approve
+
+LENS adversarial: findings
+LENS integration: findings
+LENS source-defect: clean
+LENS consistency: clean
+LENS quality: findings
+LENS optimization: clean
+HIGHEST: P1
+OVERALL: needs-attention
+
+## Writer note: what was done with round 11
+
+All three findings are true. 1: the number of a release and its tag each say one thing. 2: a commit is published over what is online only when it has that commit in it; the newest commit of `main` has them all, so it always comes through. 3: the whole command of the reading back is held, with its wait.
+
+Impossible Icons gave a newer kit while this was read (`ac15655`, request 1798176656045251-536953), so what follows is read in the chain of D01 T01 §15 and this file ends here.
