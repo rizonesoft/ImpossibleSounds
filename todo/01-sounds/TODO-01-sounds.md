@@ -565,17 +565,21 @@ GitHub has no way for a program to set the picture that is shown when somebody s
 
 ## 16. Site kit that takes no answer that says two things
 
-`tools/common/drift.py` reads the answers of other repositories with `json.loads`, which takes the last of two values of one name, so an ambiguous list of the family is "in step" or is taken. A name with half a pair of surrogates breaks the report off, and all rows lose their result. Both were seen here on 2026-12-25 with the kit at `3e10919f9f014798f5051920fe85dfb0821852c6` and are asked of Impossible Icons, whose kit it is (1798215072848040-cc2ca7). So are three more (1798215344905280-bf5e98): a list of files that has a file under a file breaks off a repair that is half done, an entry whose type is a list makes its row "changed", and the word `null` is taken for a file that is gone. This section waits for its answer and takes the repaired kit.
+> **Started:** 2026-12-25T17:39Z
+
+`tools/common/drift.py` reads the answers of other repositories with `json.loads`, which takes the last of two values of one name, so an ambiguous list of the family is "in step" or is taken. A name with half a pair of surrogates breaks the report off, and all rows lose their result. Both were seen here on 2026-12-25 with the kit at `3e10919f9f014798f5051920fe85dfb0821852c6` and are asked of Impossible Icons, whose kit it is (1798215072848040-cc2ca7). So are three more (1798215344905280-bf5e98): a list of files that has a file under a file breaks off a repair that is half done, an entry whose type is a list makes its row "changed", and the word `null` is taken for a file that is gone. This section takes the repaired kit.
+
+**Corrected 2026-12-25:** Impossible Icons repaired all five in one commit, `34c5347` (its answers 1798218762827474-c7c8ea and 1798218763228410-536f5c), so the Need `third-party` is gone and step 1 names the commit.
 
 **Phase:** 1
-**Needs:** third-party
+**Needs:** none
 **Surface:** no
 **Threat model:** Linux (WSL and GitHub's runner), Python 3.13 or newer. One run writes at a time; a run killed at any point leaves the old files whole. Files of other repositories and answers of GitHub are input from outside, may be cut off, malformed, ambiguous or missing, and are checked before use.
 
 **Build order:**
 
-1. Take `tools/common/` of Impossible Icons at the commit of its answer. Done when: `git ls-tree -r` names the same modes, digests and paths in both repositories.
-2. Prove it with the real `tools/drift.py` in `tests/test_drift.py`. Done when: each test below fails with the kit at 3e10919 and passes with the new one.
+1. Take `tools/common/` of Impossible Icons at exactly `34c5347`, and no other row with it. Done when: `git ls-tree -r` names the same modes, digests and paths in both repositories.
+2. Prove it with the real `tools/drift.py` in `tests/test_drift.py`. Done when: each test below fails with the kit at `3e10919` and passes with the new one.
 
 - [ ] Take the kit whose `tools/common/drift.py` calls an answer with a name that stands twice, or a number that JSON does not have, unreachable. Done when: a test in `tests/test_drift.py` gives such an answer to `copy`, `values`, `family` and `about`, finds each unreachable and every local file as it was. Cheaper substitute: a test of the owner alone.
 - [ ] Take the kit whose `tools/common/drift.py` writes its report whatever a name holds. Done when: a test in `tests/test_drift.py` gives a member whose name holds half a pair of surrogates, runs `drift.py --repair --report <file>` and reads the report with every other row in it. Cheaper substitute: a report that leaves the row out.

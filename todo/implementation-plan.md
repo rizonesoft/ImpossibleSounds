@@ -24,7 +24,7 @@ Sections: 5 | Checklist items: 38
 | [x]    | D01 T01 §3  | Releases with a version and checksums                     | none        | 7     |
 | [ ]    | D01 T01 §13 | Rows of the family list and proof of every importer       | third-party | 5     |
 | [ ]    | D01 T01 §15 | Site kit that writes whole files and survives bad answers | none        | 13    |
-| [ ]    | D01 T01 §16 | Site kit that takes no answer that says two things        | third-party | 5     |
+| [ ]    | D01 T01 §16 | Site kit that takes no answer that says two things        | none        | 5     |
 
 ### Phase 2: More events
 
