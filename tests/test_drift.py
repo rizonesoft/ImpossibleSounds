@@ -485,8 +485,10 @@ sys.exit(drift.main())
                 self.only(row, "unreachable", **{row: f'{{{head}"{name}": {first}, "{name}": {second}}}'}, more={self.ART + "a.svg": "newer", self.ART + "b.svg": "newer"})
 
     def test_a_name_that_cannot_be_written_breaks_no_report(self):
-        said = json.dumps({"members": self.links + [self.links[0] | {"name": "half \ud800"}]})
-        self.assertIn("half \\\\ud800", json.dumps(self.only("family", "changed", family=said)["left"]))
+        """A long name is named by its first 60 characters, and half a pair among them is written as an escape."""
+        for name, shown in (("half \ud800", "half \\ud800"), ("n" * 59 + "\ud800 more", "n" * 59 + "\\ud800"), ("n" * 60 + "\ud800", "n" * 60)):
+            said = json.dumps({"members": self.links + [self.links[0] | {"name": name}]})
+            self.assertEqual(self.only("family", "changed", family=said)["left"], [f"{shown}: its row in the list of Impossible SDK is not whole, or an address is not one"])
 
     def test_a_list_of_files_that_contradicts_itself_is_not_taken(self):
         more = {self.ART + "a.svg": "newer", self.ART + "a.svg/b": "under it"}
