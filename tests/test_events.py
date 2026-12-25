@@ -147,7 +147,7 @@ class Page(unittest.TestCase):
         there = tempfile.TemporaryDirectory()
         self.addCleanup(there.cleanup)
         self.root = Path(there.name)
-        for name in ("tools", "source", "docs", "tests/names", "manifest.json", "family.json", "events.json"):
+        for name in ("tools", "source", "docs", "tests/names", "manifest.json", "family.json", "events.json", ".gitignore"):
             (shutil.copytree if (ROOT / name).is_dir() else shutil.copy)(ROOT / name, self.root / name)
         family = json.loads((self.root / "family.json").read_text())
         family["rows"] = [r for r in family["rows"] if r["name"] == "events"]
@@ -155,8 +155,10 @@ class Page(unittest.TestCase):
         (self.root / "family.json").write_text(json.dumps(family))
         self.page, self.map = self.root / "docs/events.md", self.root / "events.json"
         self.good = json.loads(self.map.read_text())
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
 
     def look(self, *words):
+        subprocess.run(["git", "add", "-A"], cwd=self.root, check=True)     # only what git has as it is may be made again
         done = subprocess.run([sys.executable, "tools/drift.py", "--report", "report", *words], cwd=self.root, capture_output=True, text=True)
         [row] = json.loads((self.root / "report").read_text())
         return done.returncode, row["state"], row["repaired"], " ".join(row["faults"])

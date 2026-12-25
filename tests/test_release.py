@@ -476,7 +476,7 @@ class Newest(Folder):
 
     def test_the_row_of_family_json(self):
         """The real tools/drift.py on a copy, with an answer of GitHub that stands in a file."""
-        for name in ("tools", "source", "manifest.json", "family.json", "README.md", "release.json"):
+        for name in ("tools", "source", "manifest.json", "family.json", "README.md", "release.json", ".gitignore"):
             (shutil.copytree if (ROOT / name).is_dir() else shutil.copy)(ROOT / name, self.root / name)
         family = json.loads((self.root / "family.json").read_text())
         family["rows"] = [r for r in family["rows"] if r["name"] in ("release", "readme")]
