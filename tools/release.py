@@ -262,7 +262,7 @@ def newest(repository):
         if best is None:
             return {}
         date = datetime.datetime.strptime(best["published_at"], "%Y-%m-%dT%H:%M:%SZ").date().isoformat()
-    except (ValueError, TypeError, KeyError, IndexError) as error:
+    except (ValueError, TypeError, KeyError, IndexError, RecursionError) as error:
         raise drift.Unreachable(f"{address}: a broken answer ({type(error).__name__})") from None
     return {"version": best["tag_name"][1:], "date": date, "address": f"https://github.com/{repository}/releases/tag/{best['tag_name']}"}
 

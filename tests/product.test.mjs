@@ -4,36 +4,48 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import product from '../tools/browser/product.mjs';
 
-/* Every context says who it is: its page tells one error of its own while another part is at work, and then its part breaks off. */
-async function told({evaluate}) {
-  const all = [], open = new Set(); let made = 0, most = 0;
+/* Every page tells one error of its own while another part is at work. Then what is asked of it is answered by "evaluate" or breaks off. */
+async function told({evaluate, start = () => {}}) {
+  const all = [], open = new Set(), gone = []; let made = 0, most = 0;
   const later = () => new Promise(done => setTimeout(done, 1));
   const newContext = async () => {
-    const id = ++made, on = {}, context = {id, close: async () => { open.delete(id); }};
+    const id = ++made, on = {}, context = {id, close: async () => { open.delete(id); gone.push(id); }};
     open.add(id); most = Math.max(most, open.size);
-    const page = new Proxy({}, {get: (_, what) => what === 'then' ? undefined : () => {
-      const said = answer(what); said.catch(() => {}); return said;     // a part that broke off waits for no more of its answers
-    }});
     const answer = async what => {
       await later();
-      if (what === 'goto') setTimeout(() => on.pageerror({message: `error of ${id}`}), 0);
+      if (what === 'addInitScript') start(what, id);
+      if (what === 'goto') on.pageerror({message: `error of ${id}`});
       if (what === 'evaluate') return evaluate(id);
       if (what !== 'goto' && what !== 'addInitScript' && what !== 'waitForFunction') throw new Error(`broke off in ${id}`);
     };
-    context.newPage = async () => new Proxy({setDefaultTimeout() {}, on: (event, work) => { on[event] = work; }}, {get: (own, what) => own[what] ?? page[what]});
+    const page = {setDefaultTimeout() {}, on: (event, work) => { on[event] = work; }};
+    context.newPage = async () => {
+      await later(); start('newPage', id);
+      return new Proxy(page, {get: (own, what) => own[what] ?? (what === 'then' ? undefined : () => {
+        const said = answer(what); said.catch(() => {}); return said;     // a part that broke off waits for no more of its answers
+      })});
+    };
     return context;
   };
   await product({browser: {newContext}, engine: 'chromium', address: 'http://x', folder: fileURLToPath(new URL('..', import.meta.url)), say: (text, context) => all.push([text, context?.id])});
-  return {all, made, most};
+  assert.deepEqual([gone.length, open.size, most], [made, 0, 2]);
+  return {all, every: Array.from({length: made}, (_, i) => i + 1)};
 }
+/* The contexts that told such a fault, each of its own page. */
+const those = (all, what) => [...new Set(all.filter(([text]) => text.includes(what)).map(([text, id]) => { assert.equal(Number(text.match(/(\d+)$/)[1]), id, text); return id; }))].sort((a, b) => a - b);
 
 test('an error of a page and a part that breaks off come with their own context', async () => {
-  const {all, made, most} = await told({evaluate: id => { throw new Error(`broke off in ${id}`); }});
-  assert.equal(most, 2);
-  for (const what of ['error of', 'broke off in']) {
-    const those = all.filter(([text]) => text.includes(what));
-    assert.ok(those.length > made / 2, `${those.length} of ${made}`);
-    for (const [text, id] of those) assert.equal(Number(text.match(/(\d+)$/)[1]), id, text);
+  const {all, every} = await told({evaluate: id => { throw new Error(`broke off in ${id}`); }});
+  assert.deepEqual(those(all, 'error of'), every);
+  const own = those(all, 'broke off in'), words = all.filter(([text]) => !/error of|broke off in/.test(text)).map(([, id]) => id);     // some parts say it in words of their own
+  assert.ok(own.length > words.length);
+  assert.deepEqual([...new Set([...own, ...words])].sort((a, b) => a - b), every);
+});
+
+test('a page that cannot be opened or prepared is told, and closed', async () => {
+  for (const where of ['newPage', 'addInitScript']) {
+    const {all, every} = await told({start: (what, id) => { if (what === where) throw new Error(`no ${where} in ${id}`); }});
+    assert.deepEqual(those(all, `no ${where} in`), every);
   }
 });
 

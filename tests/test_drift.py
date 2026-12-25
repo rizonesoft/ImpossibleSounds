@@ -3,6 +3,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -184,7 +185,7 @@ class Which(Hub):
         self.assertTrue(self.which(2, tested=[2, 1]))
 
     def test_a_website_that_does_not_answer_is_a_fault(self):
-        for status, page in ((6, None), (28, None), (500, "busy"), (403, "no"), (200, "<html>"), (200, "{}"), (200, '{"commit": 1}'), (200, '{"commit": "main"}')):     # a newer one may be online
+        for status, page in ((6, None), (28, None), (500, "busy"), (403, "no"), (200, "<html>"), (200, "{}"), (200, '{"commit": 1}'), (200, '{"commit": "main"}'), (200, json.dumps({"commit": "0" * 40}))):     # a newer one may be online
             with self.assertRaises(AssertionError):
                 self.which(2, tested=[2, 1], status=status, page=page)
             self.assertTrue(self.which(3, tested=[3], status=status, page=page))     # nothing is newer than the newest, so a damaged website is replaced
@@ -265,8 +266,16 @@ class Answers(unittest.TestCase):
     def look(self, answer):
         there = self.root.parent / "answer"
         there.unlink(missing_ok=True) if answer is None else there.write_bytes(answer)
-        subprocess.run([sys.executable, "-B", "look.py", "--repair", "--built", "build", "--report", "../report"], cwd=self.root, capture_output=True, text=True, timeout=60)
-        return {r["name"]: r["state"] for r in json.loads((self.root.parent / "report").read_text())}
+        report = self.root.parent / "report"
+        report.unlink(missing_ok=True)
+        with subprocess.Popen([sys.executable, "-B", "look.py", "--repair", "--built", "build", "--report", str(report)], cwd=self.root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True) as run:
+            try:
+                said = run.communicate(timeout=60)[0]
+            except BaseException:
+                os.killpg(run.pid, signal.SIGKILL)     # with everything it started
+                raise
+        self.assertEqual(run.returncode, int(answer is not None), said)     # 1: the website is not the built one
+        return {r["name"]: r["state"] for r in json.loads(report.read_text())}
 
     def test_an_answer_that_is_no_answer_changes_nothing_here(self):
         files = lambda: {str(p): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}

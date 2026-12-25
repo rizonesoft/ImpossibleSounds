@@ -45,17 +45,16 @@ export default async function ({browser, engine, address, say: tell, folder}) {
   // Each part has a page of its own, two at a time, and one that hangs names itself.
   const part = (name, {at = '/', ...options}, short, work) => async () => {
     const context = await browser.newContext({viewport: {width: 1280, height: 900}, ...options});
-    await within.run(context, () => run(context, name, at, short, work));
-    await context.close();
+    try { await within.run(context, () => run(context, name, at, short, work)); } finally { await context.close(); }
   };
   const run = async (context, name, at, short, work) => {
-    const mine = text => tell(`${engine}: ${name}: ${text}`, context), page = await context.newPage();
-    page.setDefaultTimeout(20000);
-    page.on('pageerror', e => mine(e.message));
-    await page.addInitScript(listen, short);
-    const asked = [];
-    page.on('request', r => r.url().endsWith('.wav') && asked.push(new URL(r.url()).pathname));
+    const mine = text => tell(`${engine}: ${name}: ${text}`, context), asked = [];
     try {
+      const page = await context.newPage();
+      page.setDefaultTimeout(20000);
+      page.on('pageerror', e => mine(e.message));
+      await page.addInitScript(listen, short);
+      page.on('request', r => r.url().endsWith('.wav') && asked.push(new URL(r.url()).pathname));
       await page.goto(address + at, {waitUntil: 'load'});
       await work(page, asked, mine);
     } catch (e) { mine(e.message.split('\n')[0]); }

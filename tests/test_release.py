@@ -409,6 +409,8 @@ class Newest(Folder):
             self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
 
     def test_a_broken_entry_is_no_answer(self):
+        with mock.patch.object(drift, "get", return_value=b"[" * 100000 + b"]" * 100000):
+            self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
         for more in ({"draft": None}, {"draft": "false"}, {"prerelease": 0}, {"date": "2026-12-24garbage"}, {"date": "2026-12-24"}, {"date": None}, {"tag": None}, {"tag": []}, {"tag": 1}):
             entry = said(more.pop("tag", "v8.0.0"), more.pop("date", "2026-12-24T10:00:00Z"), **more)
             with mock.patch.object(drift, "get", return_value=json.dumps([said("v1.0.0"), entry]).encode()):
