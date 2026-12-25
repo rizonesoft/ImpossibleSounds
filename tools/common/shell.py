@@ -11,6 +11,7 @@ import io
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -210,14 +211,18 @@ class Addresses(HTMLParser):
             self.links.append(has.get("content", ""))
 
 
+PART = re.compile(r"\.[0-9a-f]{16}\.site-kit-part")     # short, so that it fits wherever a name fits
+
+
 def save(path, data, mode=None):
-    """A whole file or none: whatever goes wrong, the old one stays as it was. A run that is killed leaves only the part."""
+    """A whole file or none: whatever goes wrong, the old one stays as it was. Only the part this call made is taken away.
+    One that a killed run left stays, because its name does not prove whose it is; drift.py passes over it."""
     path = Path(path)
-    part = path.with_name(f".{path.name}.part")
+    part = path.with_name(f".{secrets.token_hex(8)}.site-kit-part")
     mode = mode or (path.stat().st_mode & 0o777 if path.exists() else 0o644)
-    part.unlink(missing_ok=True)     # left by a killed run; never opened, because it may be a link to something else
+    out = open(part, "xb")     # refuses a name that is taken, before there is anything to take away
     try:
-        with open(part, "xb") as out:
+        with out:
             out.write(data if isinstance(data, bytes) else data.encode())
             out.flush()
             os.fsync(out.fileno())

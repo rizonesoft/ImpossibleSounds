@@ -160,9 +160,30 @@ class Pages(unittest.TestCase):
                     shell.save(place, "new")
                 self.assertEqual([(p.name, p.read_text()) for p in Path(folder).iterdir()], [("a.json", "old")], name)
             target.write_text("not mine")
-            (Path(folder) / ".a.json.part").symlink_to(target)     # a part that a killed run left, or somebody put there
+            others = {".a.json.part": "somebody's", f".{'0' * 16}.site-kit-part": "of a killed run, or not"}
+            with mock.patch.object(shell.secrets, "token_hex", return_value="0" * 16):     # the name is taken, by whomever
+                (Path(folder) / f".{'0' * 16}.site-kit-part").write_text("of a killed run, or not")
+                self.assertRaises(FileExistsError, shell.save, place, "new")
+                self.assertEqual(place.read_text(), "old")
+            for name, text in others.items():
+                (Path(folder) / name).write_text(text)
+            real = open
+            for name in ("write", "flush", "close"):     # a disk that is full shows itself in any of them
+                def full(path, mode):
+                    out = mock.MagicMock(wraps=real(path, mode))
+                    fails = lambda *_: (_ for _ in ()).throw(OSError(28, "No space left on device"))
+                    out.__enter__.return_value = out
+                    if name == "close":
+                        out.__exit__.side_effect = lambda *_: out._mock_wraps.close() or fails()
+                    else:
+                        out.__exit__.side_effect = lambda *_: out._mock_wraps.close()
+                        setattr(out, name, fails)
+                    return out
+                with mock.patch.object(shell, "open", full, create=True), self.assertRaisesRegex(OSError, "No space"):
+                    shell.save(place, "new")
+                self.assertEqual({p.name: p.read_text() for p in Path(folder).iterdir()}, {"a.json": "old", "elsewhere": "not mine"} | others, name)
             shell.save(place, "new")
-            self.assertEqual((place.read_text(), place.stat().st_mode & 0o777, target.read_text(), len(list(Path(folder).iterdir()))), ("new", 0o755, "not mine", 2))
+            self.assertEqual((place.stat().st_mode & 0o777, {p.name: p.read_text() for p in Path(folder).iterdir()}), (0o755, {"a.json": "new", "elsewhere": "not mine"} | others))
 
     def test_a_name_or_a_path_that_leads_away_is_refused(self):
         for path in ("../x", "/x", "a/../../x", "a//x"):
@@ -290,6 +311,15 @@ class Drift(unittest.TestCase):
         self.assertEqual((len(faults), done, left), (2, ["mine/a.svg"], ["mine/gone.svg: the owner has it no more"]))
         self.assertTrue((self.root / "mine/gone.svg").exists())
 
+    def test_options_that_do_not_go_together_are_refused_before_anything_is_done(self):
+        touched = mock.Mock()
+        alone = ["--built=x", "--repair", "--live-only", "--wait=9", "--wait=0", "--report=x"]
+        with mock.patch.multiple(drift, about=touched, look=touched, facts=touched, save=touched), mock.patch("sys.stderr"):
+            for words in (*(["--about", one] for one in alone), ["--live-only", "--repair", "--built=x"], ["--wait=9"], ["--wait=0"]):
+                with mock.patch.object(sys, "argv", ["drift.py", *words]), self.assertRaises(SystemExit) as ended:
+                    drift.main()
+                self.assertEqual((ended.exception.code, touched.mock_calls), (2, []), words)
+
     def test_a_website_that_cannot_be_read_back_is_not_proven(self):
         rows = {"rows": [{"name": "website", "kind": "live"}]}
         for words, there in ((["--live-only"], rows), (["--live-only", "--built", str(self.root)], {"rows": []})):     # nothing would be looked at
@@ -350,6 +380,14 @@ class Drift(unittest.TestCase):
             self.assertEqual(states[:3], ["unreachable"] * 3, answer[:60])
             self.assertNotEqual(states[3], "in step", answer[:60])
         self.assertEqual({p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}, before)
+        about = {"description": "x", "homepage": None, "topics": ["a"]}     # whole JSON, and still no answer
+        for change in ({"topics": None}, {"topics": "x"}, {"topics": [1, 2]}, {"topics": [{"a": 1}]}, {"topics": [1, "a"]}, {"description": 5}, {"homepage": []}, {}):
+            with mock.patch.object(drift, "told", lambda url: about | change), mock.patch.object(drift, "facts", shell.facts):
+                found = drift.look(rows[2], given)
+            self.assertEqual((found["state"], next(iter(change), "GitHub") in found["faults"][0]), ("unreachable" if change else "changed", True), change)
+        for answer, what in ((None, "its source is gone"), *((a, "p.json of the owner has no values under 'roles'") for a in ({}, {"roles": None}, {"roles": []}))):     # a file that was committed like that waits for a person
+            with mock.patch.object(drift, "told", lambda url: answer):
+                self.assertEqual((drift.look(rows[3], given)["state"], drift.look(rows[3], given)["left"]), ("changed", [what]))
         with mock.patch.object(drift, "copy", side_effect=KeyError("a fault of ours")), mock.patch("traceback.print_exc"):
             found = drift.look(self.row, given)
         self.assertEqual((found["state"], found["left"]), ("changed", ["its look broke off: KeyError: 'a fault of ours'"]))
@@ -392,17 +430,28 @@ class Drift(unittest.TestCase):
         def second_breaks(path, data, mode=None):
             calls.append(path)
             if len(calls) == 2:
-                (path.parent / f".{path.name}.part").write_bytes(b"half")     # as a kill leaves it
+                (path.parent / f".{'a' * 16}.site-kit-part").write_bytes(b"half")     # as a kill leaves it
                 raise KeyboardInterrupt
             real(path, data, mode)
         with mock.patch.object(drift, "save", second_breaks), self.assertRaises(KeyboardInterrupt):
             drift.copy(self.row, True)
-        self.assertEqual({p.name: p.read_bytes() for p in (self.root / "mine").iterdir()}, {"a.svg": b"new", ".b.svg.part": b"half", "gone.svg": b"gone"})
-        self.assertEqual(len(drift.copy(self.row, False)[0]), 2)     # the part is nobody's file
+        self.assertEqual({p.name: p.read_bytes() for p in (self.root / "mine").iterdir()}, {"a.svg": b"new", f".{'a' * 16}.site-kit-part": b"half", "gone.svg": b"gone"})
         self.assertEqual(drift.copy(self.row, True)[1:], (["mine/b.svg", "mine/gone.svg"], []))
-        self.assertEqual({p.name for p in (self.root / "mine").iterdir()}, {"a.svg", "b.svg"})
-        (self.root / "mine/.x.svg.part").write_bytes(b"mine")     # of no file of this row, so somebody else's
-        self.assertEqual((drift.copy(self.row, True)[1:], (self.root / "mine/.x.svg.part").read_bytes()), (([], ["mine/.x.svg.part: the owner does not have it, and git here does not know it"]), b"mine"))
+        self.assertEqual({p.name: p.read_bytes() for p in (self.root / "mine").iterdir()}, {"a.svg": b"new", "b.svg": b"b", f".{'a' * 16}.site-kit-part": b"half"})
+        self.assertEqual(drift.copy(self.row, True), ([], [], []))
+
+    def test_a_file_of_the_owner_that_looks_like_a_part_is_kept(self):
+        """Whatever its name: nothing beside a file is taken away because of what it is called."""
+        names = (".a.svg.part", f".{'0' * 16}.site-kit-part", "n" * 255)     # and the longest name there is
+        listed = drift.tree("x/y")
+        listed[1].update({f"art/{n}": listed[1]["art/a.svg"] for n in names})
+        answer = drift.get
+        with mock.patch.object(drift, "tree", lambda owner: listed), mock.patch.object(drift, "get", lambda url, **_: b"new" if url.endswith(("part", "nnn")) else answer(url)):
+            drift.copy(self.row, True)
+            (self.root / "mine/a.svg").write_bytes(b"old")
+            drift.copy(self.row, True)
+            self.assertEqual(drift.copy(self.row, False), ([], [], []))
+        self.assertEqual({p.name for p in (self.root / "mine").iterdir()}, {"a.svg", "b.svg", *names})
 
     def test_an_answer_without_an_end_is_not_waited_for(self):
         class Answer(BytesIO):

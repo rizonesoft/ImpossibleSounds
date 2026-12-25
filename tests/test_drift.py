@@ -321,6 +321,22 @@ class Answers(unittest.TestCase):
             self.assertEqual(states["website"], "unreachable" if answer is None else "changed", answer)     # what a website serves is an answer: it is not the built page
             self.assertEqual(files(), before, answer)
 
+    def test_whole_json_that_lacks_something(self):
+        """GitHub's own answer is then no answer. A file that its owner committed like that is one: a person looks, and nothing is changed here."""
+        files = lambda: {str(p): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        facts = json.loads((self.root / "family.json").read_text())
+        box, before = {"description": "d", "homepage": "h", "topics": ["a"]}, files()
+        self.assertEqual(set(facts["about"]), set(box))
+        cases = [("about", box | {"topics": wrong}, "unreachable") for wrong in (None, "sounds", [1, 2], ["a", None], {"a": 1})]
+        cases += [("about", box | {"homepage": 7}, "unreachable"), ("about", {k: box[k] for k in ("description", "topics")}, "unreachable"), ("about", box, "changed")]
+        cases += [("colours", said, "changed") for said in ({}, {"roles": None}, {"roles": {}}, {"roles": {"red": "#f00"}})]
+        cases += [("family", {"members": facts["links"][:-1] + [{"name": "Impossible"}]}, "changed")]
+        for row, said, state in cases:
+            self.assertEqual(self.look(json.dumps(said).encode())[row], state, (row, said))
+            told = next(r for r in json.loads((self.root.parent / "report").read_text()) if r["name"] == row)
+            self.assertEqual((told["repaired"], bool(told["left"])), ([], True), (row, said))
+            self.assertEqual(files(), before, (row, said))
+
     def test_a_copy_that_cannot_be_written_leaves_the_old_file(self):
         row = {"name": "art", "kind": "copy", "owner": "x/y", "folders": {"mine": "art"}}
         (self.root / "mine/a.svg").chmod(0o755)
