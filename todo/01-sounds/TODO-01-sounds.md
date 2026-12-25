@@ -596,7 +596,7 @@ GitHub has no way for a program to set the picture that is shown when somebody s
 
 ## 17. Site kit that takes no part of an answer and says why
 
-Two smaller things of `tools/common/drift.py`, named by the plan review of §16 and asked of Impossible Icons, whose kit it is (1798220883365210-2c1f02). `fetch()` takes status 206, a part of an answer, although it never asks for one; a list of files that is a part could delete files here. And a refused answer does not say which name stood twice. This section waits for its answer and takes the kit.
+Two smaller things of `tools/common/drift.py`, named by the plan review of §16 and asked of Impossible Icons, whose kit it is (1798220883365210-2c1f02). `fetch()` takes status 206, a part of an answer, although it never asks for one; a list of files that is a part could delete files here. And a refused answer does not say which name stood twice. The round of §16 named three more (1798222397934369-a70b6e): a repair of several files that breaks off says that nothing was written, a name longer than the file system allows does the same, and a very deep path takes much memory. This section waits for its answer and takes the kit.
 
 **Phase:** 1
 **Needs:** third-party
@@ -610,10 +610,12 @@ Two smaller things of `tools/common/drift.py`, named by the plan review of §16 
 
 - [ ] Take the kit whose `fetch()` in `tools/common/drift.py` takes no status but 200. Done when: a test in `tests/test_drift.py` lets a server of its own answer 206 with whole JSON, and finds the row unreachable and every local file as it was. Cheaper substitute: a look at the length alone.
 - [ ] Take the kit whose `told()` in `tools/common/drift.py` names what stood twice or was no JSON. Done when: a test in `tests/test_drift.py` finds the name in `left`, cut to a length and written as it can be. Cheaper substitute: one sentence for all.
+- [ ] Take the kit whose `copy()` in `tools/common/drift.py` takes its half back, or names what it wrote, when a later file cannot be written. Done when: a test in `tests/test_drift.py` lets the second replacement fail and finds the report and the folder say the same. Cheaper substitute: the test with one file, as today.
+- [ ] Take the kit whose `tree()` in `tools/common/drift.py` refuses a path that no file system here can hold, before it lists the folders above it. Done when: a test in `tests/test_drift.py` offers a name of 256 bytes and a path of 5000, finds the row unreachable and every local file as it was. Cheaper substitute: an error in the middle of the repair.
 - [ ] Measure `made()` in `tools/common/drift.py` with four rows that are made again in one run. Done when: `docs/reviews/01-sounds/D01-T01-s17.md` names the seconds and the bytes that the four copies of the folder take, and Impossible Icons, which keeps one copy for each row on purpose (1798218763228410-536f5c), was asked again if they take more than a minute. Cheaper substitute: a guess.
 - [ ] Commit: `site kit: a part of an answer is no answer`
 
-**Test checkpoint:** `python3 -m unittest tests.test_site tests.test_drift` exits 0, and the two new tests fail with `tools/common/drift.py` of 34c5347.
+**Test checkpoint:** `python3 -m unittest tests.test_site tests.test_drift` exits 0, and the tests of the first four items fail with `tools/common/drift.py` of 34c5347.
 
 ## 18. Older website online again in one step
 

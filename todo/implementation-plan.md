@@ -16,7 +16,7 @@ Sections: 1 | Checklist items: 10
 
 ### Phase 1: Releases and family
 
-Sections: 6 | Checklist items: 43
+Sections: 6 | Checklist items: 45
 
 | Status | Reference   | Deliverable                                               | Needs       | Items |
 | ------ | ----------- | --------------------------------------------------------- | ----------- | ----- |
@@ -25,7 +25,7 @@ Sections: 6 | Checklist items: 43
 | [ ]    | D01 T01 §13 | Rows of the family list and proof of every importer       | third-party | 5     |
 | [ ]    | D01 T01 §15 | Site kit that writes whole files and survives bad answers | none        | 13    |
 | [ ]    | D01 T01 §16 | Site kit that takes no answer that says two things        | none        | 6     |
-| [ ]    | D01 T01 §17 | Site kit that takes no part of an answer and says why     | third-party | 4     |
+| [ ]    | D01 T01 §17 | Site kit that takes no part of an answer and says why     | third-party | 6     |
 
 ### Phase 2: More events
 
@@ -61,4 +61,4 @@ Sections: 2 | Checklist items: 5
 
 Progress: 12/18 verified sections, 1 ready to run now.
 
-Checklist: 125/141 items completed (includes Commit items).
+Checklist: 125/143 items completed (includes Commit items).
