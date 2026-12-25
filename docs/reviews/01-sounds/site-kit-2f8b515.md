@@ -255,3 +255,68 @@ OVERALL: needs-attention
 ## Writer note: what was done with round 6
 
 1: one version with two dates is no answer; the same entry twice is one, because the pages move while they are read. 3: a part whose page never comes says so, and the others go on. 4: the whole form of a date is asked for. 5: each look has a new report. Not taken: 2. Every commit from before the kit has its tests behind it and is published already, and a run of one that is started again gives way to the newer one that is online, so it never comes to those steps.
+
+## Round 7: none
+
+- Writer: claude
+- Writer model: claude-opus-5-6
+- Run: 2026-12-25T05:11:08Z
+- Candidate: 0f716dba2baaac784101e7c96a387802138155ee
+- Effort: medium
+- Lenses: adversarial, integration, source-defect, consistency, quality, optimization
+- Skipped: astra (exited 1)
+- Skipped: fallback (exited 1)
+- Lines: 1
+- Digest: 0555d87060386853
+
+No reviewer returned a review. This round is not an approval.
+
+## Round 8: astra (`gpt-6.3-astra` via `codex`)
+
+- Writer: claude
+- Writer model: claude-opus-5-6
+- Run: 2026-12-25T05:19:10Z
+- Candidate: 0f716dba2baaac784101e7c96a387802138155ee
+- Effort: medium
+- Lenses: adversarial, integration, source-defect, consistency, quality, optimization
+- Lines: 34
+- Digest: bb33b17a41ee4d7d
+
+## adversarial: needs-attention
+
+1. **P1.** A malformed live manifest can authorize an older publication. `.github/workflows/pages.yml:67` accepts a stream of JSON documents when only one supplies a valid commit. The remaining documents can contradict or invalidate that answer.
+
+   Path: An older publication checks a damaged or malformed external `site.json` before deciding whether to replace the live website.
+
+   Evidence: ran `printf '{"commit":"%s"}\n{"commit":null}\n' "$(git rev-parse HEAD~2)" | jq -er '.commit | strings | select(test("^[0-9a-f]{40}$"))'`. The command returned `194293556a8732ebfd524902dd54d67f1b94fb36` and exited 0. Reversing the documents also succeeded. Require exactly one JSON document before accepting its commit.
+
+## integration: needs-attention
+
+2. **P2.** A failed release verification can produce an inconsistent repair patch. `tools/release.py:303-310` writes the new release before the kit performs its second check. If that check returns 75, the kit reports no repaired files despite the completed write.
+
+   Path: GitHub answers the initial release check and repair, then becomes unreachable during verification. The subsequent README repair reads the updated `release.json`, while the workflow stages only reported repairs.
+
+   Evidence: ran `python3 -B` with `drift.look()` on the repository's release row and mocked subprocess results of 1, 0 and 75. It returned `state: unreachable` and `repaired: []`. Traced the subsequent README read at `tools/readme.py:15` and selective staging at `.github/workflows/drift.yml:49-51`. The resulting patch can contain a README that names a release absent from its accompanying `release.json`. This needs coordination with the kit owner.
+
+## source-defect: approve
+
+## consistency: approve
+
+## quality: needs-attention
+
+3. **P3.** The browser failure tests do not establish that every remaining part runs. `tests/product.test.mjs:32-33,61-72` derives the expected contexts from the contexts actually created. Reproduce by terminating the worker queue after several successful creations and two refused creations. The observed context counts and error identities can still satisfy the assertions despite omitted parts. Compare the attempted parts against a complete baseline.
+
+## optimization: approve
+
+LENS adversarial: findings
+LENS integration: findings
+LENS source-defect: clean
+LENS consistency: clean
+LENS quality: findings
+LENS optimization: clean
+HIGHEST: P1
+OVERALL: needs-attention
+
+## Writer note: what was done with round 8
+
+Round 7 is no review, for the reason of rounds 3 and 4. All three findings of round 8 are true. 1: `site.json` has to be one document. 2 is in the kit's `made()`, needs GitHub to fall silent between two calls of one row, and is repaired by the next look: asked of Impossible Icons (1798176011206526-0dfbd2). 3: every test of a fault has to see as many parts as there are without one.

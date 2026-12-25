@@ -5,6 +5,8 @@ import {fileURLToPath} from 'node:url';
 import product from '../tools/browser/product.mjs';
 
 /* Every page tells one error of its own while another part is at work. Then what is asked of it is answered by "evaluate" or breaks off. */
+const alone = {evaluate: id => { throw new Error(`broke off in ${id}`); }};
+let parts;     // how many pages are asked for when each one comes
 async function told({evaluate, start = () => {}, close = () => {}, refuse = () => false}) {
   const all = [], open = new Set(), gone = []; let made = 0, most = 0, lost = 0;
   const later = () => new Promise(done => setTimeout(done, 1));
@@ -30,8 +32,13 @@ async function told({evaluate, start = () => {}, close = () => {}, refuse = () =
   };
   await product({browser: {newContext}, engine: 'chromium', address: 'http://x', folder: fileURLToPath(new URL('..', import.meta.url)), say: (text, context) => all.push([text, context?.id])});
   assert.deepEqual([gone.length, open.size, most], [made, 0, 2]);
+  parts ??= made + lost;
+  assert.equal(made + lost, parts);     // no fault keeps another part from its turn
   return {all, lost, every: Array.from({length: made}, (_, i) => i + 1)};
 }
+await told(alone);
+assert.ok(parts > 10);
+
 /* The contexts that told such a fault, each of its own page. */
 const those = (all, what) => [...new Set(all.filter(([text]) => text.includes(what)).map(([text, id]) => { assert.equal(Number(text.match(/(\d+)$/)[1]), id, text); return id; }))].sort((a, b) => a - b);
 

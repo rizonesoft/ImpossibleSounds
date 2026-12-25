@@ -64,7 +64,7 @@ jobs:
           status=$(curl --silent --show-error --max-time 30 --retry 5 --output "$RUNNER_TEMP/online" --write-out '%{http_code}' https://sounds.impossibleos.co/site.json)
           online=
           if [ "$status" != 404 ]; then
-            if [ "$status" = 200 ]; then online=$(jq -er '.commit | strings | select(test("^[0-9a-f]{40}$"))' "$RUNNER_TEMP/online") || online=; fi
+            if [ "$status" = 200 ]; then online=$(jq -ers 'select(length == 1) | .[0].commit | strings | select(test("^[0-9a-f]{40}$"))' "$RUNNER_TEMP/online") || online=; fi
             if [ -z "$online" ]; then echo "::error::the website does not say which commit is online (status $status), so $COMMIT may be older"; exit 1; fi
             if ! git merge-base --is-ancestor "$online" HEAD; then echo "::error::the website names $online, which main does not have, so $COMMIT may be older"; exit 1; fi
           fi

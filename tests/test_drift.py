@@ -197,6 +197,12 @@ class Which(Hub):
             self.refused(2, tested=[2, 1], status=status, page=page)
             self.assertTrue(self.which(3, tested=[3], status=status, page=page))     # nothing is newer than the newest, so a damaged website is replaced
 
+    def test_a_website_that_says_two_things_is_a_fault(self):
+        one, none = json.dumps({"commit": self.commits[1]}), json.dumps({"commit": None})
+        self.assertTrue(self.which(2, tested=[2, 1], status=200, page=one))
+        for page in (one + "\n" + none, none + "\n" + one, one + "\n" + one, one + "\n{", ""):
+            self.refused(2, tested=[2, 1], status=200, page=page)
+
     def test_a_commit_online_that_main_does_not_have_is_a_fault(self):
         self.git("here", "checkout", "-q", "HEAD^")
         self.commit("on a branch")
