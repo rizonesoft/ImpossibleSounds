@@ -519,11 +519,11 @@ GitHub has no way for a program to set the picture that is shown when somebody s
 
 ## 15. Site kit that writes whole files and survives bad answers
 
-> **Started:** 2026-12-25T05:37Z
+> **Started:** 2026-12-25T16:05Z
 
 **Corrected 2026-12-25:** re-planned with `todo-graph.py replan`; the build first began at 2026-12-25T04:21:02Z; its review chain is kept as `docs/reviews/01-sounds/D01-T01-s15-chain1.md`.
 
-`tools/common/` belongs to Impossible Icons and stands here as a copy. It wrote `README.md` and `family.json` in place, and an answer of GitHub that is not JSON ended the whole drift check in place of making its row unreachable. The owner repaired that at `2f8b51568537e76608cd8152c4629fa549bde933` and `ac15655e716ea3ff76dedbe07aae3d60cee29d3a`; this section takes the repaired kit, joins it to the workflows here and proves it here.
+`tools/common/` belongs to Impossible Icons and stands here as a copy. It wrote `README.md` and `family.json` in place, and an answer of GitHub that is not JSON ended the whole drift check in place of making its row unreachable. The owner repaired that at `2f8b51568537e76608cd8152c4629fa549bde933`, `ac15655e716ea3ff76dedbe07aae3d60cee29d3a` and `3e10919f9f014798f5051920fe85dfb0821852c6`; this section takes the repaired kit, joins it to the workflows here and proves it here.
 
 **Phase:** 1
 **Needs:** none
@@ -534,9 +534,11 @@ GitHub has no way for a program to set the picture that is shown when somebody s
 
 **Corrected 2026-12-25 (after the answer of the owner):** Impossible Icons answered 1798173269430168-405e4b with the kit at `ac15655e716ea3ff76dedbe07aae3d60cee29d3a` and asked for it (1798176656045251-536953), so step 1 names that commit and the Need, `third-party` until now, is gone. The second item asked for "unreachable" in each of the five kinds for a malformed, cut off or incomplete answer. Its owner decided two of those cases otherwise, and the item says so now: a file of `values` or `family` that is whole JSON and lacks something was committed like that, so waiting mends nothing and a person has to look, which "changed" brings about and "unreachable" would hide for a day. A website that serves another page has answered: it is not the built one and is published again. In every one of these cases no file changes here, as before.
 
+**Corrected 2026-12-25 (the final kit):** the build began before at 2026-12-25T05:37Z. Impossible Icons stamped the kit and asked for it (1798212191908673-9d78cb), so step 1 names `3e10919f9f014798f5051920fe85dfb0821852c6` in place of `ac15655e716ea3ff76dedbe07aae3d60cee29d3a`. A repair looks at each file once more right before it is replaced, and a generator runs in a copy of the folder, so a made file is written only when git has the old one as it is. No item changed; the folder of `test_the_row_of_family_json` had to become a repository.
+
 **Build order:**
 
-1. Take `tools/common/` of Impossible Icons at exactly `ac15655e716ea3ff76dedbe07aae3d60cee29d3a`, and no other row with it. Done when: `git ls-tree -r` names the same modes, digests and paths in both repositories.
+1. Take `tools/common/` of Impossible Icons at exactly `3e10919f9f014798f5051920fe85dfb0821852c6`, and no other row with it. Done when: `git ls-tree -r` names the same modes, digests and paths in both repositories.
 2. Join it to `tools/release.py`, `.github/workflows/` and `tools/browser/product.mjs`. Done when: the tests of `tests/test_release.py` and `tests/test_drift.py` named below pass.
 3. Prove it with the kit's own tests in `tests/test_site.py` and with the real `tools/drift.py` in `tests/test_drift.py`. Done when: each test below runs here.
 
