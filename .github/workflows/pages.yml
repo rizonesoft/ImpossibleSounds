@@ -54,7 +54,10 @@ jobs:
         run: |
           git merge-base --is-ancestor "$COMMIT" HEAD
           if [ -z "$TESTED" ]; then
-            last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow tests.yml --branch main --commit "$COMMIT" --limit 1000 --json conclusion,updatedAt,databaseId --jq 'sort_by(.updatedAt, .databaseId) | last | .conclusion')
+            last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow tests.yml --branch main --commit "$COMMIT" --limit 1000 --json conclusion,updatedAt,databaseId --jq '
+              if all(.[]; (.updatedAt | type == "string" and test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")) and (.databaseId | type == "number") and (.conclusion | type == "string"))
+              then sort_by(.updatedAt, .databaseId) | last | .conclusion else "unreadable" end')
+            if [ "$last" = unreadable ]; then echo "::error::the list of the tests of $COMMIT cannot be read, so nobody can say how the last ones ended. Start this again"; exit 1; fi
             if [ "$last" != success ]; then echo "::error::the last tests of $COMMIT have not passed, so it is not published. Start them first: gh workflow run tests.yml --ref main"; exit 1; fi
           fi
           # Nothing online is newer than the newest commit, so it is published whatever the website says: a damaged one is replaced.
@@ -109,13 +112,24 @@ jobs:
       - name: The approved page opens the same as ever
         run: node tools/browser/approved.mjs build/site
       - name: Test what will be published
-        run: node tools/common/browser/check.mjs build/site --all --every
+        shell: bash
+        run: node tools/common/browser/check.mjs build/site --all --every 2>&1 | tee build/check.log
       - if: failure()
+        id: traces
         uses: actions/upload-artifact@v7
         with:
           name: traces
           path: build/trace-*.zip
           if-no-files-found: ignore
+      - id: summary
+        if: failure()
+        env:
+          TRACES: ${{ steps.traces.outputs.artifact-url }}
+        run: |
+          if grep '^FAIL' build/check.log > build/faults; then
+            { echo '### What the browsers found'; echo '```'; head -20 build/faults; echo '```'
+              echo "[The traces]($TRACES), one of each browser with a fault. Unpack them, then: \`npx playwright show-trace trace-<browser>.zip\`"; } >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/upload-pages-artifact@v5
         with:
           path: build/site

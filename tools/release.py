@@ -253,11 +253,12 @@ def one(release):
     number, tag, date = release["id"], release["tag_name"], release["published_at"]
     if type(number) is not int or type(release["draft"]) is not bool or type(release["prerelease"]) is not bool or type(tag) is not str or not tag:
         raise ValueError
-    if release["draft"]:
+    if release["draft"] and date is None:
         return number, tag, release["prerelease"], None
     if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", date, re.ASCII):
         raise ValueError
-    return number, tag, release["prerelease"], datetime.datetime.strptime(date, "%Y-%m-%dT%H:%M:%SZ").date().isoformat()
+    day = datetime.datetime.strptime(date, "%Y-%m-%dT%H:%M:%SZ").date().isoformat()
+    return number, tag, release["prerelease"], None if release["draft"] else day     # one that was public and is a draft again may keep its time
 
 
 def newest(repository):

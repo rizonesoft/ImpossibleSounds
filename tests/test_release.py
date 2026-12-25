@@ -419,6 +419,12 @@ class Newest(Folder):
     def test_a_broken_entry_is_no_answer(self):
         with mock.patch.object(drift, "get", return_value=b"[" * 100000 + b"]" * 100000):
             self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
+        for date in ([], 7, True, "", "2026-12-24"):     # a draft has no time, or the one it had when it was public
+            with mock.patch.object(drift, "get", return_value=json.dumps([said("v1.0.0"), said("v2.0.0", date, draft=True, id=9)]).encode()):
+                self.assertRaises(drift.Unreachable, release.newest, "rizonesoft/ImpossibleSounds")
+        for date in (None, "2026-12-24T10:00:00Z"):
+            with mock.patch.object(drift, "get", return_value=json.dumps([said("v1.0.0"), said("v2.0.0", date, draft=True, id=9)]).encode()):
+                self.assertEqual(release.newest("rizonesoft/ImpossibleSounds"), self.ONE)
         for more in ({"draft": None}, {"draft": "false"}, {"prerelease": 0}, {"date": "2026-12-24garbage"}, {"date": "2026-12-24"}, {"date": "2026-1-2T1:2:3Z"}, {"id": None}, {"id": "7"}, {"date": None}, {"tag": None}, {"tag": []}, {"tag": 1}, {"tag": ""}):
             tag, date = more.pop("tag", "v8.0.0"), more.pop("date", "2026-12-24T10:00:00Z")
             for other in ("v1.0.0", "v9.0.0"):     # the broken one is the newest, or an older one
@@ -491,7 +497,7 @@ class Newest(Folder):
             return done.returncode, {r["name"]: r["state"] for r in json.loads((self.root / "report").read_text())}
         still = {"release": "in step", "readme": "in step"}
         silent = {"release": "unreachable", "readme": "in step"}
-        broken = (None, "<html>", "{}", '{"message": "rate limit"}', '[{"tag_name": 1}]', json.dumps([said("v1.0.0") | {"tag_name": []}]))
+        broken = (None, "<html>", "{}", '{"message": "rate limit"}', '[{"tag_name": 1}]', json.dumps([said("v1.0.0") | {"tag_name": []}]), json.dumps([said("v1.0.0"), said("v2.0.0", [], draft=True, id=9)]))
         for answer in ("[]", *broken):     # an empty list is an answer: no release yet
             (self.root / "answer").unlink(missing_ok=True) if answer is None else (self.root / "answer").write_text(answer)
             self.assertEqual(look("--repair"), (0, still if answer == "[]" else silent), answer)

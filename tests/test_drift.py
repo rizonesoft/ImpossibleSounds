@@ -233,6 +233,11 @@ class Which(Hub):
                      [], [run("failure", 2, 9), run("success", 2, 8)], [run("failure", 1)], [run("", 1)], [run("failure", 3), run("success", 1)], [run("success", 1), run("", 3)]):
             self.refused(3, tested=[3], runs=runs)
             self.assertIn("gh workflow run tests.yml", self.said)
+        # A run that is not whole may be the last one, so nobody can say how the last one ended.
+        for broken in ({"updatedAt": None}, {"updatedAt": ""}, {"updatedAt": 3}, {"updatedAt": "2026-12-25"}, {"databaseId": None}, {"databaseId": "2"}, {"conclusion": None}, {"conclusion": True}):
+            for runs in ([run("success", 3), run("failure", 1, 2) | broken], [run("failure", 1, 2) | broken, run("success", 3)], [run("success", 3) | broken]):
+                self.refused(3, tested=[3], runs=runs)
+                self.assertIn("cannot be read", self.said)
 
     def test_a_commit_that_is_not_on_main_is_a_fault(self):
         self.git("here", "checkout", "-q", "HEAD^")
@@ -271,10 +276,31 @@ class Proven(unittest.TestCase):
 
     def test_a_red_check_keeps_its_trace_and_publishes_nothing(self):
         build = re.search(r"(?ms)^  build:\n(.*?)(?=^  \S)", SITE)[1]
-        check, kept, website = (build.index(words) for words in ("check.mjs build/site --all --every", "      - if: failure()\n        uses: actions/upload-artifact@v7\n        with:\n          name: traces\n          path: build/trace-*.zip\n", "upload-pages-artifact"))
+        check, kept, website = (build.index(words) for words in ("check.mjs build/site --all --every", "      - if: failure()\n        id: traces\n        uses: actions/upload-artifact@v7\n        with:\n          name: traces\n          path: build/trace-*.zip\n", "upload-pages-artifact"))
         self.assertTrue(check < kept < website)
         self.assertIn("run: node --test tests/product.test.mjs && ENGINES=chromium,firefox,webkit node --test tools/common/browser/check.test.mjs\n", build)
         self.assertNotIn("continue-on-error", build)
+
+    def test_a_red_check_stays_red_and_says_what_was_wrong(self):
+        """The two steps as they stand, with a node that finds a fault or none."""
+        check = re.search(r"(?m)^      - name: Test what will be published\n        shell: bash\n        run: (.*)\n", SITE)[1]     # this shell ends with the first fault of a pipe
+        fault = "FAIL webkit /docs/ at 390 dark: 12 pixels too wide"
+        for red in (True, False):
+            with tempfile.TemporaryDirectory() as place:
+                root = Path(place)
+                (root / "build").mkdir()
+                (root / "node").write_text(f"#!/bin/bash\n[ \"$*\" = 'tools/common/browser/check.mjs build/site --all --every' ] || exit 9\n" + (f"echo '{fault}' >&2\necho '1 faults'\nexit 1\n" if red else "echo 'all right'\n"))
+                (root / "node").chmod(0o755)
+                env = os.environ | {"PATH": f"{root}:{os.environ['PATH']}", "GITHUB_STEP_SUMMARY": str(root / "summary"), "TRACES": "https://github.com/x/y/actions/runs/1/artifacts/2"}
+                done = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", check], cwd=root, env=env, capture_output=True, text=True)
+                self.assertEqual((done.returncode, fault in done.stdout), (int(red), red), done.stderr)
+                if red:
+                    for log in (True, False):     # an earlier step was red, and nothing was checked
+                        (root / "build/check.log").unlink() if not log else None
+                        (root / "summary").unlink(missing_ok=True)
+                        subprocess.run(["bash", "-e", "-c", step(SITE, "summary")], cwd=root, env=env, check=True, capture_output=True)
+                        said = (root / "summary").read_text() if (root / "summary").exists() else ""
+                        self.assertEqual((fault in said, env["TRACES"] in said, "npx playwright show-trace" in said), (log,) * 3, said)
 
 
 class Answers(unittest.TestCase):
