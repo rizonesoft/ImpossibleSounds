@@ -565,29 +565,31 @@ GitHub has no way for a program to set the picture that is shown when somebody s
 
 ## 16. Site kit that takes no answer that says two things
 
-> **Started:** 2026-12-25T17:39Z
+> **Started:** 2026-12-25T17:42Z
+
+**Corrected 2026-12-25:** re-planned with `todo-graph.py replan`; the build first began at 2026-12-25T17:39Z; its review chain is kept as `docs/reviews/01-sounds/D01-T01-s16-chain1.md`.
 
 `tools/common/drift.py` reads the answers of other repositories with `json.loads`, which takes the last of two values of one name, so an ambiguous list of the family is "in step" or is taken. A name with half a pair of surrogates breaks the report off, and all rows lose their result. Both were seen here on 2026-12-25 with the kit at `3e10919f9f014798f5051920fe85dfb0821852c6` and are asked of Impossible Icons, whose kit it is (1798215072848040-cc2ca7). So are three more (1798215344905280-bf5e98): a list of files that has a file under a file breaks off a repair that is half done, an entry whose type is a list makes its row "changed", and the word `null` is taken for a file that is gone. This section takes the repaired kit.
 
-**Corrected 2026-12-25:** Impossible Icons repaired all five in one commit, `34c5347` (its answers 1798218762827474-c7c8ea and 1798218763228410-536f5c), so the Need `third-party` is gone and step 1 names the commit.
+**Corrected 2026-12-25:** Impossible Icons repaired all five in one commit, `34c5347` (its answers 1798218762827474-c7c8ea and 1798218763228410-536f5c), so the Need `third-party` is gone and step 1 names the commit. After the first plan review the threat model names a full disk and a refused replacement again, as §15 does, and each test gives every address its own right answer and spoils one of them, so that no row is refused for another reason.
 
 **Phase:** 1
 **Needs:** none
 **Surface:** no
-**Threat model:** Linux (WSL and GitHub's runner), Python 3.13 or newer. One run writes at a time; a run killed at any point leaves the old files whole. Files of other repositories and answers of GitHub are input from outside, may be cut off, malformed, ambiguous or missing, and are checked before use.
+**Threat model:** Linux (WSL and GitHub's runner), Python 3.13 or newer. One run writes at a time; a run killed at any point, a full disk or a refused replacement leaves each old file whole. Files of other repositories and answers of GitHub are input from outside, may be cut off, malformed, ambiguous or missing, and are checked before use.
 
 **Build order:**
 
 1. Take `tools/common/` of Impossible Icons at exactly `34c5347`, and no other row with it. Done when: `git ls-tree -r` names the same modes, digests and paths in both repositories.
 2. Prove it with the real `tools/drift.py` in `tests/test_drift.py`. Done when: each test below fails with the kit at `3e10919` and passes with the new one.
 
-- [ ] Take the kit whose `tools/common/drift.py` calls an answer with a name that stands twice, or a number that JSON does not have, unreachable. Done when: a test in `tests/test_drift.py` gives such an answer to `copy`, `values`, `family` and `about`, finds each unreachable and every local file as it was. Cheaper substitute: a test of the owner alone.
-- [ ] Take the kit whose `tools/common/drift.py` writes its report whatever a name holds. Done when: a test in `tests/test_drift.py` gives a member whose name holds half a pair of surrogates, runs `drift.py --repair --report <file>` and reads the report with every other row in it. Cheaper substitute: a report that leaves the row out.
-- [ ] Take the kit whose `tools/common/drift.py` calls a list of files unreachable when a path lies under a file of the same list or a type is no word. Done when: a test in `tests/test_drift.py` repairs with both lists, finds the row `copy` unreachable and every local file as it was. Cheaper substitute: a list that is refused after its first file was written.
-- [ ] Take the kit whose `tools/common/drift.py` tells the word `null` from a file that is not there. Done when: a test in `tests/test_drift.py` finds `values`, `family` and `about` unreachable for `null`, and `values` changed for a file that is gone. Cheaper substitute: one sentence for both.
+- [ ] Take the kit whose `tools/common/drift.py` calls an answer with a name that stands twice, or a number that JSON does not have, unreachable. Done when: a test in `tests/test_drift.py` gives every row its right answer and finds all in step, then spoils the answer of `copy`, `values`, `family` and `about` one at a time with a name twice at the top, a name twice further in, NaN and Infinity, and finds only that row unreachable and every local file as it was; with the kit at `3e10919` each spoiled row is in step. Cheaper substitute: a test of the owner alone.
+- [ ] Take the kit whose `tools/common/drift.py` writes its report whatever a name holds. Done when: a test in `tests/test_drift.py` gives a member whose name holds half a pair of surrogates, runs `drift.py --repair --report <file>` and reads a report in which the row `family` stands once, is changed, has nothing repaired and names the member in `left` with the half pair written as an escape, every other row is in step, and `family.json` is as it was. Cheaper substitute: a report that leaves the row out.
+- [ ] Take the kit whose `tools/common/drift.py` calls a list of files unreachable when a path lies under a file of the same list or a type is no word. Done when: a test in `tests/test_drift.py` offers a newer file and a file under it, with the right bytes for each address, and another list whose type is a list or an object; the row `copy` is unreachable, no file is asked for and every local file is as it was, where the kit at `3e10919` writes the first file. Cheaper substitute: a list that is refused after its first file was written.
+- [ ] Take the kit whose `tools/common/drift.py` tells the word `null` from a file that is not there. Done when: a test in `tests/test_drift.py` finds `values`, `family` and `about` unreachable for `null` and for no answer, and `values` changed with "its source is gone" and nothing repaired for a 404. Cheaper substitute: one sentence for both.
 - [ ] Commit: `site kit: an answer that says two things is no answer`
 
-**Test checkpoint:** `python3 -m unittest tests.test_site tests.test_drift` exits 0, and the four new tests fail with `tools/common/drift.py` of 3e10919.
+**Test checkpoint:** `python3 -m unittest tests.test_site tests.test_drift` exits 0, with the tests of a full disk and a refused replacement among them (`test_a_copy_that_cannot_be_written_leaves_the_old_file`, `test_a_list_of_members_that_is_not_whole_is_not_taken`), and the four new tests fail with `tools/common/drift.py` of 3e10919.
 
 ## Verification
 
