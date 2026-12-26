@@ -80,6 +80,26 @@ class Pages(unittest.TestCase):
         site.files = {"style.css": b"", "x/index.html": '''<b id="q"></b><a href="#q">x</a><a href="?a=b#q">x</a><a href="../style.css">x</a><a href="mailto:x@example.org">x</a><script>const a = '<a href="/not/a/link">';</script>'''.encode()}
         site.links()
 
+    def test_a_page_can_name_its_own_shared_picture(self):
+        def shown(picture):
+            site = shell.Site(commit="0" * 40)
+            site.add("shared/one & two.png", b"png")
+            site.page("x/", "Title", "What it is", "<h1>x</h1>", picture=picture)
+            site.files = {k: v for k, v in site.files.items() if k == "x/index.html" or not k.endswith(".html")} | {"index.html": b"", "docs/index.html": b""}
+            read = dict(re.findall(r'<meta property="og:(image[a-z:]*)" content="([^"]*)">', site.files["x/index.html"].decode()))
+            return site, [read[k] for k in ("image", "image:width", "image:height", "image:alt")]
+        site, usual = shown(None)
+        self.assertEqual(usual, [f"{site.home}/social-preview.png", "1280", "640", f"{site.name}: {site.facts['line']}"])
+        site, own = shown(("shared/one & two.png", 1200, 630, 'The "first" design'))
+        self.assertEqual(own, [f"{site.home}/shared/one%20%26%20two.png", "1200", "630", "The &quot;first&quot; design"])
+        site, _ = shown(("shared/gone.png", 1200, 630, "Gone"))
+        with self.assertRaisesRegex(shell.Refused, "dead links: .*shared/gone.png"):
+            site.links()
+        for wrong in (("https://example.org/a.png", 1, 1, "a"), ("/a.png", 1, 1, "a"), ("../a.png", 1, 1, "a"), ("", 1, 1, "a"), ("a.png", 0, 1, "a"), ("a.png", 1, "1", "a"),
+                      ("a.png", 1, 1, " ")):
+            with self.assertRaisesRegex(shell.Refused, "x/: a shared picture is"):
+                shown(wrong)
+
     def site_of(self, text, repository="x/y"):
         files = {"index.html": text, "a/b.js": b"b"}
         return files | {shell.MARK: shell.compact({"repository": repository, "files": {k: shell.digest(v) for k, v in files.items()}})}
@@ -632,6 +652,36 @@ class Drift(unittest.TestCase):
                 else:
                     self.assertRaisesRegex(drift.Unreachable, f"answers {status}", self.get, "https://x.co/", 1)
 
+    def test_a_busy_host_is_asked_again_as_long_as_there_is_time(self):
+        class Answer(BytesIO):
+            status, length = 200, 0
+        now, slept = [1000.0], []
+
+        def sleep(seconds):
+            slept.append(seconds)
+            now[0] += seconds
+
+        def ask(answers, until):
+            now[0] = 1000.0
+            slept.clear()
+            answers = iter(answers)
+
+            def opened(call, timeout):
+                code, said = next(answers)
+                if code == 200:
+                    return Answer(b"page")
+                raise urllib.error.HTTPError(call.full_url, code, "busy", {"Retry-After": said} if said else {}, None)
+            with mock.patch("urllib.request.urlopen", opened), mock.patch("time.sleep", sleep), mock.patch("time.monotonic", lambda: now[0]), mock.patch("time.time", lambda: now[0]):
+                return self.get("https://x.co/", until=until)
+        moment = "Thu, 01 Jan 1970 00:17:20 GMT"     # forty seconds after the thousandth
+        for answers, waited in (([(429, "68"), (200, "")], [68]), ([(503, moment), (200, "")], [40]), ([(429, "0"), (200, "")], [1]), ([(429, "soon"), (200, "")], [2]),
+                                ([(429, "")] * 7 + [(200, "")], [2, 4, 8, 16, 32, 60, 60])):     # more often than an ordinary fault is tried
+            self.assertEqual((ask(answers, 1900), slept), (b"page", waited))
+        for until in (0, 1050):     # no time was given, or the pause is longer than what is left
+            self.assertRaisesRegex(drift.Unreachable, "answers 429", ask, [(429, "68")] * 4, until)
+            self.assertEqual([s for s in slept if s], [2, 6, 18])
+        self.assertRaisesRegex(drift.Unreachable, "answers 500", ask, [(500, "")] * 4, 1900)
+
     def test_a_refused_answer_says_why(self):
         for answer, why in ((b'{"a": 1, "a": 2}', "the name 'a' stands twice"), (b'{"a": NaN}', "NaN is no JSON"), (b"[1]", "another kind"), (b"<p>", "Expecting value"),
                             (b'{"\\ud800": 1, "\\ud800": 2}', "ud800' stands twice"), (json.dumps({"n" * 999: 1})[:-1].encode() + b', "' + b"n" * 999 + b'": 2}', "the name '" + "n" * 60 + "' stands")):
@@ -924,12 +974,14 @@ class Drift(unittest.TestCase):
             self.assertIn("build it again", drift.live({}, built)[0])
             (built / "a.js").write_bytes(b"script")
         # Each file was right once, and never all together: no proof.
-        turn = []
+        turn, given = [], set()
 
-        def flapping(url, **_):
+        def flapping(url, until):
+            given.add(until)
             path = url.partition("?")[0].removeprefix(home + "/")
             turn.append(path)
             return b"old" if path == ("a.js" if turn.count(path) % 2 else "") else served.get(path)
         clock = iter(range(1000))
         with mock.patch.object(drift, "facts", shell.facts), mock.patch.object(drift, "get", flapping), mock.patch("time.sleep"), mock.patch("time.monotonic", lambda: next(clock)):
             self.assertTrue(drift.live({}, built, 20))
+        self.assertEqual(given, {20})     # a busy host has the time that the publication has
