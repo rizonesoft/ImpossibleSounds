@@ -50,9 +50,9 @@ title: "TODO-01 -- Impossible Sounds"
 | 15 | §15 | Site kit that writes whole files and survives bad answers | §1 | [x] |
 | 16 | §16 | Site kit that takes no answer that says two things | §15 | [x] |
 | 17 | §17 | Site kit that takes no part of an answer and says why | §16 | [x] |
-| 18 | §18 | Older website online again in one step | -- | [ ] |
+| 18 | §18 | Older website online again in one step | -- | [-] |
 | 19 | §19 | Site kit that names what it could not take back | §17 | [ ] |
-| 20 | §20 | Drift run that sums up what it went on with | §17 | [ ] |
+| 20 | §20 | Drift run that sums up what it went on with | §17 | [-] |
 
 ## 1. Outside review of the first version
 
@@ -657,6 +657,8 @@ A wrong website is taken back today with `git revert`, the tests and a new build
 
 **Test checkpoint:** `python3 -m unittest tests.test_drift` exits 0, and `python3 tools/drift.py --built build/site --live-only` with a build of the older commit exits 0 after the run.
 
+> **Withdrawn:** 2026-12-27 | Decided by Oliver Grant, who decides the order of work for all projects, not in the words of Derick: no. A wrong website is undone with git revert in about half an hour, and that is enough for a page of sounds; a second way to publish would break the rule that only the newest tested commit goes online. Put it back with unwithdraw when a wrong page has once done harm in that half hour.
+
 ## 19. Site kit that names what it could not take back
 
 When `copy()` or `made()` in `tools/common/drift.py` breaks off at a later file and an earlier one cannot be put back either, `back()` says so on the error stream alone, and the report names no changed file. The plan review of §17 found it and it is asked of Impossible Icons, whose kit it is (1798357657549979-c0a91e). It takes a file system that refuses two things in a row; on GitHub's runner nothing of it is staged, and git has the old file. This section waits for the answer and takes the kit.
@@ -693,6 +695,8 @@ A run of Drift that goes on with what an older one had fetched says so in the lo
 - [ ] Commit: `drift: a run sums up what it went on with`
 
 **Test checkpoint:** `python3 -m unittest tests.test_drift` exits 0.
+
+> **Withdrawn:** 2026-12-27 | Decided by Oliver Grant, who decides the order of work for all projects, not in the words of Derick: no. The three counts stand in the log of the run, every drift that needs a person opens its issue, and nobody reads the page of a run that repaired itself. Put it back with unwithdraw when somebody looked for the counts and did not find them.
 
 ## Verification
 

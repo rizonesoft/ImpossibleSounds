@@ -58,9 +58,9 @@ Sections: 3 | Checklist items: 7
 | Status | Reference   | Deliverable                                 | Needs          | Items |
 | ------ | ----------- | ------------------------------------------- | -------------- | ----- |
 | [ ]    | D01 T01 §14 | Picture for shared links on GitHub          | operator       | 2     |
-| [ ]    | D01 T01 §18 | Older website online again in one step      | owner-decision | 3     |
-| [ ]    | D01 T01 §20 | Drift run that sums up what it went on with | owner-decision | 2     |
+| [-]    | D01 T01 §18 | Older website online again in one step      | owner-decision | 3     |
+| [-]    | D01 T01 §20 | Drift run that sums up what it went on with | owner-decision | 2     |
 
-Progress: 15/20 verified sections, 0 ready to run now.
+Progress: 15/20 verified sections, 2 withdrawn, 0 ready to run now.
 
 Checklist: 138/152 items completed (includes Commit items).
