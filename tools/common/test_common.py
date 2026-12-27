@@ -1,17 +1,22 @@
 """The site kit itself, the same tests in each of its four repositories. tests/test_site.py runs them."""
 import contextlib
+import http.server
 import io
 import json
 import os
+import queue
 import re
+import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import tracemalloc
 import unittest
 import urllib.request
 import urllib.response
+import zipfile
 from email.message import Message
 from io import BytesIO
 from pathlib import Path
@@ -44,6 +49,11 @@ class Pages(unittest.TestCase):
         cls.site = shell.Site(commit="0" * 40)
         cls.__dict__["build"].__func__(cls.site)
         cls.files = dict(cls.site.finish())
+
+    def test_every_class_of_these_tests_runs_in_this_repository(self):
+        here = vars(sys.modules[type(self).__module__])
+        kit = {name for name, one in globals().items() if isinstance(one, type) and issubclass(one, unittest.TestCase)} - {"Pages"}     # that one runs as a class of the repository
+        self.assertEqual({name for name in kit if name not in here}, set(), "tests/test_site.py does not import them from common.test_common")
 
     def test_a_second_build_is_the_same(self):
         again = shell.Site(commit="0" * 40)
@@ -79,6 +89,26 @@ class Pages(unittest.TestCase):
         site = shell.Site(commit="0" * 40)
         site.files = {"style.css": b"", "x/index.html": '''<b id="q"></b><a href="#q">x</a><a href="?a=b#q">x</a><a href="../style.css">x</a><a href="mailto:x@example.org">x</a><script>const a = '<a href="/not/a/link">';</script>'''.encode()}
         site.links()
+
+    def test_a_page_can_name_its_own_shared_picture(self):
+        def shown(picture):
+            site = shell.Site(commit="0" * 40)
+            site.add("shared/one & two.png", b"png")
+            site.page("x/", "Title", "What it is", "<h1>x</h1>", picture=picture)
+            site.files = {k: v for k, v in site.files.items() if k == "x/index.html" or not k.endswith(".html")} | {"index.html": b"", "docs/index.html": b""}
+            read = dict(re.findall(r'<meta property="og:(image[a-z:]*)" content="([^"]*)">', site.files["x/index.html"].decode()))
+            return site, [read[k] for k in ("image", "image:width", "image:height", "image:alt")]
+        site, usual = shown(None)
+        self.assertEqual(usual, [f"{site.home}/social-preview.png", "1280", "640", f"{site.name}: {site.facts['line']}"])
+        site, own = shown(("shared/one & two.png", 1200, 630, 'The "first" design'))
+        self.assertEqual(own, [f"{site.home}/shared/one%20%26%20two.png", "1200", "630", "The &quot;first&quot; design"])
+        site, _ = shown(("shared/gone.png", 1200, 630, "Gone"))
+        with self.assertRaisesRegex(shell.Refused, "dead links: .*shared/gone.png"):
+            site.links()
+        for wrong in (("https://example.org/a.png", 1, 1, "a"), ("/a.png", 1, 1, "a"), ("../a.png", 1, 1, "a"), ("", 1, 1, "a"), ("a.png", 0, 1, "a"), ("a.png", 1, "1", "a"),
+                      ("a.png", 1, 1, " ")):
+            with self.assertRaisesRegex(shell.Refused, "x/: a shared picture is"):
+                shown(wrong)
 
     def site_of(self, text, repository="x/y"):
         files = {"index.html": text, "a/b.js": b"b"}
@@ -263,6 +293,18 @@ class Container(unittest.TestCase):
                     self.assertEqual((said[0], said[said.index("--cpus") + 1]), ("run", want))
 
 
+class Archive(unittest.TestCase):
+    def test_only_a_named_file_can_be_run(self):
+        files = {"start.sh": b"#!/bin/sh\n", "a/readme.txt": b"read"}
+        modes = lambda data: {one.filename: one.external_attr >> 16 for one in zipfile.ZipFile(io.BytesIO(data)).infolist()}
+        self.assertEqual(modes(shell.archive(files, runs=["start.sh"])), {"start.sh": 0o755, "a/readme.txt": 0o644})
+        self.assertEqual(modes(shell.archive(files)), {"start.sh": 0o644, "a/readme.txt": 0o644})
+        self.assertEqual(modes(shell.archive(files, runs=iter(["start.sh"])))["start.sh"], 0o755)     # read once, as any list may be
+        self.assertEqual(shell.digest(shell.archive({"a.png": b"a"})), "502084117aca7f5229d02df272a929a82150b55024f186e3a37e3c5f1a5da9f0")     # without a name every archive stays as it was
+        with self.assertRaisesRegex(shell.Refused, "gone.sh"):
+            shell.archive(files, runs=["gone.sh"])
+
+
 class Newest(unittest.TestCase):
     def test_a_release_json_that_changes_while_github_is_asked_stays(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -297,6 +339,205 @@ class Drift(unittest.TestCase):
         for command in (["init", "-q"], ["add", "mine"]):
             subprocess.run(["git", *command], cwd=self.root, check=True)
 
+    def test_a_large_copy_goes_on_where_it_stopped(self):
+        """Each run is a process of its own and knows only what is on the disk. The owner is a server that writes down what it is asked for."""
+        there = {f"art/{n}.svg": n.encode() * 9 for n in "abcde"} | {"art/twin.svg": b"a" * 9}
+        asked, broken, slow, files = [], {"art/c.svg"}, threading.Event(), threading.Event()
+        slow.set()
+        files.set()
+
+        class Owner(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                slow.wait(60)
+                path = self.path.split("/x/y/")[-1].split("/", 1)[-1]
+                if "/git/trees/" in self.path:
+                    said = json.dumps({"sha": "c" * 40, "truncated": False, "tree": [{"path": k, "type": "blob", "mode": "100755" if k == "art/e.svg" else "100644", "sha": drift.blob(v)} for k, v in there.items()]}).encode()
+                else:
+                    if asked:
+                        files.wait(60)
+                    asked.append(path.removeprefix("art/"))
+                    said = there[path]
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(said)))
+                self.end_headers()
+                self.wfile.write(said[:3] if path in broken and "/git/trees/" not in self.path else said)
+                self.close_connection = True
+
+            def log_message(self, *_):
+                pass
+        with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Owner) as server:
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            self.addCleanup(server.shutdown)
+            (self.root / "family.json").write_text(json.dumps({"rows": [self.row]}))
+            run = """import json, sys, time; from pathlib import Path; sys.path[:0] = [sys.argv[1]]
+from common import drift
+drift.ROOT, drift.time.sleep, server = Path.cwd(), lambda seconds: None, sys.argv[2]
+drift.facts, real = lambda: json.loads(Path("family.json").read_text()), drift.fetch
+def fetch(call, *more):
+    call.full_url = call.full_url.replace("https://api.github.com", server).replace("https://raw.githubusercontent.com", server)
+    return real(call, *more)
+drift.fetch, sys.argv = fetch, ["drift.py", *sys.argv[3:]]
+print("ready", file=sys.stderr, flush=True)
+sys.exit(drift.main())"""
+            @contextlib.contextmanager
+            def start(*words):
+                one = subprocess.Popen([sys.executable, "-c", run, str(Path(drift.__file__).parents[1]), f"http://127.0.0.1:{server.server_port}", *words], cwd=self.root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+                try:
+                    yield one
+                finally:     # nothing that hangs outlives the test
+                    with contextlib.suppress(ProcessLookupError):
+                        os.killpg(one.pid, signal.SIGKILL)
+                    one.communicate()
+
+            def look(*words):
+                asked.clear()
+                with start(*words) as one:
+                    out, said = one.communicate(timeout=60)
+                return out, said.splitlines()[1:], asked[:]
+            kept, before = self.root / "build/drift/kept", {p.name: p.read_bytes() for p in (self.root / "mine").iterdir()}
+            other, report = kept / "another row/of it", self.root / "build/drift/sources.json"
+            other.parent.mkdir(parents=True)
+            other.write_bytes(b"x")
+            report.write_text("[]")
+            out, said, first = look("--repair")
+            self.assertEqual((first, {p.name: p.read_bytes() for p in (self.root / "mine").iterdir()}), (["a.svg", "b.svg", *["c.svg"] * 4], before))
+            self.assertIn("art: unreachable", out)
+            self.assertEqual(said, ["art: looking", "art: 1 of 5 files", "art: broke off after 2 of 5 files, and the next repair asks only for the rest"])
+            held = lambda: {p.name: p.read_bytes() for home in kept.iterdir() if home != other.parent for p in home.iterdir()}
+            self.assertEqual(held(), {drift.blob(n * 9): n * 9 for n in (b"a", b"b")})
+            self.assertEqual(look()[2], [])     # a look alone fetches nothing and leaves what is kept
+            self.assertEqual(len(held()), 2)
+            broken.clear()
+            out, said, second = look("--repair")
+            self.assertEqual((second, said[-1]), (["c.svg", "d.svg", "e.svg"], "art: 5 of 5 files, 2 kept from a run before and 3 fetched"))
+            self.assertEqual({f"art/{p.name}": p.read_bytes() for p in (self.root / "mine").iterdir()}, there)
+            subprocess.run(["git", "add", "mine"], cwd=self.root, check=True)
+            there |= {f"art/{n}.svg": n.encode() * 8 for n in "abcde"} | {"art/twin.svg": b"a" * 8}
+            broken.add("art/c.svg")
+            self.assertEqual(look("--repair")[2][:2], ["a.svg", "b.svg"])
+            broken.clear()
+            there["art/b.svg"] = b"B" * 9     # the owner went on in the meantime
+            out, said, second = look("--repair")
+            self.assertEqual((second, said[-1]), (["b.svg", "c.svg", "d.svg", "e.svg"], "art: 5 of 5 files, 1 kept from a run before and 4 fetched"))
+            self.assertEqual({f"art/{p.name}": p.read_bytes() for p in (self.root / "mine").iterdir()}, there)
+            self.assertEqual({p.name for p in (self.root / "mine").iterdir() if p.stat().st_mode & 0o100}, {"e.svg"})
+            self.assertEqual(([p.name for p in kept.iterdir()], other.read_bytes(), report.read_text()), (["another row"], b"x", "[]"))     # only its own is taken away
+            self.assertEqual(look("--repair")[0], "art: in step\n")
+            slow.clear()     # the row is named before the first answer, and the files are counted while they come
+            subprocess.run(["git", "add", "mine"], cwd=self.root, check=True)
+            there["art/a.svg"], there["art/b.svg"] = b"A", b"B"
+            files.clear()
+            asked.clear()
+            with start("--repair") as one:
+                heard = queue.SimpleQueue()
+                threading.Thread(target=lambda: [heard.put(line) for line in one.stderr], daemon=True).start()
+                self.assertEqual(heard.get(timeout=60), "ready\n")
+                self.assertEqual(heard.get(timeout=1), "art: looking\n")
+                slow.set()
+                self.assertEqual(heard.get(timeout=60), "art: 1 of 2 files\n")     # the second is still held back
+                files.set()
+                self.assertEqual((heard.get(timeout=60), one.wait(60)), ("art: 2 of 2 files\n", 0))
+
+    def test_a_large_file_is_counted_while_it_comes(self):
+        go, big = threading.Event(), b"x" * 5120
+
+        class Slow(BytesIO):     # one KB, then nothing until it may go on
+            status, length = 200, 5120
+
+            def read1(self, _):
+                if self.tell():
+                    go.wait(60)
+                part = self.read(1024)
+                self.length -= len(part)
+                return part
+        listed, said = ("c" * 40, {"art/a.svg": (drift.blob(big), False)}), io.StringIO()
+
+        def heard(text):
+            print(text, file=said)
+            if said.getvalue().count("to go") == 2:     # it was said twice while nothing came
+                go.set()
+        with mock.patch.object(drift, "tree", lambda _: listed), mock.patch.object(drift, "get", self.get), mock.patch("urllib.request.urlopen", lambda call, timeout: Slow(big)), mock.patch.object(drift, "tell", heard):
+            drift.copy(self.row, True)
+            self.assertRegex(said.getvalue(), r"\A(art: 0 of 1 files, 1 KB of 5 of the next at [01] KB a second, \d+ s to go\n){2}art: 1 of 1 files\n\Z")
+            go.clear()
+            lines = []
+            with mock.patch.object(drift, "WHOLE", 2.5), mock.patch.object(drift, "tell", lines.append):     # it never ends: after the last second nobody speaks of it
+                call = drift.urllib.request.Request("https://raw.githubusercontent.com/a/b/c/art/a.svg")
+                self.assertRaisesRegex(drift.Unreachable, "no whole answer", drift.fetch, call, lambda size, most: lines.append(size))
+                self.assertEqual(lines, [1024, 1024])
+                go.set()
+                time.sleep(1.2)
+                self.assertEqual(lines, [1024, 1024])
+
+    def test_what_is_kept_is_used_only_when_it_is_what_the_owner_lists(self):
+        new, asked, real = drift.blob(b"new"), [], drift.get
+        listen = lambda url, **_: asked.append(url.rsplit("/", 1)[-1]) or real(url)
+        outside = self.root / "outside"
+        outside.write_bytes(b"new")
+        wrong = {"another text": lambda p: p.write_bytes(b"old"), "half": lambda p: p.write_bytes(b"ne"), "a link": lambda p: p.symlink_to(outside), "a folder": lambda p: (p.mkdir(), (p / "x").write_bytes(b"x")), "a pipe": os.mkfifo, "right": lambda p: p.write_bytes(b"new")}
+        for what, make in wrong.items():
+            (self.root / "mine/a.svg").write_bytes(b"old")
+            (self.root / "mine/b.svg").write_bytes(b"b")
+            (self.root / "mine/b.svg").chmod(0o755)
+            home = drift.Stock("art", ()).home
+            home.mkdir(parents=True)
+            make(home / new)
+            (home / "f.part").write_bytes(b"a kill left it")
+            asked.clear()
+            with mock.patch.object(drift, "get", listen):
+                self.assertEqual(drift.copy(self.row, True)[2], [], what)
+            self.assertEqual((asked, (self.root / "mine/a.svg").read_bytes(), outside.read_bytes(), home.exists()), ([] if what == "right" else ["a.svg"], b"new", b"new", False), what)
+
+    def test_a_place_that_cannot_keep_costs_no_repair(self):
+        with tempfile.TemporaryDirectory() as other:
+            (Path(other) / "drift/kept").mkdir(parents=True)
+            (Path(other) / "drift/kept/mine").write_bytes(b"not ours")
+            (self.root / "build").symlink_to(other)     # nothing is written or deleted behind a link
+            self.assertEqual(drift.copy(self.row, True)[1:], (["mine/a.svg", "mine/b.svg", "mine/gone.svg"], []))
+            self.assertEqual([p.name for p in Path(other).rglob("*") if p.is_file()], ["mine"])
+            (self.root / "build").unlink()
+        (self.root / "mine/a.svg").write_bytes(b"old")
+        opened = Path.open
+
+        def no_room(path, *given, **more):
+            if path.name.endswith(".part"):
+                raise OSError(28, "full")
+            return opened(path, *given, **more)
+        with mock.patch.object(Path, "open", no_room), mock.patch("sys.stderr", io.StringIO()) as said:
+            self.assertEqual(drift.copy(self.row, True)[1:], (["mine/a.svg"], []))
+        self.assertIn("art: nothing is kept for the next run", said.getvalue())
+        self.assertFalse((self.root / "build/drift/kept").exists())
+
+        class Closed(io.StringIO):
+            def write(self, _):
+                raise BrokenPipeError
+        (self.root / "mine/a.svg").write_bytes(b"old")
+        for nobody in (Closed(), None):
+            with mock.patch("sys.stderr", nobody), contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(drift.look(self.row, mock.Mock(repair=True))["left"], [])
+            self.assertEqual(out.getvalue(), "")
+        kept, real = self.root / "build/drift/kept", drift.aside
+
+        def tight(*given):     # there is room for the repair, or for what is kept
+            if kept.exists():
+                raise OSError(28, "full")
+            return real(*given)
+        for mode in (0o755, 0o000):     # and a folder of another run that may not be read
+            (self.root / "mine/a.svg").write_bytes(b"old")
+            home = drift.Stock("art", ()).home
+            home.mkdir(parents=True)
+            home.chmod(mode)
+            with mock.patch.object(drift, "aside", tight if mode else real), mock.patch("sys.stderr"):
+                self.assertEqual(drift.copy(self.row, True)[1:], (["mine/a.svg"], []))
+            if mode:
+                self.assertFalse(kept.exists())
+            else:
+                home.chmod(0o755)
+        read, write = os.pipe()
+        os.close(read)
+        self.assertEqual(subprocess.run([sys.executable, "-c", "from common.drift import tell; tell('art: looking'); tell('art: 1 of 1 files')"], cwd=Path(drift.__file__).parents[1], stderr=write).returncode, 0)
+        os.close(write)
+
     def test_a_new_file_that_git_does_not_know_is_kept(self):
         (self.root / "mine/new.svg").write_bytes(b"drawn today")
         faults, done, left = drift.copy(self.row, True)
@@ -317,7 +558,7 @@ class Drift(unittest.TestCase):
         real = drift.get
         (self.root / "elsewhere").mkdir()
 
-        def slow(url):
+        def slow(url, **_):
             for name in ("a.svg", "b.svg", "gone.svg"):
                 (self.root / "mine" / name).write_bytes(b"drawn just now")
             return real(url)
@@ -535,7 +776,8 @@ class Drift(unittest.TestCase):
             with placed(second_breaks, before=2), mock.patch.object(drift, "back", mock.Mock() if killed else drift.back), self.assertRaises(KeyboardInterrupt):
                 drift.copy(self.row, True)
             self.assertEqual(look(), {"a.svg": b"new" if killed else b"old", half: b"half", "gone.svg": b"gone"})
-            self.assertEqual(drift.copy(self.row, True)[1:], (["mine/a.svg"] * (not killed) + ["mine/b.svg", "mine/gone.svg"], []))
+            with mock.patch.object(drift, "get", side_effect=AssertionError("all of it is here")):     # each file is the old or the new one, whole, and the next repair ends it without the owner
+                self.assertEqual(drift.copy(self.row, True)[1:], (["mine/a.svg"] * (not killed) + ["mine/b.svg", "mine/gone.svg"], []))
             self.assertEqual(look(), {"a.svg": b"new", "b.svg": b"b", half: b"half"})
             self.assertEqual(drift.copy(self.row, True), ([], [], []))
 
@@ -631,6 +873,36 @@ class Drift(unittest.TestCase):
                     self.assertEqual(self.get("https://x.co/", 1), b'{"truncated": false}')
                 else:
                     self.assertRaisesRegex(drift.Unreachable, f"answers {status}", self.get, "https://x.co/", 1)
+
+    def test_a_busy_host_is_asked_again_as_long_as_there_is_time(self):
+        class Answer(BytesIO):
+            status, length = 200, 0
+        now, slept = [1000.0], []
+
+        def sleep(seconds):
+            slept.append(seconds)
+            now[0] += seconds
+
+        def ask(answers, until):
+            now[0] = 1000.0
+            slept.clear()
+            answers = iter(answers)
+
+            def opened(call, timeout):
+                code, said = next(answers)
+                if code == 200:
+                    return Answer(b"page")
+                raise urllib.error.HTTPError(call.full_url, code, "busy", {"Retry-After": said} if said else {}, None)
+            with mock.patch("urllib.request.urlopen", opened), mock.patch("time.sleep", sleep), mock.patch("time.monotonic", lambda: now[0]), mock.patch("time.time", lambda: now[0]):
+                return self.get("https://x.co/", until=until)
+        moment = "Thu, 01 Jan 1970 00:17:20 GMT"     # forty seconds after the thousandth
+        for answers, waited in (([(429, "68"), (200, "")], [68]), ([(503, moment), (200, "")], [40]), ([(429, "0"), (200, "")], [1]), ([(429, "soon"), (200, "")], [2]),
+                                ([(429, "")] * 7 + [(200, "")], [2, 4, 8, 16, 32, 60, 60])):     # more often than an ordinary fault is tried
+            self.assertEqual((ask(answers, 1900), slept), (b"page", waited))
+        for until in (0, 1050):     # no time was given, or the pause is longer than what is left
+            self.assertRaisesRegex(drift.Unreachable, "answers 429", ask, [(429, "68")] * 4, until)
+            self.assertEqual([s for s in slept if s], [2, 6, 18])
+        self.assertRaisesRegex(drift.Unreachable, "answers 500", ask, [(500, "")] * 4, 1900)
 
     def test_a_refused_answer_says_why(self):
         for answer, why in ((b'{"a": 1, "a": 2}', "the name 'a' stands twice"), (b'{"a": NaN}', "NaN is no JSON"), (b"[1]", "another kind"), (b"<p>", "Expecting value"),
@@ -924,12 +1196,14 @@ class Drift(unittest.TestCase):
             self.assertIn("build it again", drift.live({}, built)[0])
             (built / "a.js").write_bytes(b"script")
         # Each file was right once, and never all together: no proof.
-        turn = []
+        turn, given = [], set()
 
-        def flapping(url, **_):
+        def flapping(url, until):
+            given.add(until)
             path = url.partition("?")[0].removeprefix(home + "/")
             turn.append(path)
             return b"old" if path == ("a.js" if turn.count(path) % 2 else "") else served.get(path)
         clock = iter(range(1000))
         with mock.patch.object(drift, "facts", shell.facts), mock.patch.object(drift, "get", flapping), mock.patch("time.sleep"), mock.patch("time.monotonic", lambda: next(clock)):
             self.assertTrue(drift.live({}, built, 20))
+        self.assertEqual(given, {20})     # a busy host has the time that the publication has

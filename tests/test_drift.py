@@ -344,7 +344,7 @@ class Rows(unittest.TestCase):
         (self.root / "tools").mkdir(parents=True)
         shutil.copytree(ROOT / "tools/common", self.root / "tools/common", ignore=shutil.ignore_patterns("node_modules", "__pycache__"))
         # The program itself, with a network that gives one answer for every address.
-        (self.root / "look.py").write_text("import sys\nfrom pathlib import Path\nsys.path.insert(0, 'tools')\nfrom common import drift\ndef get(url, tries=4):\n    answer = Path('../answer')\n    if not answer.exists():\n        raise drift.Unreachable(url + ': down')\n    return answer.read_bytes()\ndrift.get = get\nsys.exit(drift.main())\n")
+        (self.root / "look.py").write_text("import sys\nfrom pathlib import Path\nsys.path.insert(0, 'tools')\nfrom common import drift\ndef get(url, *_, **__):\n    answer = Path('../answer')\n    if not answer.exists():\n        raise drift.Unreachable(url + ': down')\n    return answer.read_bytes()\ndrift.get = get\nsys.exit(drift.main())\n")
         family = json.loads((ROOT / "family.json").read_text())
         family["rows"] = [{"name": "art", "kind": "copy", "owner": "x/y", "folders": {"mine": "art"}}, {"name": "colours", "kind": "values", "owner": "x/y", "source": "p.json", "here": "p.json", "under": "roles"},
                           {"name": "ours", "kind": "made", "here": ["p.json"], "check": ["true"]}, {"name": "website", "kind": "live"}, {"name": "about", "kind": "about"}, {"name": "family", "kind": "family"}]
@@ -422,7 +422,7 @@ class Spoiled(Rows):
 from pathlib import Path
 sys.path.insert(0, 'tools')
 from common import drift
-def get(url, tries=4):
+def get(url, *_, **__):
     url = url.split('?drift=')[0]
     with open('../asked', 'a') as asked:
         asked.write(url + '\\n')
