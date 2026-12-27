@@ -25,7 +25,7 @@ Sections: 7 | Checklist items: 52
 | [ ]    | D01 T01 §13 | Rows of the family list and proof of every importer       | third-party | 5     |
 | [x]    | D01 T01 §15 | Site kit that writes whole files and survives bad answers | none        | 13    |
 | [x]    | D01 T01 §16 | Site kit that takes no answer that says two things        | none        | 6     |
-| [ ]    | D01 T01 §17 | Site kit that takes no part of an answer and says why     | none        | 11    |
+| [x]    | D01 T01 §17 | Site kit that takes no part of an answer and says why     | none        | 11    |
 | [ ]    | D01 T01 §19 | Site kit that names what it could not take back           | third-party | 2     |
 
 ### Phase 2: More events
@@ -61,6 +61,6 @@ Sections: 3 | Checklist items: 7
 | [ ]    | D01 T01 §18 | Older website online again in one step      | owner-decision | 3     |
 | [ ]    | D01 T01 §20 | Drift run that sums up what it went on with | owner-decision | 2     |
 
-Progress: 14/20 verified sections, 1 ready to run now.
+Progress: 15/20 verified sections, 0 ready to run now.
 
 Checklist: 138/152 items completed (includes Commit items).

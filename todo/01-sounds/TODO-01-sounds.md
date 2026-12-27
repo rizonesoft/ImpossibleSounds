@@ -49,7 +49,7 @@ title: "TODO-01 -- Impossible Sounds"
 | 14 | §14 | Picture for shared links on GitHub | -- | [ ] |
 | 15 | §15 | Site kit that writes whole files and survives bad answers | §1 | [x] |
 | 16 | §16 | Site kit that takes no answer that says two things | §15 | [x] |
-| 17 | §17 | Site kit that takes no part of an answer and says why | §16 | [ ] |
+| 17 | §17 | Site kit that takes no part of an answer and says why | §16 | [x] |
 | 18 | §18 | Older website online again in one step | -- | [ ] |
 | 19 | §19 | Site kit that names what it could not take back | §17 | [ ] |
 | 20 | §20 | Drift run that sums up what it went on with | §17 | [ ] |
@@ -633,6 +633,9 @@ Smaller things of `tools/common/drift.py`, named by the plan review and the roun
 - [x] Commit: `site kit: a part of an answer is no answer`
 
 **Test checkpoint:** `python3 -m unittest tests.test_site tests.test_drift` exits 0, and the tests of the first six items fail with `tools/common/` of 21858f9.
+
+> **Verified:** 2026-12-27 | §17 | d367579b78a59205b5756b9632d286fbfa387e27
+> **Review:** `docs/reviews/d01-t01-s17.json`
 
 ## 18. Older website online again in one step
 
