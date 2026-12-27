@@ -53,13 +53,14 @@ Sections: 3 | Checklist items: 22
 
 ### Phase 99: Manual, operator only
 
-Sections: 2 | Checklist items: 5
+Sections: 3 | Checklist items: 7
 
-| Status | Reference   | Deliverable                            | Needs          | Items |
-| ------ | ----------- | -------------------------------------- | -------------- | ----- |
-| [ ]    | D01 T01 §14 | Picture for shared links on GitHub     | operator       | 2     |
-| [ ]    | D01 T01 §18 | Older website online again in one step | owner-decision | 3     |
+| Status | Reference   | Deliverable                                 | Needs          | Items |
+| ------ | ----------- | ------------------------------------------- | -------------- | ----- |
+| [ ]    | D01 T01 §14 | Picture for shared links on GitHub          | operator       | 2     |
+| [ ]    | D01 T01 §18 | Older website online again in one step      | owner-decision | 3     |
+| [ ]    | D01 T01 §20 | Drift run that sums up what it went on with | owner-decision | 2     |
 
-Progress: 14/19 verified sections, 1 ready to run now.
+Progress: 14/20 verified sections, 1 ready to run now.
 
-Checklist: 138/150 items completed (includes Commit items).
+Checklist: 138/152 items completed (includes Commit items).

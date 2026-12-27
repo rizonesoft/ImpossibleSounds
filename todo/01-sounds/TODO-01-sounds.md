@@ -52,6 +52,7 @@ title: "TODO-01 -- Impossible Sounds"
 | 17 | §17 | Site kit that takes no part of an answer and says why | §16 | [ ] |
 | 18 | §18 | Older website online again in one step | -- | [ ] |
 | 19 | §19 | Site kit that names what it could not take back | §17 | [ ] |
+| 20 | §20 | Drift run that sums up what it went on with | §17 | [ ] |
 
 ## 1. Outside review of the first version
 
@@ -670,6 +671,25 @@ When `copy()` or `made()` in `tools/common/drift.py` breaks off at a later file 
 - [ ] Commit: `site kit: a half that stays is named`
 
 **Test checkpoint:** `python3 -m unittest tests.test_site tests.test_drift` exits 0.
+
+## 20. Drift run that sums up what it went on with
+
+A run of Drift that goes on with what an older one had fetched says so in the log of its steps alone. The completion review of §17 named one summary on the page of the run as better. The operator decides whether that is wanted here: every drift that needs a person has its issue already, and a repair works the same without it.
+
+**Phase:** 99
+**Needs:** owner-decision
+**Surface:** no
+**Threat model:** GitHub's runner, Python 3.13 or newer. Names in a report come from other repositories and are input from outside: none may become markup or a link in the summary.
+
+**Build order:**
+
+1. Write the decision of the operator into this section. Done when: it says yes or no, with its date.
+2. With a yes, write the summary. Done when: the test checkpoint passes.
+
+- [ ] Let `.github/workflows/drift.yml` write to `$GITHUB_STEP_SUMMARY` how many files came from the cache, were refused there and were fetched, and whether the cache was saved. Done when: a test in `tests/test_drift.py` runs the step on a look that went on with one good and one cut-off file and finds the three counts, and a run of Drift on GitHub shows them on its page. Cheaper substitute: the lines in the log.
+- [ ] Commit: `drift: a run sums up what it went on with`
+
+**Test checkpoint:** `python3 -m unittest tests.test_drift` exits 0.
 
 ## Verification
 
