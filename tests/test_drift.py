@@ -8,9 +8,13 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import threading
+import tracemalloc
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -125,6 +129,31 @@ class Sources(unittest.TestCase):
                     file.write_text("new")
                 done = subprocess.run(["bash", "-e", "-c", step(FLOW, "sources")], cwd=root, env=env, capture_output=True, text=True)
                 self.assertEqual((done.returncode, git("diff", "--cached", "--name-only", "-z").split("\0")[:-1]), (0, [name] if name else []), (name, done.stderr))
+
+    def test_what_was_fetched_is_kept_for_the_next_look(self):
+        """Restored before the look and saved after it however it ended; the artifact of the reports does not carry it."""
+        look = re.search(r"(?ms)^  look:\n(.*?)(?=^  \S)", FLOW)[1]
+        parts = ["\n".join(line.split("     #")[0].rstrip() for line in part.splitlines() if not line.lstrip().startswith("#")) for part in re.split(r"(?m)^      - ", look)[1:]]
+        at = lambda words: next(n for n, part in enumerate(parts) if part.startswith(words))
+        back, sources, kept, save = (at(words) for words in ("uses: actions/cache/restore@", "id: sources\n", "id: kept\n", "uses: actions/cache/save@"))
+        self.assertEqual([back + 1, sources + 1, kept + 1], [sources, kept, save])
+        place, key = "          path: build/drift/kept\n", "          key: drift-kept-${{ github.run_id }}-${{ github.run_attempt }}"
+        for part in (parts[back], parts[save]):
+            self.assertIn(place + key, part)
+        self.assertIn("\n          restore-keys: drift-kept-", parts[back])
+        for part in (parts[kept], parts[save]):
+            self.assertIn("\n        if: always()", part)
+        self.assertLess(int(re.search(r"\n        timeout-minutes: (\d+)", parts[sources])[1]), int(re.search(r"(?m)^    timeout-minutes: (\d+)", look)[1]))
+        self.assertIn("            build/drift\n            !build/drift/kept", parts[at("if: always()\n        uses: actions/upload-artifact@")])
+        for before, after in ((None, ["none"]), ([], ["none"]), (["0a1b"], ["0a1b"]), ([".part"], [".part"])):
+            with tempfile.TemporaryDirectory() as root:
+                folder = Path(root, "build/drift/kept")
+                if before is not None:
+                    folder.mkdir(parents=True)
+                    for name in before:
+                        (folder / name).write_text("x")
+                subprocess.run(["bash", "-e", "-c", step(FLOW, "kept")], cwd=root, check=True)
+                self.assertEqual([p.name for p in folder.iterdir()], after)
 
 
 class Land(Hub):
@@ -438,6 +467,7 @@ sys.exit(drift.main())
         self.right = {self.TREE: self.listed(("art/a.svg", "mine")), self.COLOURS: '{"roles": {"blue": "#00f"}}', self.FAMILY: json.dumps({"members": self.links}), self.box: json.dumps(facts["about"]),
                       home + "/": "page", f"{home}/{shell.MARK}": (self.root / "build" / shell.MARK).read_text()}
         self.kinds = {"art": self.TREE, "colours": self.COLOURS, "family": self.FAMILY, "about": self.box}
+        self.program = "look.py"
         subprocess.run(["git", "add", "."], cwd=self.root, check=True)
         self.before = self.files()
 
@@ -447,16 +477,21 @@ sys.exit(drift.main())
     def look(self, **spoiled):
         """The report by row, after one address each got another answer. Nothing here may change, whatever it was."""
         answers = self.right | spoiled.pop("more", {}) | {self.kinds[row]: said for row, said in spoiled.items()}
+        rows = self.report(answers)
+        self.assertEqual(self.files(), self.before, spoiled)
+        return rows
+
+    def report(self, answers):
+        """The report by row; ... is no answer."""
         there, report = self.root.parent, self.root.parent / "report"
-        (there / "answers").write_text(json.dumps({url: said for url, said in answers.items() if said is not Ellipsis}))     # ...: no answer
+        (there / "answers").write_text(json.dumps({url: said for url, said in answers.items() if said is not Ellipsis}))
         for old in (report, there / "asked"):
             old.unlink(missing_ok=True)
-        done = subprocess.run([sys.executable, "-B", "look.py", "--repair", "--built", "build", "--report", str(report)], cwd=self.root, capture_output=True, text=True, timeout=60)
+        done = subprocess.run([sys.executable, "-B", self.program, "--repair", "--built", "build", "--report", str(report)], cwd=self.root, capture_output=True, text=True, timeout=60)
         self.assertTrue(report.exists(), done.stderr)
         rows = json.loads(report.read_text(encoding="utf-8"))
         self.assertEqual(sorted(r["name"] for r in rows), ["about", "art", "colours", "family", "ours", "website"])
         self.code = done.returncode
-        self.assertEqual(self.files(), self.before, spoiled)
         return {r["name"]: r for r in rows}
 
     def only(self, row, state, **spoiled):
@@ -501,6 +536,103 @@ sys.exit(drift.main())
             for said in ("null", ...):
                 self.only(row, "unreachable", **{row: said})
         self.assertEqual(self.only("colours", "changed", colours=None)["left"], ["its source is gone"])
+
+    def other(self, *lines):
+        """The same program, with these lines before it starts."""
+        self.program = "other.py"
+        (self.root / self.program).write_text((self.root / "look.py").read_text().replace("sys.exit(", "\n".join(lines) + "\nsys.exit("))
+        self.before = self.files()
+
+    def test_a_part_of_an_answer_is_none(self):
+        """A server of its own, asked by the kit's own get(): whole JSON that says something else than what is here, and only 200 makes it an answer."""
+        part, there = {}, self.root.parent
+
+        class Server(BaseHTTPRequestHandler):
+            def do_GET(self):
+                url = unquote(self.path[1:]).split("?drift=")[0]
+                said = json.loads((there / "answers").read_text()).get(url)
+                self.send_response(404 if said is None else part.get(url, 200))
+                self.send_header("Content-Length", str(len((said or "").encode())))
+                self.end_headers()
+                self.wfile.write((said or "").encode())
+
+            def log_message(self, *_):
+                pass
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Server)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        (self.root / "look.py").write_text(f"""import sys, time, urllib.request
+from urllib.parse import quote
+sys.path.insert(0, 'tools')
+from common import drift
+opened = urllib.request.urlopen
+urllib.request.urlopen = lambda call, timeout: opened(urllib.request.Request('http://127.0.0.1:{server.server_port}/' + quote(call.full_url, safe=''), method=call.get_method()), timeout=timeout)
+time.sleep = lambda seconds: None
+sys.exit(drift.main())
+""")
+        self.before = self.files()
+        self.assertEqual(({r["state"] for r in self.look().values()}, self.code), ({"in step"}, 0))     # so the server is right in all but one
+        for row, said in (("art", self.listed(("art/b.svg", "newer"))), ("colours", '{"roles": {"blue": "#fff"}}'), ("family", json.dumps({"members": self.links[:-1]})), ("about", json.dumps(json.loads(self.right[self.box]) | {"description": "other"}))):
+            more = {self.ART + "b.svg": "newer"}
+            for status in (203, 206):
+                part.clear()
+                part[self.kinds[row]] = status
+                self.assertIn(f"answers {status}", self.only(row, "unreachable", **{row: said}, more=more)["left"][0])
+            part.clear()
+            self.assertEqual((self.report(self.right | more | {self.kinds[row]: said})[row]["state"], self.files() != self.before), ("changed", row in ("art", "family")), row)
+            now = self.files()
+            for path in now.keys() - self.before:
+                (self.root / path).unlink()
+            for path, was in self.before.items():
+                if now.get(path) != was:
+                    (self.root / path).write_bytes(was[0])
+
+    def test_a_refused_answer_names_what_was_wrong(self):
+        for row, url in self.kinds.items():
+            for more, why in (('"n": 1, "n": 2', "the name 'n' stands twice"), ('"half \\ud800": 1, "half \\ud800": 2', "half \\\\ud800' stands twice"), (f'"{"n" * 999}": 1, "{"n" * 999}": 2', "the name '" + "n" * 60 + "' stands"), ('"n": NaN', "NaN"), ('"n": ', "Expecting value")):
+                left = self.only(row, "unreachable", **{row: f"{self.right[url][:-1]}, {more}}}"})["left"]
+                self.assertIn(why, left[0])
+                self.assertLess(len("".join(left)), 400)
+
+    def test_a_repair_that_breaks_off_at_its_second_file_leaves_none(self):
+        """The first file is in its place when the second one is refused: the report says nothing was repaired, and the folder says the same."""
+        self.other("from pathlib import Path", "put = Path.replace", "def replace(path, to):", "    if Path(to).name == 'b.svg':", "        assert Path('mine/a.svg').read_text() == 'newer'", "        raise OSError(28, 'No space left on device')", "    return put(path, to)", "Path.replace = replace")
+        said = self.listed(("art/a.svg", "newer"), ("art/b.svg", "newer"))
+        self.assertIn("No space left", self.only("art", "changed", art=said, more={self.ART + "a.svg": "newer", self.ART + "b.svg": "newer"})["left"][0])
+
+    def test_a_path_that_no_system_can_write_is_not_taken(self):
+        for path in ("art/" + "n" * 256, "art/" + "d/" * 2500 + "x"):
+            self.only("art", "unreachable", art=self.listed(("art/a.svg", "newer"), (path, "newer")), more={self.ART + "a.svg": "newer", self.ART + path[4:]: "newer"})
+            self.assertNotIn(self.ART, (self.root.parent / "asked").read_text())
+
+    def test_a_very_deep_list_takes_little_memory(self):
+        paths = [f"{n}/" + "d/" * 2000 + "x" for n in range(20)]     # each with folders of its own
+        said = self.listed(*((path, "x") for path in paths)).encode()
+        with mock.patch.object(drift, "get", lambda url, **_: said):
+            tracemalloc.start()
+            self.addCleanup(tracemalloc.stop)
+            self.assertEqual(sorted(drift.tree("x/y")[1]), sorted(paths))
+            self.assertLess(tracemalloc.get_traced_memory()[1], 20 << 20)     # the folders of all paths at once: 80 MB
+
+    def test_a_repair_that_broke_off_goes_on_where_it_stopped(self):
+        """On GitHub each look has a fresh checkout, and the cache brings what the one before it had fetched."""
+        names, kept, fresh = ("a.svg", "b.svg", "c.svg"), self.root / "build/drift/kept", self.root.parent / "fresh"
+        shutil.copytree(self.root, fresh)
+        answers = self.right | {self.TREE: self.listed(*((f"art/{name}", f"newer {name}") for name in names))} | {self.ART + name: f"newer {name}" for name in names}
+        asked = lambda: [url[len(self.ART):] for url in (self.root.parent / "asked").read_text().split() if url.startswith(self.ART)]
+        row = self.report(answers | {self.ART + "c.svg": ...})["art"]
+        self.assertEqual((row["state"], row["repaired"], asked()), ("unreachable", [], list(names)))
+        self.assertEqual((self.root / "mine/a.svg").read_text(), "mine")
+        files = {path.read_text(): path for path in kept.rglob("*") if path.is_file()}
+        self.assertEqual(sorted(files), ["newer a.svg", "newer b.svg"])
+        files["newer b.svg"].write_text("newer")
+        shutil.copytree(kept, fresh / "build/drift/kept")
+        self.root = fresh
+        row = self.report(answers)["art"]
+        self.assertEqual((row["repaired"], row["left"], asked()), ([f"mine/{name}" for name in names], [], ["b.svg", "c.svg"]))
+        self.assertEqual([(self.root / "mine" / name).read_text() for name in names], [f"newer {name}" for name in names])
+        self.assertFalse((fresh / "build/drift/kept").exists())
 
 
 if __name__ == "__main__":
