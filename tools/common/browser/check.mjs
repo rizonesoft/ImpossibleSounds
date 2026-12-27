@@ -23,6 +23,10 @@ const pages = [...new Set(['index.html', ...(every ? names : kinds), '404.html']
 const faults = [], notes = mkdtempSync(join(tmpdir(), 'check-')), traces = shots ?? join(here, '../../../build');
 const looks = [[[390, 844, 'light'], [390, 844, 'dark']], [[1280, 800, 'light'], [1280, 800, 'dark']]];     // two pages at a time: other work shares the computer
 
+/* A step of a page can wait without end, as a promise does in Firefox without scripts, and so can the closing after it. */
+const LIMIT = Number(process.env.CHECK_LIMIT || 1800) * 1000;
+const within = (work, time, what) => { let clock; return Promise.race([work, new Promise((_, stop) => { clock = setTimeout(() => stop(new Error(`${what} takes longer than ${time / 1000} seconds`)), time); })]).finally(() => clearTimeout(clock)); };
+
 /* Every context of a browser writes down what happens in it; only the one a fault was found in is kept. */
 function watched(browser, engine) {
   const make = browser.newContext.bind(browser), open = new Set(), files = new Map(), places = new Map(), sizes = new Map();
@@ -48,8 +52,8 @@ function watched(browser, engine) {
     where: context => { const one = files.has(context) ? context : [...open].pop() ?? last; return one ? at(one) : ''; },
     most: () => most,
     async end() {
-      for (const context of [...open]) await context.close().catch(() => {});
-      await browser.close();
+      for (const context of [...open]) await within(context.close(), Math.min(LIMIT, 30000), 'closing').catch(() => {});
+      await within(browser.close(), Math.min(LIMIT, 30000), 'closing').catch(() => {});     // the end of this process ends a browser that does not answer
       const there = join(traces, `trace-${engine}.zip`);
       rmSync(there, {force: true});
       const first = kept.find(file => file && existsSync(file));     // the one of a page that could not be closed is not there
@@ -99,7 +103,8 @@ try {
       }
       const most = watch.most();
       if (!existsSync(own)) throw new Error('tools/browser/product.mjs is not there: nothing proves what only this website does');
-      await (await import(pathToFileURL(own))).default({browser, engine, address: site.address, say: (text, context) => watch.say(text + watch.where(context), context), folder, shots, most});
+      const {default: product} = await import(pathToFileURL(own));
+      await within(product({browser, engine, address: site.address, say: (text, context) => watch.say(text + watch.where(context), context), folder, shots, most}), LIMIT, 'tools/browser/product.mjs');
     } catch (error) {
       if (watch) watch.say(`${engine}${watch.where(error.context)}: ${error.stack}`, error.context);
       else { faults.push(engine); console.error(`FAIL ${engine} does not start: ${error.message}\n     tools/common/browser/all.sh runs the check in a container that has all three`); }

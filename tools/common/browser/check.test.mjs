@@ -79,6 +79,12 @@ test('a test that breaks off is a fault, and everything is closed', async () => 
   for (const name of names) assert.ok(existsSync(trace(root, name)));
 });
 
+test('a step that never ends is a fault after the limit, and so the run ends', async () => {
+  const root = repository('', "export default async ({browser, address}) => { const context = await browser.newContext(), page = await context.newPage(); context.close = () => new Promise(() => {}); await page.goto(address); await page.evaluate(() => new Promise(() => {})); };"), {status, err} = await check(root, {CHECK_LIMIT: '3'});
+  assert.equal(status, 1);
+  for (const name of names) assert.match(err, new RegExp(`FAIL ${name} on / at 1280 light: Error: tools/browser/product.mjs takes longer than 3 seconds`));
+});
+
 test('the small screen is one to touch, with two pixels to one', async () => {
   const root = repository('<script>if (innerWidth < 800 ? devicePixelRatio === 2 && "ontouchstart" in window : devicePixelRatio === 1) throw new Error("as on the desk");</script>'), {status, err} = await check(root);
   assert.equal(status, 1);
