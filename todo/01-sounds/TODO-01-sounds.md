@@ -51,6 +51,7 @@ title: "TODO-01 -- Impossible Sounds"
 | 16 | §16 | Site kit that takes no answer that says two things | §15 | [x] |
 | 17 | §17 | Site kit that takes no part of an answer and says why | §16 | [ ] |
 | 18 | §18 | Older website online again in one step | -- | [ ] |
+| 19 | §19 | Site kit that names what it could not take back | §17 | [ ] |
 
 ## 1. Outside review of the first version
 
@@ -602,9 +603,11 @@ GitHub has no way for a program to set the picture that is shown when somebody s
 
 ## 17. Site kit that takes no part of an answer and says why
 
+> **Started:** 2026-12-27T07:48Z
+
 Smaller things of `tools/common/drift.py`, named by the plan review and the round of §16 and asked of Impossible Icons, whose kit it is (1798220883365210-2c1f02 and 1798222397934369-a70b6e): it took status 206, a part of an answer; a refused answer did not say which name stood twice; a repair of several files that broke off said that nothing was written; a name longer than the file system allows did the same; and a very deep path took much memory.
 
-**Corrected 2026-12-27:** Impossible Icons repaired all of it (its answers 1798252598142625-adcb48 and 1798252599315910-8f776d) and asked to take the kit at `74dc2e0` (1798356026007588-70fc03), so the Need `third-party` is gone. The kit is in this repository since e3cdf58, as the repair of the round of §16, so this section takes no kit: it proves it with the real program and does what the request asks beside it, a step in `.github/workflows/drift.yml` that keeps what a look had fetched when it broke off. The item about `made()` measures the copies of the folder alone, because the generators take their time with one copy or with four.
+**Corrected 2026-12-27:** Impossible Icons repaired all of it (its answers 1798252598142625-adcb48 and 1798252599315910-8f776d) and asked to take the kit at `74dc2e0` (1798356026007588-70fc03), so the Need `third-party` is gone. The kit is in this repository since e3cdf58, as the repair of the round of §16, so this section takes no kit: it proves it with the real program and does what the request asks beside it, a step in `.github/workflows/drift.yml` that keeps what a look had fetched when it broke off. The item about `made()` measures the copies of the folder alone, because the generators take their time with one copy or with four. After the plan review the test of the status tries 203 beside 206 and shows that the same answer with 200 does change something; a break-off is tried from the first look to the whole repair, with a file in the cache that is cut off; a deep tree is measured; the kit of 34c5347 is named by its commit here, 21858f9; and a half that cannot be taken back stands in §19.
 
 **Phase:** 1
 **Needs:** none
@@ -613,20 +616,22 @@ Smaller things of `tools/common/drift.py`, named by the plan review and the roun
 
 **Build order:**
 
-1. Prove the kit in `tests/test_drift.py`. Done when: each test of the first four items fails with `tools/common/` of 34c5347 and passes with the one here.
+1. Prove the kit in `tests/test_drift.py`. Done when: each test of the first six items fails with `tools/common/` of 21858f9, which is the kit at 34c5347, for the reason that its item names, and passes with the one here.
 2. Add the steps of the cache to `.github/workflows/drift.yml`, each with its test. Done when: a run of Drift on GitHub is green with them.
 
-- [ ] Prove that `fetch()` in `tools/common/drift.py` takes no status but 200. Done when: a test in `tests/test_drift.py` lets a server of its own answer 206 with whole JSON that would change or delete a file here, for `copy`, `values`, `family` and `about` one at a time, and finds only that row unreachable, "206" in `left` and every local file as it was. Cheaper substitute: a look at the length alone.
+- [ ] Prove that `fetch()` in `tools/common/drift.py` takes no status but 200. Done when: a test in `tests/test_drift.py` lets a server of its own give another answer for `copy`, `values`, `family` and `about`, one at a time: with 203 and with 206 only that row is unreachable, the status stands in `left` and every local file is as it was; with 200 the same bytes make the row changed, and those of `copy` and `family` change a file here. Cheaper substitute: a look at the length alone, or a guard against 206 alone.
 - [ ] Prove that `told()` in `tools/common/drift.py` names what stood twice or was no JSON. Done when: a test in `tests/test_drift.py` finds in `left`, for each of the four rows, a name that stands twice, the first 60 characters of a long one, half a pair of surrogates as an escape, NaN and an answer that is cut off, and no `left` is longer than 400 characters. Cheaper substitute: one sentence for all.
 - [ ] Prove that `copy()` in `tools/common/drift.py` takes its half back when a later file cannot be put in its place. Done when: a test in `tests/test_drift.py` refuses the second replacement after it saw the first file in its place, and finds `repaired` empty, the reason in `left` and every local file as it was. Cheaper substitute: the test with one file.
 - [ ] Prove that `tree()` in `tools/common/drift.py` refuses a path that no file system here can hold before a file is asked for. Done when: a test in `tests/test_drift.py` offers a newer file beside a name of 256 bytes and beside a path of 5000, and finds the row unreachable, no file asked for and every local file as it was. Cheaper substitute: an error in the middle of the repair.
+- [ ] Prove that `tree()` in `tools/common/drift.py` reads a very deep list in little memory. Done when: a test in `tests/test_drift.py` offers 20 paths that are 2,000 folders deep and under 4096 bytes, gets all 20 back, and the peak stays under 20 MB. Cheaper substitute: the path of 5000, which is refused before its folders are looked at.
+- [ ] Prove that a repair which broke off goes on where it stopped. Done when: a test in `tests/test_drift.py` breaks a look off at the third of three files, takes `build/drift/kept` into a fresh checkout with one of its two files cut off, and finds that the next look asks for the cut-off and the missing file alone, repairs all three and leaves no `build/drift/kept`. Cheaper substitute: a cache that is saved and never read.
 - [ ] Read that `tools/common/issue.py` and `.github/workflows/drift.yml` do not contradict each other about `--repaired`. Done when: the first lines of `tools/common/issue.py` name no user of `--repaired`, and `drift.yml` hands the names over by itself, as the test of `Sources` proves. Cheaper substitute: a note here.
-- [ ] Keep in `.github/workflows/drift.yml` what a look had fetched when it broke off: `actions/cache/restore@v6` of `build/drift/kept` before the step `sources`, a bound of 25 minutes on that step, and after it, always, a step that puts a file there when nothing is left and `actions/cache/save@v6`. Done when: a test in `tests/test_drift.py` reads the order, the same path and key in both, `always()` and the bound, and runs the step between them with no folder, an empty one and one that holds a file, which stays; and a run of Drift on GitHub at the pushed commit saves the cache and the next one restores it. Cheaper substitute: the two cache steps alone, which give the next look the files of an older one again.
+- [ ] Keep in `.github/workflows/drift.yml` what a look had fetched when it broke off: `actions/cache/restore@v6` of `build/drift/kept` before the step `sources`, a bound of 25 minutes on that step, and after it, always, a step that puts a file there when nothing is left and `actions/cache/save@v6`. Done when: a test in `tests/test_drift.py` reads the order, the same path in both, a key that no other run or attempt has, the prefix that finds the newest one, `always()` and the bound, and runs the step between them with no folder, an empty one and one that holds a file, which stays; and a run of Drift on GitHub at the pushed commit saves the cache and the next one restores that one and saves its own. Cheaper substitute: the two cache steps alone, which give the next look the files of an older one again.
 - [ ] Leave `build/drift/kept` out of the artifact `drift` in `.github/workflows/drift.yml`. Done when: the same test finds `!build/drift/kept` in the paths of the upload, and the artifact of that run on GitHub holds reports and no `kept`. Cheaper substitute: an artifact with every file that was fetched.
-- [ ] Measure the copies of the folder that `made()` in `tools/common/drift.py` makes for the four rows that can be made again. Done when: `docs/reviews/01-sounds/D01-T01-s17.md` names the seconds and the bytes of the four, and Impossible Icons, which keeps one copy for each row on purpose (1798218763228410-536f5c), was asked again if they take more than a minute. Cheaper substitute: a guess.
+- [ ] Measure the copies of the folder that `made()` in `tools/common/drift.py` makes for the four rows that can be made again. Done when: `docs/reviews/01-sounds/D01-T01-s17.md` names the commit, the command, and the seconds and bytes of four calls of `twin()`, and Impossible Icons, which keeps one copy for each row on purpose (1798218763228410-536f5c), was asked again if the four together take more than a minute. Cheaper substitute: a guess.
 - [ ] Commit: `site kit: a part of an answer is no answer`
 
-**Test checkpoint:** `python3 -m unittest tests.test_site tests.test_drift` exits 0, and the tests of the first four items fail with `tools/common/` of 34c5347.
+**Test checkpoint:** `python3 -m unittest tests.test_site tests.test_drift` exits 0, and the tests of the first six items fail with `tools/common/` of 21858f9.
 
 ## 18. Older website online again in one step
 
@@ -647,6 +652,24 @@ A wrong website is taken back today with `git revert`, the tests and a new build
 - [ ] Commit: `site: an older website goes online again in one step`
 
 **Test checkpoint:** `python3 -m unittest tests.test_drift` exits 0, and `python3 tools/drift.py --built build/site --live-only` with a build of the older commit exits 0 after the run.
+
+## 19. Site kit that names what it could not take back
+
+When `copy()` or `made()` in `tools/common/drift.py` breaks off at a later file and an earlier one cannot be put back either, `back()` says so on the error stream alone, and the report names no changed file. The plan review of §17 found it and it is asked of Impossible Icons, whose kit it is (1798357657549979-c0a91e). It takes a file system that refuses two things in a row; on GitHub's runner nothing of it is staged, and git has the old file. This section waits for the answer and takes the kit.
+
+**Phase:** 1
+**Needs:** third-party
+**Surface:** no
+**Threat model:** Linux (WSL and GitHub's runner), Python 3.13 or newer. One run writes at a time; a run killed at any point, a full disk, a refused replacement and a refused way back leave each old file whole or named in the report. Files of other repositories and answers of GitHub are input from outside, may be cut off, malformed, ambiguous, partial or missing, and are checked before use.
+
+**Build order:**
+
+1. Take `tools/common/` of Impossible Icons at the commit of its answer. Done when: `git ls-tree -r` names the same modes, digests and paths in both repositories.
+
+- [ ] Take the kit whose `back()` in `tools/common/drift.py` brings each file that it could not put back into the report. Done when: a test in `tests/test_drift.py` refuses the second replacement and the way back of the first, and finds the first file named in `left` or `repaired`; with the kit at 74dc2e0 it is in neither. Cheaper substitute: the line on the error stream.
+- [ ] Commit: `site kit: a half that stays is named`
+
+**Test checkpoint:** `python3 -m unittest tests.test_site tests.test_drift` exits 0.
 
 ## Verification
 
