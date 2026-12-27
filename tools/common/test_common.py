@@ -438,6 +438,22 @@ sys.exit(drift.main())"""
                 files.set()
                 self.assertEqual((heard.get(timeout=60), one.wait(60)), ("art: 2 of 2 files\n", 0))
 
+    def test_each_file_is_asked_for_once_at_the_commit_the_list_names(self):
+        for right, places in (("c" * 40, ["c" * 40] * 2), ("main", ["c" * 40, "main"] * 2)):     # main is asked only when the first has no answer
+            asked, there = [], {"art/a.svg": b"newer", "art/b.svg": b"b2"}
+            listed = "c" * 40, {name: (drift.blob(data), False) for name, data in there.items()}
+
+            def get(url, **_):
+                place, name = url.removeprefix("https://raw.githubusercontent.com/x/y/").split("/", 1)
+                asked.append(place)
+                return there[name] if place == right else None
+            for name in ("a.svg", "b.svg"):
+                (self.root / "mine" / name).write_bytes(b"old")
+            subprocess.run(["git", "add", "mine"], cwd=self.root, check=True)
+            with mock.patch.object(drift, "tree", lambda _: listed), mock.patch.object(drift, "get", get):
+                drift.copy(self.row, True)
+            self.assertEqual((asked, (self.root / "mine/a.svg").read_bytes()), (places, b"newer"))
+
     def test_a_large_file_is_counted_while_it_comes(self):
         go, big = threading.Event(), b"x" * 5120
 
