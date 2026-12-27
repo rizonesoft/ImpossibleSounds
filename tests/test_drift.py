@@ -137,14 +137,15 @@ class Sources(unittest.TestCase):
         at = lambda words: next(n for n, part in enumerate(parts) if part.startswith(words))
         back, sources, kept, save = (at(words) for words in ("uses: actions/cache/restore@", "id: sources\n", "id: kept\n", "uses: actions/cache/save@"))
         self.assertEqual([back + 1, sources + 1, kept + 1], [sources, kept, save])
-        place, key = "          path: build/drift/kept\n", "          key: drift-kept-${{ github.run_id }}-${{ github.run_attempt }}"
-        for part in (parts[back], parts[save]):
-            self.assertIn(place + key, part)
-        self.assertIn("\n          restore-keys: drift-kept-", parts[back])
-        for part in (parts[kept], parts[save]):
-            self.assertIn("\n        if: always()", part)
-        self.assertLess(int(re.search(r"\n        timeout-minutes: (\d+)", parts[sources])[1]), int(re.search(r"(?m)^    timeout-minutes: (\d+)", look)[1]))
-        self.assertIn("            build/drift\n            !build/drift/kept", parts[at("if: always()\n        uses: actions/upload-artifact@")])
+        # Word for word: what GitHub makes of another prefix, condition or pattern no test here can see. A run that broke off before its look saves nothing.
+        place = "        with:\n          path: build/drift/kept\n          key: drift-kept-${{ github.run_id }}-${{ github.run_attempt }}"
+        ran = "        if: always() && steps.sources.outcome != 'skipped'\n"
+        self.assertEqual(parts[back], f"uses: actions/cache/restore@v6\n{place}\n          restore-keys: drift-kept-")
+        self.assertEqual(parts[save], f"uses: actions/cache/save@v6\n{ran}{place}")
+        self.assertTrue(parts[kept].startswith(f"id: kept\n{ran}        run: |\n"), parts[kept])
+        self.assertIn("\n        timeout-minutes: 25\n", parts[sources])
+        self.assertIn("\n    timeout-minutes: 40\n", look)     # fifteen minutes are left to keep it
+        self.assertTrue(parts[at("if: always()\n        uses: actions/upload-artifact@")].rstrip().endswith("          name: drift\n          path: |\n            build/drift\n            !build/drift/kept\n          if-no-files-found: ignore"))
         for before, after in ((None, ["none"]), ([], ["none"]), (["0a1b"], ["0a1b"]), ([".part"], [".part"])):
             with tempfile.TemporaryDirectory() as root:
                 folder = Path(root, "build/drift/kept")
@@ -580,8 +581,13 @@ sys.exit(drift.main())
                 part[self.kinds[row]] = status
                 self.assertIn(f"answers {status}", self.only(row, "unreachable", **{row: said}, more=more)["left"][0])
             part.clear()
-            self.assertEqual((self.report(self.right | more | {self.kinds[row]: said})[row]["state"], self.files() != self.before), ("changed", row in ("art", "family")), row)
+            self.assertEqual(self.report(self.right | more | {self.kinds[row]: said})[row]["state"], "changed", row)
             now = self.files()
+            other = {path: now.get(path, [None])[0] for path in now.keys() | self.before.keys() if now.get(path) != self.before.get(path)}
+            if row == "family":
+                self.assertEqual(json.loads(other["family.json"])["links"], self.links[:-1])
+                other = {path: "" for path in other}
+            self.assertEqual(other, {"art": {"mine/a.svg": None, "mine/b.svg": b"newer"}, "family": {"family.json": ""}}.get(row, {}), row)
             for path in now.keys() - self.before:
                 (self.root / path).unlink()
             for path, was in self.before.items():
