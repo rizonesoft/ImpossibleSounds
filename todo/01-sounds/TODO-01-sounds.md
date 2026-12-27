@@ -48,7 +48,7 @@ title: "TODO-01 -- Impossible Sounds"
 | 13 | §13 | Rows of the family list and proof of every importer | §1 | [ ] |
 | 14 | §14 | Picture for shared links on GitHub | -- | [ ] |
 | 15 | §15 | Site kit that writes whole files and survives bad answers | §1 | [x] |
-| 16 | §16 | Site kit that takes no answer that says two things | §15 | [ ] |
+| 16 | §16 | Site kit that takes no answer that says two things | §15 | [x] |
 | 17 | §17 | Site kit that takes no part of an answer and says why | §16 | [ ] |
 | 18 | §18 | Older website online again in one step | -- | [ ] |
 
@@ -541,7 +541,7 @@ GitHub has no way for a program to set the picture that is shown when somebody s
 
 **Corrected 2026-12-25 (after the plan review):** three items ask for more than they did: a draft whose time is no time, a list of test runs that is not whole, and what a red check leaves on GitHub. The two faults that the review found in the kit itself are asked of its owner (1798215072848040-cc2ca7) and stand in §16. The round found three more there (1798215344905280-bf5e98): a list of files that contradicts itself, a type that is a list, and the word `null`, which the second item called JSON of another kind; it names a list now and leaves `null` to §16.
 
-> **Deferred:** ambiguous answers, `null` and names that cannot be written, in the kit of Impossible Icons -> XREF: D01 T01 §16
+> **Resolved:** ambiguous answers, `null` and names that cannot be written, in the kit of Impossible Icons -> XREF: D01 T01 §16, stamped 2026-12-27
 
 **Build order:**
 
@@ -593,9 +593,12 @@ GitHub has no way for a program to set the picture that is shown when somebody s
 - [x] Take the kit whose `tools/common/drift.py` calls a list of files unreachable when a path lies under a file of the same list or a type is no word. Done when: a test in `tests/test_drift.py` offers a newer file and a file under it, with the right bytes for each address, and another list whose type is a list or an object; the row `copy` is unreachable, no file is asked for and every local file is as it was, where the kit at `3e10919` writes the first file. Cheaper substitute: a list that is refused after its first file was written.
 - [x] Take the kit whose `tools/common/drift.py` tells the word `null` from a file that is not there. Done when: a test in `tests/test_drift.py` finds `values`, `family` and `about` unreachable for `null` and for no answer, and `values` changed with "its source is gone" and nothing repaired for a 404. Cheaper substitute: one sentence for both.
 - [x] Let the step `sources` in `.github/workflows/drift.yml` stage each file of the report by its own name. Done when: a test in `tests/test_drift.py` runs the step with names that are a pattern, a git word, two lines and a quotation, and finds exactly the named file staged beside others that were changed. Cheaper substitute: refusing such names.
-- [ ] Commit: `site kit: an answer that says two things is no answer`
+- [x] Commit: `site kit: an answer that says two things is no answer`
 
 **Test checkpoint:** `python3 -m unittest tests.test_site tests.test_drift` exits 0, with the tests of a full disk and a refused replacement among them (`test_a_copy_that_cannot_be_written_leaves_the_old_file`, `test_a_list_of_members_that_is_not_whole_is_not_taken`), and the tests of the first four items fail with `tools/common/drift.py` of 3e10919.
+
+> **Verified:** 2026-12-27 | §16 | e3cdf5841ba95c7cf31893fb52c1db933681fde5
+> **Review:** `docs/reviews/d01-t01-s16.json`
 
 ## 17. Site kit that takes no part of an answer and says why
 
